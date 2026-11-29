@@ -1,9 +1,10 @@
-import { AlertTriangle, ClipboardList, LayoutDashboard, LogOut, Smartphone } from "lucide-react";
+import { AlertTriangle, ClipboardList, LayoutDashboard, LogOut, MessageCircle, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
 import { sql } from "@/lib/server/db";
 import type { Staff } from "@/lib/server/staff-auth";
 import { logoutAction } from "./actions";
 import { PanelNav, type NavItem } from "./nav";
+import { unreadConversations } from "@/lib/server/whatsapp";
 import "./panel.css";
 
 const ROLE_LABEL: Record<string, string> = { owner: "Dono", admin: "Administrador", ativador: "Ativador", atendente: "Atendente", financeiro: "Financeiro" };
@@ -25,7 +26,9 @@ async function menuBadges(): Promise<Record<string, number>> {
             and not exists (select 1 from public.overdue_payments p where p.provider_customer_id = b.provider_customer_id and p.status = 'em_aberto'
               and p.value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = 'inadimplencia_valor_minimo_cents'), 10000)))
         as inadimplencia`;
-    return { pedidos: r?.pedidos ?? 0, inadimplencia: r?.inadimplencia ?? 0 };
+    // Conversas com mensagem não lida (separado: antes da migração 0018 a tabela não existe)
+    const conversas = await unreadConversations().catch(() => 0);
+    return { pedidos: r?.pedidos ?? 0, inadimplencia: r?.inadimplencia ?? 0, conversas };
   } catch {
     return {}; // contador nunca derruba a página
   }
@@ -37,6 +40,7 @@ export async function PanelShell({ staff, children }: { staff: Staff; children: 
   const items: NavItem[] = [
     { href: "/painel", label: "Visão geral", icon: "home" },
     { href: "/painel/pedidos", label: "Pedidos", icon: "pedidos", ...(badges?.pedidos ? { badge: badges.pedidos } : {}) },
+    { href: "/painel/conversas", label: "Conversas", icon: "conversas", ...(badges?.conversas ? { badge: badges.conversas } : {}) },
     { href: "/painel/linhas", label: "Linhas", icon: "linhas" },
     ...(staff.role !== "atendente"
       ? [{ href: "/painel/inadimplencia", label: "Inadimplência", icon: "inadimplencia" as const, ...(badges?.inadimplencia ? { badge: badges.inadimplencia } : {}) }]
@@ -83,6 +87,7 @@ export function PanelLoading() {
   const items = [
     { label: "Visão geral", Icon: LayoutDashboard },
     { label: "Pedidos", Icon: ClipboardList },
+    { label: "Conversas", Icon: MessageCircle },
     { label: "Linhas", Icon: Smartphone },
     { label: "Inadimplência", Icon: AlertTriangle },
   ];

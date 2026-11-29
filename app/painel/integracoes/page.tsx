@@ -12,7 +12,8 @@ import { serviceAccountEmail, sheetsConfigured } from "@/lib/integrations/google
 import { getSheetConfig } from "@/lib/server/planilha";
 import { pendingMigrations } from "@/lib/server/schema-check";
 import { requireStaff } from "@/lib/server/staff-auth";
-import { listSafesAction, testClicksignAction, testSheetAction } from "../actions";
+import { listSafesAction, testClicksignAction, testSheetAction, testWhatsAppAction } from "../actions";
+import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { ActionButton } from "../forms";
 import { PanelShell, PanelLoading } from "../shell";
 
@@ -62,6 +63,7 @@ async function Content() {
   const [sheet, migrations, clickAuth] = await Promise.all([getSheetConfig(), pendingMigrations(), getClicksignAuth().catch(() => null)]);
   const clickOn = clicksignConfigured();
   const webhookClicksign = `${e.APP_URL.replace(/\/$/, "")}/api/webhooks/clicksign`;
+  const webhookWhatsApp = `${e.APP_URL.replace(/\/$/, "")}/api/webhooks/whatsapp`;
   const asaasHost = (() => {
     try {
       return new URL(e.ASAAS_API_URL).hostname;
@@ -151,6 +153,31 @@ async function Content() {
           }
         >
           {clickOn && <ActionButton action={testClicksignAction} label="Testar Clicksign" />}
+        </Servico>
+
+        <Servico
+          icon={MessageCircle}
+          nome="WhatsApp oficial (Meta)"
+          para="Caixa de conversas no painel e, depois, os funis automáticos"
+          itens={[
+            { label: "Token permanente", ok: Boolean(e.WHATSAPP_ACCESS_TOKEN), hint: "WHATSAPP_ACCESS_TOKEN" },
+            { label: "ID do número de telefone", ok: Boolean(e.WHATSAPP_PHONE_NUMBER_ID), hint: "WHATSAPP_PHONE_NUMBER_ID" },
+            { label: "ID da conta do WhatsApp Business (modelos)", ok: Boolean(e.WHATSAPP_WABA_ID), hint: "WHATSAPP_WABA_ID" },
+            { label: "Chave secreta do app (confere os avisos)", ok: Boolean(e.WHATSAPP_APP_SECRET), hint: "WHATSAPP_APP_SECRET" },
+            { label: "Senha de verificação do webhook", ok: Boolean(e.WHATSAPP_VERIFY_TOKEN), hint: "WHATSAPP_VERIFY_TOKEN" },
+          ]}
+          extra={
+            <div className="ig-robot">
+              <span>
+                No app da Meta: <b>WhatsApp → Configuração → Webhook</b>. URL de retorno de chamada (endereço abaixo) e o mesmo
+                “token de verificação” que você colocou em WHATSAPP_VERIFY_TOKEN. Depois, em <b>Campos do webhook</b>, assine{" "}
+                <b>messages</b>. Endereço do webhook:
+              </span>
+              <code className="select-all">{webhookWhatsApp}</code>
+            </div>
+          }
+        >
+          {whatsappConfigured() && <ActionButton action={testWhatsAppAction} label="Testar WhatsApp" />}
         </Servico>
 
         <Servico

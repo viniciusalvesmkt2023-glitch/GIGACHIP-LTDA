@@ -11,6 +11,7 @@ import { parseMoneyToCents, parseNumbersPaste } from "@/lib/domain/lines";
 import { activateOrder, addAvailableNumbers, setLineCostCents, updateLine } from "@/lib/server/lines";
 import { d4sign } from "@/lib/integrations/d4sign/client";
 import { clicksign } from "@/lib/integrations/clicksign/client";
+import { whatsapp } from "@/lib/integrations/whatsapp/client";
 import { redirect } from "next/navigation";
 import { revealSensitive, type SensitiveField } from "@/lib/server/admin";
 import { decideIdentity } from "@/lib/server/identity";
@@ -128,6 +129,16 @@ export async function manualSignAction(_p: FormState, fd: FormData): Promise<For
   const r = await markContractSignedManually(me.id, str(fd, "orderId"), { reason: str(fd, "motivo"), pdf });
   refresh();
   return r;
+}
+
+export async function testWhatsAppAction(): Promise<FormState> {
+  await requireStaff(["owner"]);
+  try {
+    const info = await whatsapp.phoneInfo();
+    return { ok: true, message: `A Meta respondeu: número ${info.display ?? "?"} (${info.name ?? "sem nome"}), qualidade ${info.quality ?? "—"}.` };
+  } catch (e) {
+    return { message: `A Meta não aceitou: ${e instanceof Error ? e.message : String(e)}` };
+  }
 }
 
 export async function testClicksignAction(): Promise<FormState> {

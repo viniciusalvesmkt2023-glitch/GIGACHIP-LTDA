@@ -40,6 +40,18 @@ const schema = z.object({
   CLICKSIGN_ACCESS_TOKEN: optional(z.string().min(10)),
   /** "HMAC SHA256 Secret" que a Clicksign mostra ao cadastrar o webhook (confere os avisos). */
   CLICKSIGN_WEBHOOK_SECRET: optional(z.string().min(8)),
+  // WhatsApp pela API oficial da Meta (D47) — opcional: sem o token, a Caixa de conversas fica desligada
+  WHATSAPP_GRAPH_URL: z.string().url().default("https://graph.facebook.com/v21.0"),
+  /** Token permanente do usuário do sistema (Gerenciador de Negócios). */
+  WHATSAPP_ACCESS_TOKEN: optional(z.string().min(20)),
+  /** "ID do número de telefone" (não é o número em si). */
+  WHATSAPP_PHONE_NUMBER_ID: optional(z.string().regex(/^\d{6,30}$/)),
+  /** "ID da conta do WhatsApp Business" (WABA) — para ler os modelos aprovados. */
+  WHATSAPP_WABA_ID: optional(z.string().regex(/^\d{6,30}$/)),
+  /** "Chave secreta do app" (App Secret) — confere os avisos (webhook) da Meta. */
+  WHATSAPP_APP_SECRET: optional(z.string().min(16)),
+  /** Senha que você inventa e cola na Meta ao cadastrar o webhook ("Verify token"). */
+  WHATSAPP_VERIFY_TOKEN: optional(z.string().min(16)),
   // Google Planilhas (opcional): conteúdo do arquivo JSON da conta de serviço ("usuário robô")
   GOOGLE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
   GOOGLE_OAUTH_TOKEN_URL: z.string().url().default("https://oauth2.googleapis.com/token"),

@@ -9,6 +9,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   Menu,
+  MessageCircle,
   PlugZap,
   Settings,
   Smartphone,
@@ -22,6 +23,7 @@ export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; b
 const ICONS = {
   home: LayoutDashboard,
   pedidos: ClipboardList,
+  conversas: MessageCircle,
   linhas: Smartphone,
   inadimplencia: AlertTriangle,
   equipe: Users,

@@ -166,6 +166,17 @@ Quem faz: **[Claude]** = eu, no código · **[Sócios]** = vocês (contas, pagam
 - [ ] Mostrar ao advogado: cláusula 8.1 (Clicksign) e item 2.1.1 (Watch TV).
 - [ ] Manter as chaves da D4Sign na Vercel até os contratos antigos serem assinados.
 
+## WhatsApp oficial — Caixa de conversas (D47)
+
+- [ ] Meta (BM1): verificar o número, adicionar a forma de pagamento ("conta de mensagens"), criar o app
+  (tipo Empresa) com o produto WhatsApp, usuário do sistema com token permanente.
+- [ ] ⚠️ Supabase → SQL Editor → rodar **`supabase/migrations/20261129000018_whatsapp_conversas.sql`** ANTES de publicar.
+- [ ] Vercel: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WABA_ID`, `WHATSAPP_APP_SECRET` e
+  `WHATSAPP_VERIFY_TOKEN` (uma senha inventada, 16+ caracteres) → Redeploy.
+- [ ] App da Meta → WhatsApp → Configuração → Webhook: `https://www.gigachip.com.br/api/webhooks/whatsapp` + o mesmo
+  token de verificação → assinar o campo **messages**.
+- [ ] Painel → Integrações → **Testar WhatsApp**. Mandar "oi" de um celular para o número e responder pelo painel.
+
 ## Depois (2ª fase)
 
 - Área do Cliente com **faturas** (2ª via, histórico de pagamentos).

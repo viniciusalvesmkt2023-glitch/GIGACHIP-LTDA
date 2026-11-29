@@ -17,6 +17,7 @@ import { ActionButton, ActivateLineForm, CancelWatchTvForm, ChangeEmailForm, Man
 import { SheetStatus } from "../../sheet-status";
 import { Card, PanelShell, PanelLoading } from "../../shell";
 import { StatusBadge } from "../../status-badge";
+import { openOrderConversationAction } from "../../conversas/actions";
 import { WATCH_TV_STATUS, totalMensalCents } from "@/lib/domain/watch-tv";
 
 export const metadata: Metadata = { title: "Pedido" };
@@ -184,6 +185,10 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
             <div><dt className="inline text-muted">E-mail: </dt><dd className="inline">{o.email}</dd></div>
             <div><dt className="inline text-muted">Celular: </dt><dd className="inline">{o.phone_e164}</dd></div>
           </dl>
+          <form action={openOrderConversationAction} className="mt-3">
+            <input type="hidden" name="orderId" value={o.id} />
+            <button className="text-sm font-medium text-brand underline">💬 Conversar no WhatsApp (Gigachip)</button>
+          </form>
           {canSee && o.status !== "ativado" && <ChangeEmailForm action={changeEmailAction} orderId={o.id} current={o.email} />}
         </Card>
         <Card title="Plano e pagamento">

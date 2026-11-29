@@ -653,3 +653,23 @@ marcar "Conferi o contrato, o documento e o rosto". O sistema marca contrato **a
 **aprovada** (registro "manual_fora_do_sistema"), cancela o envio pendente na Clicksign (para os
 lembretes) e o pedido vai para "Pronto para ativar" se o registro do chip já foi feito. Tudo fica no
 histórico do pedido e na auditoria com o nome de quem fez.
+
+## D47 — WhatsApp oficial (API da Meta): Caixa de conversas no painel (29/11/2026)
+
+Número novo da Gigachip (+55 88 9238-6878) na conta Meta do sócio (portfólio BM1). Etapa 1:
+- **Conversas** (menu do painel, com contador de não lidas): lista, busca, "não lidas", mensagens com
+  tiques (enviada / entregue / lida / falhou) e o **pedido do cliente** ao lado (ligado pelo celular do
+  cadastro, com e sem o 9). Atualiza a cada 8 s.
+- **Responder:** texto livre só dentro de **24 h** da última mensagem do cliente (regra da Meta). Fora
+  disso, só **modelo aprovado** (lidos da conta WABA, com as variáveis e a prévia). No pedido, botão
+  "Conversar no WhatsApp" abre (ou cria) a conversa do cliente.
+- **SAIR / PARAR / STOP** marca o contato como "não quer receber" (os funis da etapa 2 vão respeitar).
+- **Aviso (webhook)** `/api/webhooks/whatsapp`: GET confere o "token de verificação"; POST só aceita
+  com `X-Hub-Signature-256` certo (App Secret). Idempotente pelo id da Meta; o conteúdo das mensagens não
+  vai para o registro de avisos.
+- Reaproveitado do EngajaHub (mesmo dono, só leitura): modelos (parse/variáveis/components), conferência
+  do HMAC, ordem dos tiques, janela de 24 h. **Não** copiado: o funil (lá é manual) e o código de debug.
+- Variáveis na Vercel: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WABA_ID`,
+  `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`. Migração `20261129000018_whatsapp_conversas.sql`.
+- Etapa 2 (próxima): funis automáticos (PIX não pago, registro do chip, contrato não assinado,
+  boas-vindas), só para quem aceitou avisos pelo WhatsApp na compra.

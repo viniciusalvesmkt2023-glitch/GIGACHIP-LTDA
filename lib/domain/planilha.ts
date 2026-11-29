@@ -387,6 +387,7 @@ export const EXPECTED_SCHEMA: { file: string; objects: string[] }[] = [
   { file: "20261122000015_chip_fisico_sem_imei.sql", objects: ["device_info.image_kind"] },
   { file: "20261124000016_watch_tv.sql", objects: ["orders.watch_tv_cents", "orders.watch_tv_status"] },
   { file: "20261125000017_contratos_clicksign.sql", objects: ["contracts.provider_envelope_id", "contracts.provider_signer_id"] },
+  { file: "20261129000018_whatsapp_conversas.sql", objects: ["wa_contacts", "wa_conversations", "wa_messages"] },
 ];
 
 /**
