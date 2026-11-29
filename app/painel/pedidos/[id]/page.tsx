@@ -311,6 +311,11 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
               )}
               {canSee && contract.status === "sent" && <ActionButton action={syncContractAction} orderId={o.id} label={`Conferir assinatura na ${contract.provider === "clicksign" ? "Clicksign" : "D4Sign"}`} />}
             </div>
+            {canManualSign && (
+              <a href={`/painel/contratos/${o.id}/para-assinar`} className="inline-block text-sm font-medium text-brand underline">
+                Baixar contrato para assinar fora (PDF para subir na D4Sign)
+              </a>
+            )}
             {canManualSign && <ManualSignForm action={manualSignAction} orderId={o.id} />}
           </div>
         ) : (

@@ -640,3 +640,20 @@ export async function markContractSignedManually(
   const falta = o.device_status !== "confirmed" ? " Falta o registro do chip/eSIM do cliente para ficar pronto para ativar." : "";
   return { ok: true, message: `Contrato e identidade marcados como concluídos.${falta || " O pedido está pronto para ativar."}` };
 }
+
+/**
+ * PDF do contrato SEM assinatura, para assinar fora do sistema (ex.: mandar à mão pela D4Sign — D46).
+ * Só dono/administrador; fica na auditoria. A cláusula 8.1 cita a plataforma escolhida.
+ */
+export async function contractForManualSigning(orderId: string, staffId: string, platform: string, ip: string | null) {
+  const [c] = await sql()<{ id: string }[]>`select id from public.contracts where order_id = ${orderId}`;
+  if (!c) return null;
+  const r = await loadContract(c.id);
+  if (!r) return null;
+  const settings = { ...contractSettings(), platform };
+  const pdf = await renderContractPdf(buildContract(contractData(r), settings), { orderCode: shortOrderNumber(r.code), isTest: settings.isTest });
+  await sql()`
+    insert into public.audit_log (actor_id, action, entity, entity_id, metadata, ip)
+    values (${staffId}, 'baixar_contrato_para_assinar_fora', 'orders', ${orderId}, ${sql().json({ plataforma: platform })}, ${ip})`;
+  return { code: shortOrderNumber(r.code).replace("#", ""), bytes: pdf.bytes };
+}
