@@ -4,6 +4,7 @@ import { processEmails } from "@/lib/server/email";
 import { syncOverdue } from "@/lib/server/inadimplencia";
 import { expireUnpaidOrders } from "@/lib/server/payments";
 import { importFromSheetIfDue, pushPendingToSheet } from "@/lib/server/planilha";
+import { downloadPendingMedia } from "@/lib/server/whatsapp";
 
 /**
  * Rotina agendada (Vercel Cron). A Vercel envia "Authorization: Bearer <CRON_SECRET>".
@@ -34,7 +35,9 @@ export async function GET(request: Request) {
   // Planilha do gestor: escreve o que ficou pendente e lê números novos (1 vez por hora)
   const sheetWrite = await step("planilha (escrever)", () => pushPendingToSheet());
   const sheetRead = await step("planilha (ler)", () => importFromSheetIfDue());
-  return Response.json({ contracts, synced, emails, expired, overdue, sheetWrite, sheetRead });
+  // WhatsApp: arquivos recebidos que ficaram para baixar (reserva do download feito no aviso)
+  const waMedia = await step("whatsapp (arquivos)", () => downloadPendingMedia(5));
+  return Response.json({ contracts, synced, emails, expired, overdue, sheetWrite, sheetRead, waMedia });
 }
 
 async function step<T>(name: string, fn: () => Promise<T>): Promise<T | { error: string }> {

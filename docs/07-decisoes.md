@@ -673,3 +673,22 @@ Número novo da Gigachip (+55 88 9238-6878) na conta Meta do sócio (portfólio 
   `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`. Migração `20261129000018_whatsapp_conversas.sql`.
 - Etapa 2 (próxima): funis automáticos (PIX não pago, registro do chip, contrato não assinado,
   boas-vindas), só para quem aceitou avisos pelo WhatsApp na compra.
+
+## D48 — Conversas: fotos, PDFs, áudios (ouvir e gravar) e respostas rápidas (30/11/2026)
+
+Trazido do EngajaHub (mesmo dono) o que a equipe usava no atendimento:
+- **Receber:** foto, áudio (inclusive mensagem de voz), vídeo, documento e figurinha aparecem na
+  conversa (foto em miniatura, áudio/vídeo com player, documento para baixar). O sistema baixa o arquivo
+  da Meta logo depois do aviso (o link da Meta vence) e, de reserva, na rotina de cada minuto. Guarda
+  **cifrado** no banco até 15 MB; maior que isso aparece "arquivo grande: abra no celular".
+- **Enviar:** clipe para anexar foto (JPG/PNG), PDF, Word/Excel, áudio ou vídeo MP4, com legenda;
+  microfone para **gravar áudio** no navegador. A gravação do Chrome (WebM/Opus) vira Ogg/Opus e sai como
+  **mensagem de voz** do WhatsApp; a do Safari (MP4) é corrigida antes de enviar — conversores puros do
+  EngajaHub, com os testes deles. Limite de envio pelo painel: **3,5 MB** por arquivo (limite do
+  servidor da Vercel). Só com a janela de 24 h aberta (regra da Meta).
+- **Respostas rápidas:** botões acima da caixa de escrever (Conversas → "Editar respostas"). Texto entra
+  na caixa para conferir ({nome} = primeiro nome do cliente); resposta com arquivo envia o arquivo com o
+  texto de legenda. Ordem ajustável (subir/descer).
+- Arquivos servidos só para a equipe logada, em `/painel/conversas/midia/[id]`; o que não é foto,
+  áudio, vídeo ou PDF sempre baixa (nunca abre na tela). Migração `20261130000019_whatsapp_midia_respostas.sql`.
+- ⚠️ Os arquivos ocupam espaço no banco: com muito volume, passar o Supabase para o plano Pro.

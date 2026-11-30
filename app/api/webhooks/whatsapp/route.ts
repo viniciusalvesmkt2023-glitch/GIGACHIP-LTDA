@@ -2,7 +2,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { verifyMetaSignature } from "@/lib/integrations/whatsapp/mapping";
 import { sql } from "@/lib/server/db";
 import { env } from "@/lib/server/env";
-import { ingestWhatsAppWebhook } from "@/lib/server/whatsapp";
+import { after } from "next/server";
+import { downloadPendingMedia, ingestWhatsAppWebhook } from "@/lib/server/whatsapp";
 
 /**
  * Aviso (webhook) da Meta — WhatsApp Cloud API (D47).
@@ -42,6 +43,8 @@ export async function POST(request: Request) {
   try {
     const r = await ingestWhatsAppWebhook(body);
     await sql()`update public.webhook_events set processed_at = now(), attempts = attempts + 1 where id = ${row.id}`;
+    // Foto/áudio/documento recebido: baixa da Meta logo depois de responder (o link da Meta vence)
+    if (r.messages > 0) after(() => downloadPendingMedia(5).then(() => undefined).catch((e) => console.error(`[whatsapp] arquivos: ${e}`)));
     return Response.json({ received: true, ...r });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

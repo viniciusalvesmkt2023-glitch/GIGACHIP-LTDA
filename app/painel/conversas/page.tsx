@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Ban, Check, CheckCheck, Clock, Search, TriangleAlert } from "lucide-react";
+import { Ban, Check, CheckCheck, Clock, FileText, Search, TriangleAlert } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { requireStaff } from "@/lib/server/staff-auth";
-import { approvedTemplates, getConversation, listConversations, markConversationRead } from "@/lib/server/whatsapp";
+import { approvedTemplates, getConversation, listConversations, listQuickReplies, markConversationRead, type ThreadMessage } from "@/lib/server/whatsapp";
 import type { InboxTemplate } from "@/lib/domain/whatsapp-templates";
 import { PanelLoading, PanelShell } from "../shell";
 import { StatusBadge } from "../status-badge";
@@ -35,6 +35,58 @@ function Tique({ status }: { status: string }) {
   return null;
 }
 
+const tamanho = (n: number | null) =>
+  !n ? "" : n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+/** Foto, áudio, vídeo ou documento dentro da conversa (o arquivo vem do painel, nunca da Meta direto). */
+function Midia({ m }: { m: ThreadMessage }) {
+  const media = m.media!;
+  const src = `/painel/conversas/midia/${m.id}`;
+  const legenda = media.caption;
+  if (media.download === "pendente") return <p className="cv-media-wait">Carregando arquivo…</p>;
+  if (media.download === "grande") return <p className="cv-media-wait">Arquivo grande ({tamanho(media.size)}): abra no celular.</p>;
+  if (media.download !== "ok") return <p className="cv-media-wait">Não foi possível baixar este arquivo da Meta.</p>;
+  if (media.kind === "image" || media.kind === "sticker") {
+    return (
+      <>
+        <a href={src} target="_blank" rel="noopener noreferrer" className="cv-img">
+          {/* eslint-disable-next-line @next/next/no-img-element -- arquivo protegido servido pelo painel */}
+          <img src={src} alt={legenda ?? "Foto"} loading="lazy" />
+        </a>
+        {legenda && <p>{legenda}</p>}
+      </>
+    );
+  }
+  if (media.kind === "audio") {
+    return (
+      <div className="cv-audio">
+        {media.voice && <small>🎤 Mensagem de voz</small>}
+        <audio src={src} controls preload="metadata" />
+      </div>
+    );
+  }
+  if (media.kind === "video") {
+    return (
+      <>
+        <video src={src} controls preload="metadata" className="cv-video" />
+        {legenda && <p>{legenda}</p>}
+      </>
+    );
+  }
+  return (
+    <>
+      <a href={`${src}?baixar=1`} className="cv-doc">
+        <FileText size={20} />
+        <span>
+          <b>{media.filename ?? "Documento"}</b>
+          <small>{[media.mime?.split("/")[1]?.toUpperCase(), tamanho(media.size)].filter(Boolean).join(" · ")} · baixar</small>
+        </span>
+      </a>
+      {legenda && <p>{legenda}</p>}
+    </>
+  );
+}
+
 const JANELA = {
   aberta: { label: "Janela aberta", tone: "green" },
   acabando: { label: "Janela fechando (menos de 1 h)", tone: "amber" },
@@ -49,7 +101,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/conv
   const selected = typeof sp.c === "string" ? sp.c : null;
   const configured = whatsappConfigured();
 
-  const [list, conv] = await Promise.all([listConversations({ q, unread: naoLidas }), selected ? getConversation(selected) : Promise.resolve(null)]);
+  const [list, conv, rapidas] = await Promise.all([
+    listConversations({ q, unread: naoLidas }),
+    selected ? getConversation(selected) : Promise.resolve(null),
+    listQuickReplies().catch(() => []), // antes da migração 0019 a tabela não existe
+  ]);
   if (conv) await markConversationRead(conv.id).catch(() => undefined);
   let templates: InboxTemplate[] = [];
   let templatesError: string | null = null;
@@ -149,7 +205,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/conv
                 {conv.messages.map((m) => (
                   <div key={m.id} className={`cv-msg is-${m.direction} ${m.status === "falhou" ? "is-falhou" : ""}`}>
                     {m.templateName && <span className="cv-msg-tpl">Modelo: {m.templateName}</span>}
-                    <p>{m.text ?? `(${m.type})`}</p>
+                    {m.media ? <Midia m={m} /> : <p>{m.text ?? `(${m.type})`}</p>}
                     <span className="cv-msg-meta">
                       {m.direction === "saida" && m.staffName ? `${m.staffName.split(" ")[0]} · ` : ""}
                       {dia(m.at)} {hora(m.at)} {m.direction === "saida" && <Tique status={m.status} />}
@@ -164,6 +220,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/conv
                 templates={templates}
                 templatesError={templatesError}
                 optedOut={conv.optedOut}
+                quickReplies={rapidas.map((r) => ({ id: r.id, title: r.title, body: r.body, fileName: r.fileName, fileMime: r.fileMime }))}
+                firstName={conv.name.replace(/^\+.*/, "").split(/\s+/)[0] ?? ""}
               />
             </>
           )}

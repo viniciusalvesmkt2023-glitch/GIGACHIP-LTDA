@@ -7,6 +7,13 @@ import {
 import { shortOrderNumber } from "@/lib/domain/money";
 import { sql } from "./db";
 import { env } from "./env";
+import { decryptBytes, encryptBytes } from "./crypto";
+import { createHash } from "node:crypto";
+import { MEDIA_TYPES } from "@/lib/integrations/whatsapp/mapping";
+import { mediaTypeForMime, META_MAX_BYTES, META_MAX_CAPTION, metaCaptionAllowed, sanitizeFilename, type WhatsAppMediaType } from "@/lib/domain/audio/meta-media";
+import { prepareRecordedVoiceAudio } from "@/lib/domain/audio/webm-ogg";
+import { normalizeOutboundAudio } from "@/lib/domain/audio/normalize";
+import { detectAudioCodec } from "@/lib/domain/audio/diagnostics";
 import type { Staff } from "./staff-auth";
 
 /**
@@ -148,6 +155,8 @@ export type ThreadMessage = {
   error: string | null;
   at: Date;
   staffName: string | null;
+  /** Arquivo da mensagem (foto, áudio, vídeo, documento) — null se for só texto. */
+  media: { kind: string; mime: string | null; filename: string | null; caption: string | null; download: string; voice: boolean; size: number | null } | null;
 };
 
 export async function getConversation(conversationId: string) {
@@ -163,8 +172,8 @@ export async function getConversation(conversationId: string) {
     where v.id = ${conversationId}`;
   if (!c) return null;
   const [messages, orders] = await Promise.all([
-    sql()<{ id: string; direction: "entrada" | "saida"; type: string; text_body: string | null; template_name: string | null; status: string; error: string | null; at: Date; staff_name: string | null }[]>`
-      select m.id, m.direction, m.type, m.text_body, m.template_name, m.status, m.error,
+    sql()<{ id: string; direction: "entrada" | "saida"; type: string; text_body: string | null; template_name: string | null; status: string; error: string | null; at: Date; staff_name: string | null; media: Record<string, unknown> }[]>`
+      select m.id, m.direction, m.type, m.text_body, m.template_name, m.status, m.error, m.media,
              coalesce(m.wa_timestamp, m.created_at) as at, s.name as staff_name
       from (select * from public.wa_messages where conversation_id = ${conversationId} order by created_at desc limit 300) m
       left join public.staff s on s.id = m.sent_by
@@ -188,6 +197,17 @@ export async function getConversation(conversationId: string) {
     messages: messages.map<ThreadMessage>((m) => ({
       id: m.id, direction: m.direction, type: m.type, text: m.text_body, templateName: m.template_name,
       status: m.status, error: friendlyMetaError(m.error) ?? m.error, at: m.at, staffName: m.staff_name,
+      media: typeof m.media?.kind === "string"
+        ? {
+            kind: m.media.kind,
+            mime: typeof m.media.mime === "string" ? m.media.mime : null,
+            filename: typeof m.media.filename === "string" ? m.media.filename : null,
+            caption: typeof m.media.caption === "string" ? m.media.caption : null,
+            download: typeof m.media.download === "string" ? m.media.download : "pendente",
+            voice: m.media.voice === true,
+            size: typeof m.media.size === "number" ? m.media.size : null,
+          }
+        : null,
     })),
   };
 }
@@ -210,18 +230,27 @@ type SendResult = { ok: boolean; message: string };
 async function recordOutbound(
   staff: Staff | null,
   conversationId: string,
-  fields: { text: string; type: "text" | "template"; templateName?: string; dedupeKey?: string },
+  fields: {
+    text: string;
+    type: string;
+    templateName?: string;
+    dedupeKey?: string;
+    media?: Record<string, unknown>;
+    file?: { bytes: Uint8Array; mime: string; filename: string | null };
+  },
   send: (to: string) => Promise<string>,
 ): Promise<SendResult> {
   const [c] = await sql()<{ wa_id: string }[]>`
     select ct.wa_id from public.wa_conversations v join public.wa_contacts ct on ct.id = v.contact_id where v.id = ${conversationId}`;
   if (!c) return { ok: false, message: "Conversa não encontrada." };
   const [row] = await sql()<{ id: string }[]>`
-    insert into public.wa_messages (conversation_id, direction, type, text_body, template_name, status, sent_by, dedupe_key)
-    values (${conversationId}, 'saida', ${fields.type}, ${fields.text}, ${fields.templateName ?? null}, 'pendente', ${staff?.id ?? null}, ${fields.dedupeKey ?? null})
+    insert into public.wa_messages (conversation_id, direction, type, text_body, template_name, status, sent_by, dedupe_key, media)
+    values (${conversationId}, 'saida', ${fields.type}, ${fields.text}, ${fields.templateName ?? null}, 'pendente', ${staff?.id ?? null},
+            ${fields.dedupeKey ?? null}, ${sql().json((fields.media ?? {}) as never)})
     on conflict (dedupe_key) do nothing
     returning id`;
   if (!row) return { ok: true, message: "Mensagem já enviada." };
+  if (fields.file) await storeMedia(row.id, fields.file.bytes, fields.file.mime, fields.file.filename);
   try {
     const waMessageId = await send(c.wa_id);
     await sql()`update public.wa_messages set status = 'enviada', wa_message_id = ${waMessageId}, wa_timestamp = now() where id = ${row.id}`;
@@ -294,4 +323,215 @@ export async function conversationForCustomer(customerId: string): Promise<strin
   return conversationId;
 }
 
-export { WhatsAppError };
+// ---------------------------------------------------------------------------------------------
+// Arquivos (D48): fotos, áudios, vídeos e documentos
+// ---------------------------------------------------------------------------------------------
+
+/** Maior arquivo RECEBIDO que o painel guarda (o resto fica como "arquivo grande"). */
+export const MAX_INBOUND_BYTES = 15 * 1024 * 1024;
+/** Maior arquivo que dá para ENVIAR pelo painel (limite de envio do servidor da Vercel). */
+export const MAX_OUTBOUND_BYTES = Math.floor(3.5 * 1024 * 1024);
+
+async function storeMedia(messageId: string, bytes: Uint8Array, mime: string, filename: string | null) {
+  await sql()`
+    insert into public.wa_media (message_id, mime_type, size_bytes, filename, sha256, content_encrypted)
+    values (${messageId}, ${mime}, ${bytes.byteLength}, ${filename}, ${createHash("sha256").update(bytes).digest("hex")},
+            ${encryptBytes(bytes, env().FIELD_ENCRYPTION_KEY)})
+    on conflict (message_id) do nothing`;
+}
+
+/** Arquivo de uma mensagem para mostrar no painel. */
+export async function readMedia(messageId: string): Promise<{ bytes: Buffer; mime: string; filename: string | null } | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(messageId)) return null;
+  const [m] = await sql()<{ mime_type: string; filename: string | null; content_encrypted: Uint8Array }[]>`
+    select mime_type, filename, content_encrypted from public.wa_media where message_id = ${messageId}`;
+  if (!m) return null;
+  return { bytes: decryptBytes(m.content_encrypted, env().FIELD_ENCRYPTION_KEY), mime: m.mime_type, filename: m.filename };
+}
+
+/**
+ * Baixa da Meta os arquivos recebidos que ainda estão pendentes (logo depois do aviso e na rotina).
+ * Os links da Meta vencem: sem isso, o áudio/foto não abre depois.
+ */
+export async function downloadPendingMedia(limit = 5): Promise<{ ok: number; falhas: number }> {
+  if (!whatsappConfigured()) return { ok: 0, falhas: 0 };
+  const rows = await sql()<{ id: string; media: Record<string, unknown> }[]>`
+    select id, media from public.wa_messages
+    where direction = 'entrada' and media->>'download' = 'pendente'
+    order by created_at limit ${limit}`;
+  let ok = 0;
+  let falhas = 0;
+  for (const r of rows) {
+    const mediaId = typeof r.media.id === "string" ? r.media.id : null;
+    const setDownload = (download: string, extra: Record<string, unknown> = {}) => sql()`
+      update public.wa_messages set media = media || ${sql().json({ download, ...extra } as never)} where id = ${r.id}`;
+    if (!mediaId) {
+      await setDownload("erro");
+      continue;
+    }
+    try {
+      const got = await whatsapp.downloadMedia(mediaId, MAX_INBOUND_BYTES);
+      if ("tooLarge" in got) {
+        await setDownload("grande", { size: got.size });
+        continue;
+      }
+      const filename = typeof r.media.filename === "string" ? sanitizeFilename(r.media.filename) : null;
+      await storeMedia(r.id, got.bytes, got.mime.split(";")[0]!.trim(), filename);
+      await setDownload("ok", { size: got.bytes.byteLength });
+      ok++;
+    } catch (e) {
+      falhas++;
+      const tentativas = (Number(r.media.tentativas) || 0) + 1;
+      console.error(`[whatsapp] arquivo não baixado (tentativa ${tentativas}): ${e instanceof Error ? e.message : e}`);
+      await setDownload(tentativas >= 3 ? "erro" : "pendente", { tentativas });
+    }
+  }
+  return { ok, falhas };
+}
+
+const ROTULO: Record<WhatsAppMediaType, string> = { image: "📷 Foto", audio: "🎤 Áudio", video: "🎬 Vídeo", document: "📄 Documento" };
+
+/**
+ * Envia um arquivo (foto, PDF, áudio...) numa conversa com a janela de 24 h aberta.
+ * Gravação do navegador: WebM/Opus vira Ogg/Opus (mensagem de voz) e MP4 fragmentado é
+ * corrigido — conversores puros trazidos do EngajaHub.
+ */
+export async function sendMediaMessage(
+  staff: Staff,
+  conversationId: string,
+  input: { bytes: Uint8Array; mime: string; filename: string; caption?: string; recording?: boolean; dedupeKey?: string },
+): Promise<SendResult> {
+  if (!whatsappConfigured()) return { ok: false, message: "WhatsApp ainda não configurado (Integrações)." };
+  if (input.bytes.byteLength === 0) return { ok: false, message: "Arquivo vazio." };
+  if (input.bytes.byteLength > MAX_OUTBOUND_BYTES) return { ok: false, message: "Arquivo muito grande para enviar pelo painel (máx. 3,5 MB)." };
+  const [c] = await sql()<{ window_expires_at: Date | null }[]>`select window_expires_at from public.wa_conversations where id = ${conversationId}`;
+  if (!c) return { ok: false, message: "Conversa não encontrada." };
+  if (windowState(c.window_expires_at) === "fechada") {
+    return { ok: false, message: "Passaram 24 h desde a última mensagem do cliente: só dá para mandar modelo aprovado." };
+  }
+
+  let bytes = input.bytes;
+  let mime = input.mime.split(";")[0]!.trim().toLowerCase() || "application/octet-stream";
+  let filename = sanitizeFilename(input.filename);
+  let voice = false;
+  if (input.recording) {
+    // Gravação do navegador → mensagem de voz que o WhatsApp entende
+    const voz = prepareRecordedVoiceAudio(bytes, { audioSource: "recording", isAudio: true, maxBytes: META_MAX_BYTES.audio });
+    if (!voz.ok) return { ok: false, message: voz.message };
+    if (voz.converted) {
+      bytes = voz.bytes;
+      mime = "audio/ogg";
+      filename = filename.replace(/\.[a-z0-9]+$/i, "") + ".ogg";
+    }
+  }
+  if (mime === "audio/mp4" || mime === "audio/x-m4a") {
+    const norm = normalizeOutboundAudio(bytes, { isAudio: true, maxBytes: META_MAX_BYTES.audio });
+    if (!norm.ok) return { ok: false, message: norm.message };
+    bytes = norm.bytes;
+    mime = "audio/mp4";
+  }
+  if (mime === "audio/ogg") {
+    const codec = detectAudioCodec(bytes);
+    voice = Boolean(input.recording) && codec.container === "ogg" && codec.codec === "opus";
+  }
+  const type = mediaTypeForMime(mime);
+  if (!type) {
+    return { ok: false, message: "Formato não aceito pelo WhatsApp. Envie foto JPG/PNG, PDF, Word/Excel, áudio (MP3, OGG, M4A) ou vídeo MP4." };
+  }
+  if (bytes.byteLength > META_MAX_BYTES[type]) return { ok: false, message: "Arquivo maior que o limite do WhatsApp para esse tipo." };
+  const caption = metaCaptionAllowed(type) ? (input.caption ?? "").trim().slice(0, META_MAX_CAPTION) || null : null;
+
+  const finalBytes = bytes;
+  const finalMime = mime;
+  return recordOutbound(
+    staff,
+    conversationId,
+    {
+      text: caption ?? (type === "document" ? `${ROTULO.document}: ${filename}` : voice ? "🎤 Mensagem de voz" : ROTULO[type]),
+      type,
+      dedupeKey: input.dedupeKey,
+      media: { kind: type, mime: finalMime, filename: type === "document" ? filename : null, caption, voice, download: "ok", size: finalBytes.byteLength },
+      file: { bytes: finalBytes, mime: finalMime, filename },
+    },
+    async (to) => {
+      const mediaId = await whatsapp.uploadMedia(finalBytes, finalMime, filename);
+      return whatsapp.sendMedia(to, type, mediaId, { caption, filename, voice });
+    },
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Respostas rápidas (D48)
+// ---------------------------------------------------------------------------------------------
+
+export type QuickReply = { id: string; title: string; body: string | null; fileName: string | null; fileMime: string | null; fileSize: number | null; sortOrder: number };
+
+export async function listQuickReplies(): Promise<QuickReply[]> {
+  const rows = await sql()<{ id: string; title: string; body: string | null; file_name: string | null; file_mime: string | null; file_size: number | null; sort_order: number }[]>`
+    select id, title, body, file_name, file_mime, file_size, sort_order from public.wa_quick_replies order by sort_order, created_at`;
+  return rows.map((r) => ({ id: r.id, title: r.title, body: r.body, fileName: r.file_name, fileMime: r.file_mime, fileSize: r.file_size, sortOrder: r.sort_order }));
+}
+
+export async function saveQuickReply(
+  staff: Staff,
+  input: { id?: string | null; title: string; body: string; file?: { bytes: Uint8Array; mime: string; name: string } | null; removeFile?: boolean },
+): Promise<SendResult> {
+  const title = input.title.trim().slice(0, 40);
+  const body = input.body.trim() || null;
+  if (!title) return { ok: false, message: "Dê um nome curto para a resposta (aparece no botão)." };
+  if (body && body.length > 4096) return { ok: false, message: "Texto muito longo (máx. 4096 caracteres)." };
+  let file: { mime: string; name: string; size: number; enc: Buffer } | null = null;
+  if (input.file && input.file.bytes.byteLength > 0) {
+    const mime = input.file.mime.split(";")[0]!.trim().toLowerCase();
+    const type = mediaTypeForMime(mime);
+    if (!type) return { ok: false, message: "Formato não aceito pelo WhatsApp (use JPG/PNG, PDF, MP3/OGG/M4A ou MP4)." };
+    if (input.file.bytes.byteLength > MAX_OUTBOUND_BYTES) return { ok: false, message: "Arquivo muito grande (máx. 3,5 MB)." };
+    file = { mime, name: sanitizeFilename(input.file.name), size: input.file.bytes.byteLength, enc: encryptBytes(input.file.bytes, env().FIELD_ENCRYPTION_KEY) };
+  }
+  if (!body && !file && (!input.id || input.removeFile)) {
+    const [atual] = input.id ? await sql()<{ has: boolean }[]>`select file_encrypted is not null as has from public.wa_quick_replies where id = ${input.id}` : [];
+    if (!atual?.has || input.removeFile) return { ok: false, message: "Escreva o texto ou anexe um arquivo." };
+  }
+  if (input.id) {
+    if (!/^[0-9a-f-]{36}$/i.test(input.id)) return { ok: false, message: "Resposta não encontrada." };
+    await sql()`
+      update public.wa_quick_replies set title = ${title}, body = ${body},
+        file_mime = case when ${file !== null} then ${file?.mime ?? null} when ${input.removeFile ?? false} then null else file_mime end,
+        file_name = case when ${file !== null} then ${file?.name ?? null} when ${input.removeFile ?? false} then null else file_name end,
+        file_size = case when ${file !== null} then ${file?.size ?? null}::int when ${input.removeFile ?? false} then null else file_size end,
+        file_encrypted = case when ${file !== null} then ${file?.enc ?? null}::bytea when ${input.removeFile ?? false} then null else file_encrypted end
+      where id = ${input.id}`;
+    return { ok: true, message: "Resposta atualizada." };
+  }
+  await sql()`
+    insert into public.wa_quick_replies (title, body, file_mime, file_name, file_size, file_encrypted, sort_order, created_by)
+    values (${title}, ${body}, ${file?.mime ?? null}, ${file?.name ?? null}, ${file?.size ?? null}, ${file?.enc ?? null},
+            coalesce((select max(sort_order) + 1 from public.wa_quick_replies), 0), ${staff.id})`;
+  return { ok: true, message: "Resposta criada." };
+}
+
+export async function deleteQuickReply(id: string) {
+  if (/^[0-9a-f-]{36}$/i.test(id)) await sql()`delete from public.wa_quick_replies where id = ${id}`;
+}
+
+/** Sobe ou desce uma resposta na barra (troca de lugar com a vizinha). */
+export async function moveQuickReply(id: string, dir: "cima" | "baixo") {
+  const list = await listQuickReplies();
+  const i = list.findIndex((q) => q.id === id);
+  const j = dir === "cima" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const reordered = [...list];
+  [reordered[i], reordered[j]] = [reordered[j]!, reordered[i]!];
+  for (const [k, q] of reordered.entries()) await sql()`update public.wa_quick_replies set sort_order = ${k} where id = ${q.id}`;
+}
+
+/** Envia o arquivo de uma resposta rápida (o texto vai como legenda quando o tipo permite). */
+export async function sendQuickReplyFile(staff: Staff, conversationId: string, quickReplyId: string, caption: string, dedupeKey?: string): Promise<SendResult> {
+  const [q] = await sql()<{ file_mime: string | null; file_name: string | null; file_encrypted: Uint8Array | null }[]>`
+    select file_mime, file_name, file_encrypted from public.wa_quick_replies where id = ${quickReplyId}`;
+  if (!q?.file_encrypted || !q.file_mime) return { ok: false, message: "Essa resposta não tem arquivo." };
+  const bytes = decryptBytes(q.file_encrypted, env().FIELD_ENCRYPTION_KEY);
+  return sendMediaMessage(staff, conversationId, { bytes: new Uint8Array(bytes), mime: q.file_mime, filename: q.file_name ?? "arquivo", caption, dedupeKey });
+}
+
+export { WhatsAppError, MEDIA_TYPES };

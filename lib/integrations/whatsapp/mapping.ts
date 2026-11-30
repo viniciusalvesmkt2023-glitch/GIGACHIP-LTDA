@@ -89,6 +89,9 @@ function textOf(m: Raw, type: string): string | null {
   return label[type] ? (caption ? `${label[type]}: ${caption}` : label[type]) : `(${type})`;
 }
 
+/** Tipos de mensagem com arquivo que o painel baixa e mostra. */
+export const MEDIA_TYPES = new Set(["image", "audio", "video", "document", "sticker"]);
+
 /** Lê o aviso (webhook) da Meta: mensagens recebidas e mudanças de status das enviadas. */
 export function parseMetaWebhook(body: unknown, phoneNumberId?: string | null): { messages: InboundMessage[]; statuses: StatusUpdate[] } {
   const messages: InboundMessage[] = [];
@@ -112,7 +115,20 @@ export function parseMetaWebhook(body: unknown, phoneNumberId?: string | null): 
         const from = str(m.from);
         if (!id || !from) continue;
         const type = str(m.type) ?? "unknown";
-        const media = type !== "text" && m[type] ? { [type]: { id: str(obj(m[type]).id), mime_type: str(obj(m[type]).mime_type) } } : {};
+        const part = obj(m[type]);
+        const mediaId = str(part.id);
+        const media: Record<string, unknown> =
+          mediaId && MEDIA_TYPES.has(type)
+            ? {
+                kind: type,
+                id: mediaId,
+                mime: str(part.mime_type),
+                filename: str(part.filename),
+                caption: str(part.caption),
+                voice: part.voice === true,
+                download: "pendente",
+              }
+            : {};
         messages.push({ waMessageId: id, from, profileName: names.get(from) ?? null, type, text: textOf(m, type), timestamp: ts(m.timestamp), media });
       }
       for (const raw of Array.isArray(value.statuses) ? (value.statuses as unknown[]) : []) {

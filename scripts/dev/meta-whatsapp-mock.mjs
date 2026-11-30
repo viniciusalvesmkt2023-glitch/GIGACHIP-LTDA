@@ -11,6 +11,12 @@ const webhookUrl = process.argv[3] ?? "http://127.0.0.1:3100/api/webhooks/whatsa
 const secret = process.argv[4] ?? "segredo-do-app-teste";
 const PHONE_ID = "1234567890";
 const sent = [];
+const uploads = new Map(); // media_id → {mime, bytes}
+// Arquivos "recebidos" de teste: PNG 1x1 e um PDF mínimo
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+const OGG = Buffer.concat([Buffer.from("OggS"), Buffer.alloc(200)]);
+const inboundFiles = { img1: { mime: "image/png", bytes: PNG }, pdf1: { mime: "application/pdf", bytes: PDF }, aud1: { mime: "audio/ogg; codecs=opus", bytes: OGG } };
 
 const templates = [
   { name: "lembrete_pix", language: "pt_BR", status: "APPROVED", category: "UTILITY",
@@ -37,23 +43,48 @@ createServer(async (req, res) => {
   for await (const c of req) raw += c;
   const url = new URL(req.url, "http://x");
   const path = url.pathname.replace(/^\/v\d+\.\d+/, "");
-  const body = raw ? JSON.parse(raw) : {};
+  const isMultipart = (req.headers["content-type"] ?? "").startsWith("multipart/form-data");
+  const body = raw && !isMultipart ? JSON.parse(raw) : {};
 
   if (req.method === "POST" && path === "/_test/inbound") {
-    const r = await deliver(envelope({
-      contacts: [{ wa_id: body.from, profile: { name: body.name ?? "Cliente" } }],
-      messages: [{ id: `wamid.${randomUUID()}`, from: body.from, timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: body.text } }],
-    }));
+    const ts = String(Math.floor(Date.now() / 1000));
+    const msg = { id: `wamid.${randomUUID()}`, from: body.from, timestamp: ts };
+    if (body.type === "image") Object.assign(msg, { type: "image", image: { id: "img1", mime_type: "image/png", caption: body.text ?? undefined } });
+    else if (body.type === "document") Object.assign(msg, { type: "document", document: { id: "pdf1", mime_type: "application/pdf", filename: "comprovante pix.pdf" } });
+    else if (body.type === "audio") Object.assign(msg, { type: "audio", audio: { id: "aud1", mime_type: "audio/ogg; codecs=opus", voice: true } });
+    else Object.assign(msg, { type: "text", text: { body: body.text } });
+    const r = await deliver(envelope({ contacts: [{ wa_id: body.from, profile: { name: body.name ?? "Cliente" } }], messages: [msg] }));
     return send(res, 200, r);
+  }
+  if (req.method === "GET" && path.startsWith("/_files/")) {
+    if (!/^Bearer \S+/.test(req.headers.authorization ?? "")) return send(res, 401, {});
+    const f = inboundFiles[path.slice(8)];
+    if (!f) return send(res, 404, {});
+    res.writeHead(200, { "Content-Type": f.mime });
+    return res.end(f.bytes);
   }
   if (req.method === "GET" && path === "/_test/sent") return send(res, 200, sent);
 
   if (!/^Bearer \S+/.test(req.headers.authorization ?? "")) return send(res, 401, { error: { code: 190, message: "Invalid OAuth access token" } });
 
   if (req.method === "GET" && path === `/${PHONE_ID}`) return send(res, 200, { display_phone_number: "+55 88 9238-6878", verified_name: "Gigachip", quality_rating: "GREEN" });
+  if (req.method === "GET" && inboundFiles[path.slice(1)]) {
+    const id = path.slice(1);
+    return send(res, 200, { url: `http://127.0.0.1:${port}/_files/${id}`, mime_type: inboundFiles[id].mime, file_size: inboundFiles[id].bytes.length, id });
+  }
+  if (req.method === "POST" && path === `/${PHONE_ID}/media`) {
+    if (!isMultipart || !raw.includes('name="messaging_product"')) return send(res, 400, { error: { code: 100, message: "multipart esperado" } });
+    const id = `media.${randomUUID().slice(0, 8)}`;
+    const mime = /name="type"\r\n\r\n([^\r]+)/.exec(raw)?.[1] ?? "?";
+    uploads.set(id, { mime, size: raw.length });
+    return send(res, 200, { id });
+  }
   if (req.method === "GET" && /^\/\d+\/message_templates$/.test(path)) return send(res, 200, { data: templates });
   if (req.method === "POST" && path === `/${PHONE_ID}/messages`) {
     if (body.status === "read") return send(res, 200, { success: true });
+    const mediaRef = body[body.type]?.id;
+    if (mediaRef && !uploads.has(mediaRef)) return send(res, 400, { error: { code: 131053, message: "Media upload error" } });
+    if (mediaRef) body.uploaded = uploads.get(mediaRef);
     if (body.to?.endsWith("0000")) return send(res, 400, { error: { code: 131026, message: "Message undeliverable" } });
     const id = `wamid.${randomUUID()}`;
     sent.push({ id, ...body });

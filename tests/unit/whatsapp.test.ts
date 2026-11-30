@@ -57,6 +57,8 @@ describe("WhatsApp oficial (D47)", () => {
     expect(r.messages).toHaveLength(2);
     expect(r.messages[0]).toMatchObject({ waMessageId: "wamid.1", from: "558581290832", profileName: "Karina", text: "Oi, paguei o PIX" });
     expect(r.messages[1].text).toBe("📷 Foto: comprovante");
+    expect(r.messages[1].media).toMatchObject({ kind: "image", id: "m1", mime: "image/jpeg", caption: "comprovante", download: "pendente" });
+    expect(r.messages[0].media).toEqual({}); // texto não tem arquivo
     expect(r.statuses).toEqual([
       expect.objectContaining({ waMessageId: "wamid.9", status: "lida", error: null }),
       expect.objectContaining({ waMessageId: "wamid.8", status: "falhou", error: "131047 Re-engagement message" }),
