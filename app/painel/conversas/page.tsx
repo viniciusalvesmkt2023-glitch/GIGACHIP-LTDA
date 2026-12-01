@@ -1,115 +1,93 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Ban, Check, CheckCheck, Clock, FileText, Search, TriangleAlert } from "lucide-react";
-import { AutoRefresh } from "@/components/auto-refresh";
+import { Ban, Check, ChevronLeft, RotateCcw, Search, User } from "lucide-react";
 import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { requireStaff } from "@/lib/server/staff-auth";
-import { approvedTemplates, getConversation, listConversations, listQuickReplies, markConversationRead, type ThreadMessage } from "@/lib/server/whatsapp";
+import { STATUS_LABEL } from "@/lib/server/admin";
+import { FILTROS } from "@/lib/domain/wa-situacao";
+import { formatBRL } from "@/lib/domain/money";
+import {
+  answeredOpenIds, approvedTemplates, conversationCounts, getConversation, listConversations, listQuickReplies, markConversationRead, TAB_STATE,
+} from "@/lib/server/whatsapp";
 import type { InboxTemplate } from "@/lib/domain/whatsapp-templates";
 import { PanelLoading, PanelShell } from "../shell";
-import { StatusBadge } from "../status-badge";
-import { Composer } from "./composer";
-import { ThreadScroll } from "./scroll";
+import { LINE_STATUS } from "../status-badge";
+import { setConversationStateAction } from "./actions";
+import { CloseAnswered } from "./close-answered";
+import { AutoRefresh, Composer, ScrollBottom } from "./composer";
+import { WaBubble } from "./wa-bubble";
 import "./conversas.css";
 
 export const metadata: Metadata = { title: "Conversas" };
 
-const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-const dia = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
-const quando = (d: Date | null) => {
-  if (!d) return "";
-  return dia(d) === dia(new Date()) ? hora(d) : dia(d);
+const TZ = "America/Sao_Paulo";
+const COLORS = ["ad-g-brand", "ad-g-purple", "ad-g-blue", "ad-g-teal", "ad-g-amber", "ad-g-green"];
+const colorFor = (id: string) => COLORS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
+const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const dayFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: TZ });
+const fullDayFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: TZ });
+const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+
+const TABS = [
+  { key: "abertos", label: "Abertos" },
+  { key: "novas", label: "Não lidas" },
+  { key: "resolvidas", label: "Resolvidas" },
+] as const;
+const EMPTY: Record<(typeof TABS)[number]["key"], [string, string]> = {
+  abertos: ["Nenhuma conversa aberta", "Aceite as conversas em Não lidas para elas aparecerem aqui."],
+  novas: ["Nenhuma conversa nova", "Quem mandar mensagem para o WhatsApp da Gigachip aparece aqui para você aceitar."],
+  resolvidas: ["Nada resolvido ainda", "Ao tocar em Resolver, a conversa vem para cá."],
 };
+
+function shortWhen(d: Date | null) {
+  if (!d) return "";
+  if (dayKey(d) === dayKey(new Date())) return timeFmt.format(d);
+  if (dayKey(d) === dayKey(new Date(Date.now() - 86_400_000))) return "Ontem";
+  return dayFmt.format(d);
+}
+function dayLabel(key: string) {
+  if (key === dayKey(new Date())) return "Hoje";
+  if (key === dayKey(new Date(Date.now() - 86_400_000))) return "Ontem";
+  const [y, m, d] = key.split("-");
+  return `${d}/${m}/${y}`;
+}
 const telefone = (waId: string) => {
   const d = waId.replace(/^55/, "");
-  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : `+${waId}`;
+  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : `+${waId}`;
 };
-
-function Tique({ status }: { status: string }) {
-  if (status === "pendente") return <Clock size={13} aria-label="enviando" />;
-  if (status === "enviada") return <Check size={14} aria-label="enviada" />;
-  if (status === "entregue") return <CheckCheck size={14} aria-label="entregue" />;
-  if (status === "lida") return <CheckCheck size={14} className="cv-lida" aria-label="lida" />;
-  if (status === "falhou") return <TriangleAlert size={13} className="cv-falhou" aria-label="falhou" />;
-  return null;
-}
-
-const tamanho = (n: number | null) =>
-  !n ? "" : n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
-
-/** Foto, áudio, vídeo ou documento dentro da conversa (o arquivo vem do painel, nunca da Meta direto). */
-function Midia({ m }: { m: ThreadMessage }) {
-  const media = m.media!;
-  const src = `/painel/conversas/midia/${m.id}`;
-  const legenda = media.caption;
-  if (media.download === "pendente") return <p className="cv-media-wait">Carregando arquivo…</p>;
-  if (media.download === "grande") return <p className="cv-media-wait">Arquivo grande ({tamanho(media.size)}): abra no celular.</p>;
-  if (media.download !== "ok") return <p className="cv-media-wait">Não foi possível baixar este arquivo da Meta.</p>;
-  if (media.kind === "image" || media.kind === "sticker") {
-    return (
-      <>
-        <a href={src} target="_blank" rel="noopener noreferrer" className="cv-img">
-          {/* eslint-disable-next-line @next/next/no-img-element -- arquivo protegido servido pelo painel */}
-          <img src={src} alt={legenda ?? "Foto"} loading="lazy" />
-        </a>
-        {legenda && <p>{legenda}</p>}
-      </>
-    );
-  }
-  if (media.kind === "audio") {
-    return (
-      <div className="cv-audio">
-        {media.voice && <small>🎤 Mensagem de voz</small>}
-        <audio src={src} controls preload="metadata" />
-      </div>
-    );
-  }
-  if (media.kind === "video") {
-    return (
-      <>
-        <video src={src} controls preload="metadata" className="cv-video" />
-        {legenda && <p>{legenda}</p>}
-      </>
-    );
-  }
-  return (
-    <>
-      <a href={`${src}?baixar=1`} className="cv-doc">
-        <FileText size={20} />
-        <span>
-          <b>{media.filename ?? "Documento"}</b>
-          <small>{[media.mime?.split("/")[1]?.toUpperCase(), tamanho(media.size)].filter(Boolean).join(" · ")} · baixar</small>
-        </span>
-      </a>
-      {legenda && <p>{legenda}</p>}
-    </>
-  );
-}
-
-const JANELA = {
-  aberta: { label: "Janela aberta", tone: "green" },
-  acabando: { label: "Janela fechando (menos de 1 h)", tone: "amber" },
-  fechada: { label: "Janela fechada · só modelo", tone: "gray" },
-} as const;
+const linha = (msisdn: string | null) => (msisdn ? telefone(msisdn.replace(/\D/g, "")) : null);
+/** Horas que faltam para fechar a janela de 24h da Meta. */
+const horasRestantes = (fim: Date | null) => (fim ? Math.max(1, Math.floor((fim.getTime() - Date.now()) / 3_600_000)) : 0);
+const initial = (s: string) => (/^[\d(+]/.test(s) ? "?" : s.charAt(0).toUpperCase());
+const TICK: Record<string, string> = { enviada: " ✓", entregue: " ✓✓", lida: " ✓✓", pendente: " 🕓" };
 
 async function Content({ searchParams }: { searchParams: PageProps<"/painel/conversas">["searchParams"] }) {
   const staff = await requireStaff(["owner", "admin", "ativador", "atendente"]);
   const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q : undefined;
-  const naoLidas = sp.f === "nao-lidas";
-  const selected = typeof sp.c === "string" ? sp.c : null;
+  const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+  const tab = TABS.find((x) => x.key === str(sp.t)) ?? TABS[0];
+  const filter = FILTROS.some((x) => x.key === str(sp.f)) ? (str(sp.f) as string) : "all";
+  const search = (str(sp.q) ?? "").trim();
+  const showInfo = str(sp.i) === "1";
   const configured = whatsappConfigured();
 
-  const [list, conv, rapidas] = await Promise.all([
-    listConversations({ q, unread: naoLidas }),
-    selected ? getConversation(selected) : Promise.resolve(null),
-    listQuickReplies().catch(() => []), // antes da migração 0019 a tabela não existe
+  const [convs, counts, answered] = await Promise.all([
+    listConversations({ q: search, status: TAB_STATE[tab.key], situacao: filter }),
+    conversationCounts(),
+    tab.key === "abertos" && !search ? answeredOpenIds() : Promise.resolve([] as string[]),
   ]);
+  // No computador, sem conversa escolhida, abre a primeira da lista
+  const pickedId = str(sp.c) ?? convs[0]?.id ?? null;
+  const conv = pickedId ? await getConversation(pickedId) : null;
   if (conv) await markConversationRead(conv.id).catch(() => undefined);
+
+  const open = conv ? conv.window !== "fechada" : false;
+  const hoursLeft = horasRestantes(conv?.windowExpiresAt ?? null);
   let templates: InboxTemplate[] = [];
   let templatesError: string | null = null;
-  if (conv && configured) {
+  const rapidas = conv?.status === "aberta" ? await listQuickReplies().catch(() => []) : [];
+  if (conv?.status === "aberta" && configured) {
     try {
       templates = await approvedTemplates();
     } catch (e) {
@@ -117,116 +95,250 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/conv
     }
   }
   const href = (extra: Record<string, string | undefined>) => {
-    const u = new URLSearchParams();
-    const all = { q, f: naoLidas ? "nao-lidas" : undefined, c: selected ?? undefined, ...extra };
-    for (const [k, v] of Object.entries(all)) if (v) u.set(k, v);
-    return `/painel/conversas${u.toString() ? `?${u}` : ""}`;
+    const p = new URLSearchParams();
+    const all = { t: tab.key !== "abertos" ? tab.key : undefined, f: filter !== "all" ? filter : undefined, q: search || undefined, ...extra };
+    for (const [k, v] of Object.entries(all)) if (v) p.set(k, v);
+    const s = p.toString();
+    return `/painel/conversas${s ? `?${s}` : ""}`;
   };
+  const firstName = conv ? (conv.linked || !/^\+/.test(conv.name) ? conv.name.split(/\s+/)[0] : "") : "";
 
+  const dayKeys = conv ? conv.messages.map((m) => dayKey(m.at)) : [];
   return (
     <PanelShell staff={staff}>
-      <AutoRefresh seconds={8} />
-      <div className="pn-head">
-        <h1>Conversas</h1>
-        <p>WhatsApp oficial da Gigachip. As mensagens dos clientes chegam aqui e você responde pelo painel.</p>
-      </div>
-      {!configured && (
-        <p className="cv-warn">
-          O WhatsApp ainda não está conectado. Veja em <Link href="/painel/integracoes">Integrações</Link> quais variáveis criar na Vercel.
-        </p>
-      )}
-
-      <div className={`cv-grid ${conv ? "has-thread" : ""}`}>
-        <aside className="cv-list">
-          <form className="cv-search">
-            <Search size={16} aria-hidden="true" />
-            <input name="q" defaultValue={q} placeholder="Nome ou número" aria-label="Buscar conversa" />
-            {naoLidas && <input type="hidden" name="f" value="nao-lidas" />}
-          </form>
-          <div className="cv-filtros">
-            <Link href={href({ f: undefined, c: undefined })} className={!naoLidas ? "is-on" : ""}>Todas</Link>
-            <Link href={href({ f: "nao-lidas", c: undefined })} className={naoLidas ? "is-on" : ""}>Não lidas</Link>
+      <AutoRefresh />
+      <section className="gc-wc wc-central">
+        <div className="wc-top">
+          <div>
+            <h1>Conversas</h1>
+            <p>Central de atendimento no WhatsApp oficial da Gigachip</p>
           </div>
-          {list.length === 0 ? (
-            <p className="cv-vazio">{q || naoLidas ? "Nada encontrado." : "Nenhuma conversa ainda. Quando um cliente mandar mensagem, ela aparece aqui."}</p>
-          ) : (
-            <ul>
-              {list.map((c) => (
-                <li key={c.id}>
-                  <Link href={href({ c: c.id })} className={`cv-item ${c.id === selected ? "is-on" : ""} ${c.unread ? "is-unread" : ""}`}>
-                    <span className="cv-avatar">{c.name.replace(/^\+/, "").slice(0, 1).toUpperCase()}</span>
-                    <span className="cv-item-body">
-                      <span className="cv-item-top">
-                        <strong>{c.name}</strong>
-                        <small>{quando(c.lastAt)}</small>
-                      </span>
-                      <span className="cv-item-bottom">
-                        <span className="cv-prev">
-                          {c.optedOut && <Ban size={12} aria-label="pediu para sair" />} {c.preview ?? "—"}
-                        </span>
-                        {c.unread > 0 && <em>{c.unread}</em>}
-                      </span>
-                      {c.orderCode && <span className="cv-tag">Pedido {c.orderCode}</span>}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </aside>
+        </div>
+        {!configured && (
+          <p className="wc-warn">
+            O WhatsApp ainda não está conectado. Veja em <Link href="/painel/integracoes">Integrações</Link> quais variáveis criar na Vercel.
+          </p>
+        )}
 
-        <section className="cv-panel">
-          {!conv ? (
-            <p className="cv-vazio cv-vazio-centro">Escolha uma conversa ao lado.</p>
-          ) : (
-            <>
-              <header className="cv-head">
-                <Link href={href({ c: undefined })} className="cv-voltar">← Conversas</Link>
-                <div>
-                  <h2>{conv.name}</h2>
-                  <p>
-                    {telefone(conv.waId)}
-                    {conv.profileName && conv.profileName !== conv.name ? ` · no WhatsApp: ${conv.profileName}` : ""}
-                  </p>
-                </div>
-                <span className={`pd-badge is-${JANELA[conv.window].tone}`}>{JANELA[conv.window].label}</span>
-              </header>
-              {conv.orders.length > 0 && (
-                <div className="cv-pedidos">
-                  {conv.orders.map((o) => (
-                    <Link key={o.id} href={`/painel/pedidos/${o.id}`}>
-                      Pedido {o.code} · {o.planName} <StatusBadge status={o.status} />
-                    </Link>
-                  ))}
+        <div className={`wc-inbox ${sp.c && conv ? "open" : ""} ${showInfo && conv ? "with-info" : ""}`}>
+          <aside className="ad-card wc-list">
+            <div className="wc-srow">
+              <form className="wc-search" action="/painel/conversas">
+                <Search />
+                {tab.key !== "abertos" && <input type="hidden" name="t" value={tab.key} />}
+                {filter !== "all" && <input type="hidden" name="f" value={filter} />}
+                <input name="q" defaultValue={search} placeholder="Buscar nome ou número" aria-label="Buscar conversa" />
+              </form>
+              {answered.length > 0 && <CloseAnswered count={answered.length} waiting={counts.aberta - answered.length} />}
+            </div>
+            <div className="wc-tabs" role="tablist">
+              {TABS.map((x) => (
+                <Link
+                  key={x.key}
+                  role="tab"
+                  aria-selected={x.key === tab.key && !search}
+                  className={`${x.key === tab.key && !search ? "on" : ""} ${x.key === "novas" ? "is-new" : ""}`}
+                  href={href({ t: x.key === "abertos" ? undefined : x.key, q: undefined, c: undefined })}
+                >
+                  {x.label} <small>{counts[TAB_STATE[x.key]]}</small>
+                </Link>
+              ))}
+            </div>
+            <div className="wc-filters">
+              {FILTROS.map((x) => (
+                <Link key={x.key} className={x.key === filter ? "on" : ""} href={href({ f: x.key === "all" ? undefined : x.key, c: undefined })}>
+                  {x.label}
+                </Link>
+              ))}
+            </div>
+            <div className="wc-convs">
+              {convs.length === 0 && (
+                <div className="wc-empty">
+                  <b>{search ? "Nada encontrado" : filter !== "all" ? "Ninguém nesta situação" : EMPTY[tab.key][0]}</b>
+                  {search ? "Tente outro nome ou número." : filter !== "all" ? "Troque o filtro para ver as outras conversas." : EMPTY[tab.key][1]}
                 </div>
               )}
-              <ThreadScroll count={conv.messages.length}>
-                {conv.messages.length === 0 && <p className="cv-vazio">Nenhuma mensagem ainda.</p>}
-                {conv.messages.map((m) => (
-                  <div key={m.id} className={`cv-msg is-${m.direction} ${m.status === "falhou" ? "is-falhou" : ""}`}>
-                    {m.templateName && <span className="cv-msg-tpl">Modelo: {m.templateName}</span>}
-                    {m.media ? <Midia m={m} /> : <p>{m.text ?? `(${m.type})`}</p>}
-                    <span className="cv-msg-meta">
-                      {m.direction === "saida" && m.staffName ? `${m.staffName.split(" ")[0]} · ` : ""}
-                      {dia(m.at)} {hora(m.at)} {m.direction === "saida" && <Tique status={m.status} />}
+              {convs.map((x) => (
+                <Link key={x.id} href={href({ c: x.id, i: showInfo ? "1" : undefined })} className={`wc-cv ${x.id === conv?.id ? "on" : ""} ${x.unread ? "unread" : ""}`} data-testid="conv">
+                  <span className={`wc-av ${colorFor(x.id)}`}>{initial(x.name)}</span>
+                  <span className="wc-t">
+                    <b className="wc-nm">
+                      <span>{x.firstName || x.name}</span>
+                      <span className={`wc-plan ${x.situacao.cat}`}>{x.situacao.label}</span>
+                    </b>
+                    <small>
+                      {x.optedOut && <Ban size={11} aria-label="pediu para sair" />}
+                      {x.lastFromUs && <em className="wc-you">Você: </em>}
+                      {x.orderCode ? `Pedido ${x.orderCode} · ` : ""}
+                      {x.preview ?? ""}
+                    </small>
+                  </span>
+                  <span className="wc-m">
+                    {shortWhen(x.lastAt)}
+                    {x.unread > 0 && <i>{x.unread}</i>}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </aside>
+
+          {conv ? (
+            <>
+              <section className="ad-card wc-chat" data-testid="chat">
+                <div className="wc-hd">
+                  <Link className="wc-back" href={href({ c: undefined })} aria-label="Voltar para a lista"><ChevronLeft /></Link>
+                  <span className={`wc-av ${colorFor(conv.id)}`} style={{ width: 40, height: 40, fontSize: 15 }}>{initial(conv.name)}</span>
+                  <span className="wc-t">
+                    <b className="wc-nm">
+                      <span>{conv.name}</span> <span className={`wc-plan ${conv.situacao.cat}`}>{conv.situacao.label}</span>
+                    </b>
+                    <span className="wc-sub">
+                      <span className="wc-ph">{telefone(conv.waId)}</span>
+                      {conv.orders[0] && <span className="wc-biz">· Pedido {conv.orders[0].code}</span>}
+                      {conv.status !== "resolvida" && (
+                        <span className={`wc-win ${open ? "" : "closed"}`} data-testid="window" title={open ? `Dá para responder por mais ${hoursLeft}h` : "Passaram 24h: só modelo aprovado"}>
+                          <i />
+                          <span className="wc-long">{open ? `Responder por ${hoursLeft}h` : "Só modelo aprovado"}</span>
+                          <span className="wc-short">{open ? `${hoursLeft}h` : "24h"}</span>
+                        </span>
+                      )}
                     </span>
-                    {m.error && <span className="cv-msg-erro">{m.error}</span>}
+                  </span>
+                  <Link
+                    href={href({ c: conv.id, i: showInfo ? undefined : "1" })}
+                    className={`wc-hbtn icon ${showInfo ? "on" : ""}`}
+                    aria-label={showInfo ? "Fechar dados do cliente" : "Ver dados do cliente"}
+                    title="Dados do cliente"
+                    data-testid="toggle-info"
+                  >
+                    <User />
+                  </Link>
+                  {conv.status === "aberta" && (
+                    <form action={setConversationStateAction}>
+                      <input type="hidden" name="id" value={conv.id} />
+                      <input type="hidden" name="to" value="resolvida" />
+                      <button className="wc-hbtn wc-resolve-btn" aria-label="Resolver" title="Resolver"><Check /> <span className="wc-lbl">Resolver</span></button>
+                    </form>
+                  )}
+                  {conv.status === "resolvida" && <span className="wc-hbtn done" title="Resolvida"><Check /> <span className="wc-lbl">Resolvida</span></span>}
+                </div>
+                <div className="wc-msgs wc-wall" id="wc-msgs">
+                  {conv.messages.length === 0 && <span className="wc-sys">Nenhuma mensagem ainda.</span>}
+                  {conv.messages.map((m, idx) => {
+                    const k = dayKey(m.at);
+                    const day = dayKeys[idx - 1] !== k ? <span className="wc-day">{dayLabel(k)}</span> : null;
+                    const out = m.direction === "saida";
+                    return (
+                      <div key={m.id} style={{ display: "contents" }}>
+                        {day}
+                        <WaBubble
+                          body={m.text ?? `(${m.type})`}
+                          out={out}
+                          time={`${timeFmt.format(m.at)}${out ? (TICK[m.status] ?? "") : ""}`}
+                          read={m.status === "lida"}
+                          tag={m.templateName ? `Modelo: ${m.templateName}` : undefined}
+                          from={out && m.staffName ? m.staffName.split(" ")[0] : undefined}
+                          failed={m.status === "falhou"}
+                          error={m.status === "falhou" ? m.error : null}
+                          media={
+                            m.media
+                              ? { id: m.id, kind: m.media.kind, status: m.media.download, mime: m.media.mime, name: m.media.filename, size: m.media.size, voice: m.media.voice, caption: m.media.caption }
+                              : null
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                  <ScrollBottom dep={`${conv.id}:${conv.messages.length}`} />
+                </div>
+                {conv.status === "nova" || conv.status === "silenciosa" ? (
+                  <form action={setConversationStateAction} className="wc-footbar">
+                    <input type="hidden" name="id" value={conv.id} />
+                    <input type="hidden" name="to" value="aberta" />
+                    {showInfo && <input type="hidden" name="i" value="1" />}
+                    <span>{conv.status === "nova" ? "Nova conversa. Aceite para começar o atendimento." : "Esta pessoa ainda não respondeu. Abra a conversa para escrever."}</span>
+                    <button className="wc-big ad-g-wa">{conv.status === "nova" ? "Aceitar conversa" : "Abrir conversa"}</button>
+                  </form>
+                ) : conv.status === "resolvida" ? (
+                  <form action={setConversationStateAction} className="wc-footbar">
+                    <input type="hidden" name="id" value={conv.id} />
+                    <input type="hidden" name="to" value="aberta" />
+                    {showInfo && <input type="hidden" name="i" value="1" />}
+                    <span>Conversa resolvida.</span>
+                    <button className="wc-big ad-g-brand"><RotateCcw /> Reabrir conversa</button>
+                  </form>
+                ) : (
+                  <Composer
+                    conversationId={conv.id}
+                    windowOpen={open}
+                    templates={templates}
+                    templatesError={templatesError}
+                    optedOut={conv.optedOut}
+                    quickReplies={rapidas.map((r) => ({ id: r.id, title: r.title, body: r.body, fileName: r.fileName, fileMime: r.fileMime }))}
+                    firstName={firstName}
+                  />
+                )}
+              </section>
+
+              {showInfo && <Link className="wc-shade" href={href({ c: conv.id })} aria-label="Fechar dados do cliente" scroll={false} />}
+              {showInfo && (
+                <aside className="ad-card wc-side" data-testid="client-info">
+                  <Link className="wc-x" href={href({ c: conv.id })} aria-label="Fechar dados do cliente">✕</Link>
+                  <div className="wc-who">
+                    <span className={`wc-av ${colorFor(conv.id)}`}>{initial(conv.name)}</span>
+                    <b>{conv.linked ? conv.name : (conv.profileName ?? "Número sem cadastro")}</b>
+                    <small>
+                      {telefone(conv.waId)}
+                      {conv.profileName && conv.profileName !== conv.name ? ` · no WhatsApp: ${conv.profileName}` : ""}
+                    </small>
+                    <div style={{ marginTop: 8 }}><span className={`wc-plan ${conv.situacao.cat}`}>{conv.situacao.label}</span></div>
                   </div>
-                ))}
-              </ThreadScroll>
-              <Composer
-                conversationId={conv.id}
-                windowOpen={conv.window !== "fechada"}
-                templates={templates}
-                templatesError={templatesError}
-                optedOut={conv.optedOut}
-                quickReplies={rapidas.map((r) => ({ id: r.id, title: r.title, body: r.body, fileName: r.fileName, fileMime: r.fileMime }))}
-                firstName={conv.name.replace(/^\+.*/, "").split(/\s+/)[0] ?? ""}
-              />
+                  {conv.linked && (
+                    <div className="wc-kv">
+                      <div><span>Pedidos</span><b>{conv.orders.length}</b></div>
+                      {conv.orders[0]?.msisdn && <div><span>Linha</span><b>{linha(conv.orders[0].msisdn)}</b></div>}
+                      {conv.orders[0]?.lineStatus && <div><span>Situação da linha</span><b>{LINE_STATUS[conv.orders[0].lineStatus]?.label ?? conv.orders[0].lineStatus}</b></div>}
+                      {conv.orders[0] && <div><span>Mensalidade</span><b>{formatBRL(conv.orders[0].monthlyCents)}</b></div>}
+                      {conv.orders[0]?.watchTv && <div><span>Watch TV</span><b>{conv.orders[0].watchTv === "ativo" ? "Ativa" : conv.orders[0].watchTv === "pendente" ? "A liberar" : "Cancelada"}</b></div>}
+                      {conv.customerSince && <div><span>Cliente desde</span><b>{fullDayFmt.format(conv.customerSince)}</b></div>}
+                    </div>
+                  )}
+                  <div className="wc-fstate">
+                    <b>💬 Mensagens</b>
+                    {conv.optedOut
+                      ? `Pediu para sair (SAIR)${conv.optedOutAt ? ` em ${dayFmt.format(conv.optedOutAt)}` : ""}. Não recebe mensagens automáticas.`
+                      : !conv.linked
+                        ? "Este número não está ligado a nenhum cliente cadastrado."
+                        : conv.whatsappOptIn
+                          ? "Aceitou receber mensagens no WhatsApp no cadastro."
+                          : "Não marcou o aceite de WhatsApp no cadastro: responda só quando ele escrever."}
+                  </div>
+                  {conv.orders.length > 0 && (
+                    <div className="wc-pedidos">
+                      {conv.orders.map((o) => (
+                        <Link key={o.id} href={`/painel/pedidos/${o.id}`}>
+                          <span><b>Pedido {o.code}</b> · {o.planName}</span>
+                          <small>{STATUS_LABEL[o.status] ?? o.status}</small>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {conv.orders[0] && (
+                    <Link className="wc-sbtn" href={`/painel/pedidos/${conv.orders[0].id}`}><User /> Abrir pedido</Link>
+                  )}
+                </aside>
+              )}
             </>
+          ) : (
+            <section className="ad-card wc-chat">
+              <div className="wc-empty" style={{ margin: "auto" }}>
+                <b>Nenhuma conversa selecionada</b>
+                Escolha uma conversa na lista.
+              </div>
+            </section>
           )}
-        </section>
-      </div>
+        </div>
+      </section>
     </PanelShell>
   );
 }

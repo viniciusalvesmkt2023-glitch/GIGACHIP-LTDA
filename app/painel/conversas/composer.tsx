@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { FileText, LoaderCircle, Mic, Paperclip, SendHorizontal, Square, Trash2, X } from "lucide-react";
 import { relogio, useRecorder } from "./use-recorder";
 import type { InboxTemplate } from "@/lib/domain/whatsapp-templates";
@@ -10,31 +11,23 @@ import { sendMediaAction, sendQuickReplyFileAction, sendReplyAction, sendTemplat
 
 const novoNonce = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()).slice(2));
 
-/** Caixa de resposta: texto livre (janela aberta) ou modelo aprovado (janela fechada). */
+/** Caixa de resposta: texto, arquivo, áudio e respostas rápidas (24 h abertas); modelo aprovado (fechadas). */
 export function Composer({
   conversationId, windowOpen, templates, templatesError, optedOut, quickReplies, firstName,
 }: {
   conversationId: string; windowOpen: boolean; templates: InboxTemplate[]; templatesError: string | null; optedOut: boolean;
   quickReplies: QuickReplyChip[]; firstName: string;
 }) {
-  const [modo, setModo] = useState<"texto" | "modelo">(windowOpen ? "texto" : "modelo");
+  const [modelo, setModelo] = useState(false);
   return (
-    <div className="cv-composer">
-      {optedOut && <p className="cv-warn">Este contato pediu para não receber mensagens (SAIR). Só responda se ele escrever de novo.</p>}
-      <div className="cv-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={modo === "texto"} className={modo === "texto" ? "is-on" : ""} onClick={() => setModo("texto")} disabled={!windowOpen}>
-          Mensagem
-        </button>
-        <button type="button" role="tab" aria-selected={modo === "modelo"} className={modo === "modelo" ? "is-on" : ""} onClick={() => setModo("modelo")}>
-          <FileText size={14} /> Modelo aprovado
-        </button>
-      </div>
-      {modo === "texto" && windowOpen ? (
-        <TextForm key={conversationId} conversationId={conversationId} quickReplies={quickReplies} firstName={firstName} />
+    <>
+      {optedOut && <div className="wc-window closed">Este contato pediu para não receber mensagens (SAIR). Só responda se ele escrever de novo.</div>}
+      {windowOpen && !modelo ? (
+        <TextForm key={conversationId} conversationId={conversationId} quickReplies={quickReplies} firstName={firstName} onModelo={templates.length ? () => setModelo(true) : undefined} />
       ) : (
-        <TemplateForm conversationId={conversationId} templates={templates} templatesError={templatesError} windowOpen={windowOpen} />
+        <TemplateForm key={conversationId} conversationId={conversationId} templates={templates} templatesError={templatesError} windowOpen={windowOpen} onVoltar={windowOpen ? () => setModelo(false) : undefined} />
       )}
-    </div>
+    </>
   );
 }
 
@@ -47,7 +40,9 @@ const MAX_ENVIO = Math.floor(3.5 * 1024 * 1024);
  * Mensagem livre (janela de 24 h aberta): texto, respostas rápidas (acima), anexo (clipe) e áudio
  * gravado (microfone). Cada envio leva um "nonce" para não sair 2 vezes num clique duplo.
  */
-function TextForm({ conversationId, quickReplies, firstName }: { conversationId: string; quickReplies: QuickReplyChip[]; firstName: string }) {
+function TextForm({ conversationId, quickReplies, firstName, onModelo }: { conversationId: string; quickReplies: QuickReplyChip[]; firstName: string; onModelo?: () => void }) {
+  const router = useRouter();
+  const phone = usePhone();
   const [text, setText] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [rapida, setRapida] = useState<QuickReplyChip | null>(null);
@@ -93,7 +88,10 @@ function TextForm({ conversationId, quickReplies, firstName }: { conversationId:
     }
     start(async () => {
       const r = await acao({}, fd);
-      if (r.ok) limpar();
+      if (r.ok) {
+        limpar();
+        router.refresh();
+      }
       else setMsg(r.message ?? "Não foi possível enviar.");
     });
   };
@@ -117,43 +115,48 @@ function TextForm({ conversationId, quickReplies, firstName }: { conversationId:
   const podeEnviar = !pending && !gravando && (temAnexo || Boolean(text.trim()));
 
   return (
-    <div className="cv-form-wrap">
-      <div className="cv-quick">
+    <div className="wc-composer">
+      <div className="wc-quick" data-testid="quick-replies">
         {quickReplies.map((q) => (
           <button key={q.id} type="button" onClick={() => usarRapida(q)} title={q.body ?? q.fileName ?? ""}>
-            {q.fileName ? <Paperclip size={12} /> : null}
+            {q.fileName && <Paperclip />}
             {q.title}
           </button>
         ))}
-        <Link href="/painel/conversas/respostas" className="cv-quick-edit">
+        <Link href="/painel/conversas/respostas" className="wc-quick-edit">
           {quickReplies.length ? "Editar respostas" : "+ Criar respostas rápidas"}
         </Link>
+        {onModelo && (
+          <button type="button" className="wc-quick-edit" onClick={onModelo}>
+            <FileText /> Modelo aprovado
+          </button>
+        )}
       </div>
 
       {(arquivo || rapida?.fileName) && (
-        <div className="cv-anexo">
-          <Paperclip size={14} />
+        <div className="wc-attach">
+          <Paperclip />
           <span>
             {arquivo ? arquivo.name : rapida!.fileName}
             {arquivo && <small> · {tamanho(arquivo.size)}</small>}
           </span>
           <button type="button" onClick={() => (setArquivo(null), setRapida(null), inputFile.current && (inputFile.current.value = ""))} aria-label="Tirar anexo">
-            <X size={14} />
+            <X />
           </button>
         </div>
       )}
 
       {rec.state === "pronto" && rec.url && (
-        <div className="cv-anexo is-audio">
-          <Mic size={14} />
+        <div className="wc-attach is-audio">
+          <Mic />
           <audio src={rec.url} controls preload="metadata" />
           <button type="button" onClick={rec.discard} aria-label="Descartar áudio">
-            <Trash2 size={14} />
+            <Trash2 />
           </button>
         </div>
       )}
 
-      <div className="cv-form">
+      <div className="wc-compose">
         <input
           ref={inputFile}
           type="file"
@@ -171,52 +174,56 @@ function TextForm({ conversationId, quickReplies, firstName }: { conversationId:
             setArquivo(f);
           }}
         />
-        <div className="cv-tools">
-          <button type="button" className="cv-tool" onClick={() => inputFile.current?.click()} disabled={gravando || pending} aria-label="Anexar foto, PDF ou arquivo" title="Anexar foto, PDF ou arquivo">
-            <Paperclip size={18} />
+        <div className="wc-tools">
+          <button type="button" className="wc-tool" onClick={() => inputFile.current?.click()} disabled={gravando || pending} aria-label="Anexar foto, PDF ou arquivo" title="Anexar foto, PDF ou arquivo">
+            <Paperclip />
           </button>
           {gravando ? (
-            <button type="button" className="cv-tool is-rec" onClick={rec.stop} aria-label="Parar gravação" title="Parar gravação">
-              <Square size={16} />
+            <button type="button" className="wc-tool is-rec" onClick={rec.stop} aria-label="Parar gravação" title="Parar gravação">
+              <Square />
             </button>
           ) : (
-            <button type="button" className="cv-tool" onClick={rec.start} disabled={pending || Boolean(arquivo || rapida?.fileName)} aria-label="Gravar áudio" title="Gravar áudio">
-              <Mic size={18} />
+            <button type="button" className="wc-tool" onClick={rec.start} disabled={pending || Boolean(arquivo || rapida?.fileName)} aria-label="Gravar áudio" title="Gravar áudio">
+              <Mic />
             </button>
           )}
         </div>
         {gravando ? (
-          <div className="cv-gravando">
-            <span className="cv-dot" /> Gravando… {relogio(rec.seconds)}
+          <div className="wc-recording">
+            <span className="wc-dot" /> Gravando… {relogio(rec.seconds)}
             <button type="button" onClick={rec.discard}>Cancelar</button>
           </div>
         ) : (
           <textarea
             ref={caixa}
             name="text"
-            rows={2}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={temAnexo ? (rec.state === "pronto" ? "Áudio pronto para enviar" : "Legenda (opcional)") : "Escreva a resposta... (Enter envia, Shift+Enter pula linha)"}
+            aria-label="Resposta"
+            placeholder={temAnexo ? (rec.state === "pronto" ? "Áudio pronto para enviar" : "Legenda (opcional)") : phone ? "Mensagem" : "Mensagem (Enter envia · Shift+Enter pula linha)"}
             disabled={rec.state === "pronto"}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              // No celular o Enter pula linha (como no WhatsApp); envia pelo botão
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !phone) {
                 e.preventDefault();
                 if (podeEnviar) enviar();
               }
             }}
           />
         )}
-        <button type="button" className="cv-send" disabled={!podeEnviar} onClick={enviar} aria-label="Enviar">
-          {pending ? <LoaderCircle size={18} className="animate-spin" /> : <SendHorizontal size={18} />}
+        <button type="button" className="wc-send ad-g-wa" disabled={!podeEnviar} onClick={enviar} aria-label="Enviar">
+          {pending ? <LoaderCircle className="animate-spin" /> : <SendHorizontal />}
         </button>
-        {(msg || rec.error) && <p className="cv-err">{msg ?? rec.error}</p>}
       </div>
+      {(msg || rec.error) && <p className="wc-cerr">{msg ?? rec.error}</p>}
     </div>
   );
 }
 
-function TemplateForm({ conversationId, templates, templatesError, windowOpen }: { conversationId: string; templates: InboxTemplate[]; templatesError: string | null; windowOpen: boolean }) {
+function TemplateForm({
+  conversationId, templates, templatesError, windowOpen, onVoltar,
+}: { conversationId: string; templates: InboxTemplate[]; templatesError: string | null; windowOpen: boolean; onVoltar?: () => void }) {
+  const router = useRouter();
   const [s, action, pending] = useActionState<SendState, FormData>(sendTemplateAction, {});
   const [key, setKey] = useState(templates[0] ? `${templates[0].name}|${templates[0].language}` : "");
   const [values, setValues] = useState<Record<string, string>>({});
@@ -228,48 +235,104 @@ function TemplateForm({ conversationId, templates, templatesError, windowOpen }:
     setValues({});
     setNonce(novoNonce());
   }
+  useEffect(() => {
+    if (s.ok) router.refresh();
+  }, [s, router]);
 
-  if (templatesError) return <p className="cv-err">{templatesError}</p>;
-  if (!templates.length) {
-    return <p className="cv-hint">Nenhum modelo aprovado ainda. Crie os modelos no WhatsApp Manager da Meta; depois de aprovados eles aparecem aqui.</p>;
-  }
+  const aviso = windowOpen
+    ? "Mensagem pronta aprovada pela Meta."
+    : "Passaram 24h desde a última mensagem do cliente: pela regra da Meta, só dá para mandar um modelo aprovado. Quando ele responder, a conversa reabre.";
   return (
-    <form action={action} className="cv-tpl">
-      {!windowOpen && <p className="cv-hint">Passaram 24 h desde a última mensagem do cliente: a Meta só deixa mandar modelo aprovado. Quando ele responder, a conversa reabre.</p>}
-      <input type="hidden" name="conversationId" value={conversationId} />
-      <input type="hidden" name="nonce" value={nonce} />
-      <input type="hidden" name="name" value={t?.name ?? ""} />
-      <input type="hidden" name="language" value={t?.language ?? ""} />
-      <input type="hidden" name="values" value={JSON.stringify(values)} />
-      <select
-        value={key}
-        onChange={(e) => {
-          setKey(e.target.value);
-          setValues({});
-        }}
-        aria-label="Modelo"
-      >
-        {templates.map((x) => (
-          <option key={`${x.name}|${x.language}`} value={`${x.name}|${x.language}`}>
-            {x.name} ({x.language}){x.category ? ` · ${x.category.toLowerCase()}` : ""}
-          </option>
-        ))}
-      </select>
-      {t && t.variables.length > 0 && (
-        <div className="cv-vars">
-          {t.variables.map((v) => (
-            <label key={v}>
-              {`{{${v}}}`}
-              <input value={values[v] ?? ""} onChange={(e) => setValues((o) => ({ ...o, [v]: e.target.value }))} required />
-            </label>
-          ))}
-        </div>
+    <div className="wc-composer">
+      <div className={`wc-window ${windowOpen ? "" : "closed"}`}>
+        {aviso}
+        {onVoltar && (
+          <>
+            {" "}
+            <button type="button" className="wc-link" onClick={onVoltar}>Voltar para mensagem livre</button>
+          </>
+        )}
+      </div>
+      {templatesError ? (
+        <p className="wc-cerr">{templatesError}</p>
+      ) : !templates.length ? (
+        <p className="wc-tpl-hint">Nenhum modelo aprovado ainda. Crie os modelos no WhatsApp Manager da Meta; depois de aprovados eles aparecem aqui.</p>
+      ) : (
+        <form action={action} className="wc-tpl">
+          <input type="hidden" name="conversationId" value={conversationId} />
+          <input type="hidden" name="nonce" value={nonce} />
+          <input type="hidden" name="name" value={t?.name ?? ""} />
+          <input type="hidden" name="language" value={t?.language ?? ""} />
+          <input type="hidden" name="values" value={JSON.stringify(values)} />
+          <select
+            value={key}
+            onChange={(e) => {
+              setKey(e.target.value);
+              setValues({});
+            }}
+            aria-label="Modelo"
+          >
+            {templates.map((x) => (
+              <option key={`${x.name}|${x.language}`} value={`${x.name}|${x.language}`}>
+                {x.name} ({x.language}){x.category ? ` · ${x.category.toLowerCase()}` : ""}
+              </option>
+            ))}
+          </select>
+          {t && t.variables.length > 0 && (
+            <div className="wc-tpl-vars">
+              {t.variables.map((v) => (
+                <label key={v}>
+                  {`{{${v}}}`}
+                  <input value={values[v] ?? ""} onChange={(e) => setValues((o) => ({ ...o, [v]: e.target.value }))} required />
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="wc-tpl-row">
+            {t && <div className="wc-bub out">{renderPreview(t, values)}</div>}
+            <button className="wc-send ad-g-wa" disabled={pending || !t} aria-label="Enviar modelo" title="Enviar modelo">
+              {pending ? <LoaderCircle className="animate-spin" /> : <SendHorizontal />}
+            </button>
+          </div>
+          {s.message && !s.ok && <p className="wc-cerr">{s.message}</p>}
+        </form>
       )}
-      {t && <pre className="cv-preview">{renderPreview(t, values)}</pre>}
-      <button className="cv-send-tpl" disabled={pending || !t}>
-        {pending ? "Enviando..." : "Enviar modelo"}
-      </button>
-      {s.message && <p className={s.ok ? "cv-ok" : "cv-err"}>{s.message}</p>}
-    </form>
+    </div>
   );
+}
+
+/** Tela de celular (chat em tela cheia). */
+function usePhone() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 999px)");
+    const on = () => setPhone(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
+/** Atualiza a tela sozinha para mostrar mensagens novas (não atualiza enquanto você escreve ou grava). */
+export function AutoRefresh({ ms = 8000 }: { ms?: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const t = setInterval(() => {
+      const el = document.activeElement as HTMLTextAreaElement | HTMLInputElement | null;
+      const typing = (el?.tagName === "TEXTAREA" || el?.tagName === "INPUT") && Boolean(el.value);
+      if (document.visibilityState === "visible" && !typing && !document.querySelector(".wc-recording")) router.refresh();
+    }, ms);
+    return () => clearInterval(t);
+  }, [router, ms]);
+  return null;
+}
+
+/** Leva a conversa para a última mensagem. */
+export function ScrollBottom({ dep }: { dep: string }) {
+  useEffect(() => {
+    const el = document.getElementById("wc-msgs");
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [dep]);
+  return null;
 }

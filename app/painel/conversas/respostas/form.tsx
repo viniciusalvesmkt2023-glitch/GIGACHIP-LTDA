@@ -11,37 +11,41 @@ export function QuickReplyForm({
   const [s, action, pending] = useActionState<SendState, FormData>(saveQuickReplyAction, {});
   const [visto, setVisto] = useState<number | undefined>(undefined);
   const [chave, setChave] = useState(0);
+  const [removeFile, setRemoveFile] = useState(false);
   if (s.sentAt && s.sentAt !== visto) {
     setVisto(s.sentAt);
     if (!reply) setChave((k) => k + 1); // limpa o formulário de "nova resposta"
   }
   return (
-    <form key={chave} action={action} className="rr-form">
+    <form key={chave} action={action} className="wc-edit wc-qr-form">
       {reply && <input type="hidden" name="id" value={reply.id} />}
-      <label>
-        Nome do botão
+      <label className="wc-qr-field">
+        <span>Nome do botão</span>
         <input name="title" required maxLength={40} defaultValue={reply?.title} placeholder="Ex.: Planos, Chave PIX, Boas-vindas" />
       </label>
-      <label>
-        Texto <small>(use {"{nome}"} para o primeiro nome do cliente)</small>
-        <textarea name="body" rows={3} maxLength={4096} defaultValue={reply?.body ?? ""} placeholder="Olá {nome}! ..." />
+      <label className="wc-qr-field">
+        <span>Texto</span>
+        <textarea name="body" maxLength={4096} defaultValue={reply?.body ?? ""} placeholder="Ex.: Oi, {nome}! Segue o link dos planos: https://www.gigachip.com.br" />
       </label>
-      <div className="rr-file">
-        {reply?.fileName ? (
-          <span>
-            <Paperclip size={14} /> {reply.fileName}
-            <label className="rr-remove">
-              <input type="checkbox" name="removeFile" value="1" /> tirar arquivo
-            </label>
-          </span>
-        ) : null}
-        <label>
-          {reply?.fileName ? "Trocar arquivo" : "Arquivo (opcional)"} <small>foto JPG/PNG, PDF, áudio ou vídeo MP4 · até 3,5 MB</small>
-          <input type="file" name="file" accept="image/jpeg,image/png,application/pdf,video/mp4,audio/*,.doc,.docx,.xls,.xlsx" />
+      <small>
+        Use <code>{"{nome}"}</code> para colocar o primeiro nome do cliente. Com arquivo, o texto vai como legenda.
+      </small>
+      <label className="wc-qr-field">
+        <span>{reply?.fileName ? "Trocar arquivo" : "Arquivo (opcional, até 3,5 MB)"}</span>
+        <input type="file" name="file" accept="image/jpeg,image/png,application/pdf,video/mp4,audio/*,.doc,.docx,.xls,.xlsx,.txt,.csv" />
+      </label>
+      {reply?.fileName && (
+        <label className="wc-qr-check">
+          <input type="checkbox" checked={removeFile} onChange={(e) => setRemoveFile(e.target.checked)} />
+          <Paperclip /> Tirar o arquivo atual ({reply.fileName})
+          {removeFile && <input type="hidden" name="removeFile" value="1" />}
         </label>
-      </div>
-      <button disabled={pending}>{pending ? "Salvando..." : reply ? "Salvar" : "Criar resposta"}</button>
-      {s.message && <p className={s.ok ? "rr-ok" : "rr-err"}>{s.message}</p>}
+      )}
+      {s.message && !s.ok && <p className="wc-err" style={{ margin: 0 }}>{s.message}</p>}
+      {s.ok && <p className="wc-ok" style={{ margin: 0 }}>✓ Salvo. Já aparece no chat.</p>}
+      <button className="wc-btn ad-g-brand" disabled={pending} style={{ justifySelf: "start" }}>
+        {pending ? "Salvando..." : reply ? "Salvar alterações" : "Criar resposta"}
+      </button>
     </form>
   );
 }

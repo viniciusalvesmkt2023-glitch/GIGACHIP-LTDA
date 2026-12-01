@@ -692,3 +692,23 @@ Trazido do EngajaHub (mesmo dono) o que a equipe usava no atendimento:
 - Arquivos servidos só para a equipe logada, em `/painel/conversas/midia/[id]`; o que não é foto,
   áudio, vídeo ou PDF sempre baixa (nunca abre na tela). Migração `20261130000019_whatsapp_midia_respostas.sql`.
 - ⚠️ Os arquivos ocupam espaço no banco: com muito volume, passar o Supabase para o plano Pro.
+
+## D49 — Conversas como central de atendimento (visual e fluxo do HoraBoa) (01/12/2026)
+
+A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraBoa (mesmo dono):
+- **Abas Abertos / Não lidas / Resolvidas.** Quem escreve pela primeira vez (ou volta depois de
+  resolvida) cai em **Não lidas** e alguém toca em **Aceitar conversa**; aí ela vai para **Abertos**.
+  **Resolver** (no topo da conversa) manda para **Resolvidas**, de onde dá para **Reabrir**. Se o cliente
+  escrever de novo numa resolvida, ela volta para Não lidas. Migração 0020: estados
+  `silenciosa` (ninguém escreveu ainda), `nova`, `aberta`, `resolvida` e `resolved_at`.
+- **Fechar respondidas:** ícone ✓✓ ao lado da busca fecha de uma vez as abertas em que a Gigachip mandou
+  a última mensagem (as que esperam resposta continuam abertas).
+- **Situação do cliente** ao lado do nome (pedido mais recente + linha): Aguardando pagamento, Em
+  ativação, Linha ativa, Linha bloqueada/Pendência, Cancelado/Não pagou, Sem pedido — com filtros.
+  A busca procura em todas as abas.
+- **Visual WhatsApp:** fundo de papel de parede, bolhas verdes/brancas, separador Hoje/Ontem/data,
+  ✓/✓✓ (azul quando lida), "Você:" na lista quando a última foi nossa, contador "Responder por Xh"
+  da janela de 24 h, ficha do cliente no ícone de pessoa (pedidos, linha, mensalidade, Watch TV,
+  aceite do WhatsApp, SAIR). No celular o chat abre em tela cheia e a ficha sobe por baixo.
+- Modelos aprovados da Meta continuam: com a janela aberta pelo botão "Modelo aprovado"; fechada,
+  é a única opção. A tela se atualiza sozinha a cada 8 s, mas não enquanto você escreve ou grava.

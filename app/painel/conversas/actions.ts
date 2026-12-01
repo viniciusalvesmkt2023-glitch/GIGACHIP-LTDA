@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { sql } from "@/lib/server/db";
 import { requireStaff } from "@/lib/server/staff-auth";
 import {
-  conversationForCustomer, deleteQuickReply, MAX_OUTBOUND_BYTES, moveQuickReply, saveQuickReply, sendMediaMessage, sendQuickReplyFile, sendReply, sendTemplateMessage,
+  closeAnswered, conversationForCustomer, deleteQuickReply, setConversationStatus, MAX_OUTBOUND_BYTES, moveQuickReply, saveQuickReply, sendMediaMessage, sendQuickReplyFile, sendReply, sendTemplateMessage,
 } from "@/lib/server/whatsapp";
 
 export type SendState = { ok?: boolean; message?: string; sentAt?: number };
@@ -104,4 +104,24 @@ export async function moveQuickReplyAction(fd: FormData) {
   await requireStaff([...GESTAO]);
   await moveQuickReply(str(fd, "id"), str(fd, "dir") === "cima" ? "cima" : "baixo");
   refresh();
+}
+
+/** Aceitar (Não lidas → Abertos), resolver (→ Resolvidas) ou reabrir (→ Abertos). */
+export async function setConversationStateAction(fd: FormData) {
+  await requireStaff([...ROLES]);
+  const id = str(fd, "id");
+  const to = str(fd, "to");
+  if (to !== "aberta" && to !== "resolvida") return;
+  await setConversationStatus(id, to);
+  refresh();
+  // Aceitou ou reabriu: vai direto para a conversa em "Abertos"
+  if (to === "aberta") redirect(`/painel/conversas?c=${encodeURIComponent(id)}${str(fd, "i") === "1" ? "&i=1" : ""}`);
+}
+
+/** Fecha de uma vez as conversas em que a última mensagem foi nossa. */
+export async function closeAnsweredAction(): Promise<{ closed: number }> {
+  await requireStaff([...ROLES]);
+  const closed = await closeAnswered();
+  refresh();
+  return { closed };
 }

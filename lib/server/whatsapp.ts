@@ -5,6 +5,8 @@ import {
   friendlyMetaError, isOptIn, isOptOut, parseMetaWebhook, shouldApplyStatus, waIdBrasil, windowState, type InboundMessage, type StatusUpdate,
 } from "@/lib/integrations/whatsapp/mapping";
 import { shortOrderNumber } from "@/lib/domain/money";
+import { casaFiltro, situacaoCliente } from "@/lib/domain/wa-situacao";
+import { totalMensalCents } from "@/lib/domain/watch-tv";
 import { sql } from "./db";
 import { env } from "./env";
 import { decryptBytes, encryptBytes } from "./crypto";
@@ -67,7 +69,8 @@ async function saveInbound(m: InboundMessage) {
         window_expires_at = greatest(coalesce(window_expires_at, '-infinity'), ${m.timestamp}::timestamptz + interval '24 hours'),
         unread_count = unread_count + 1,
         last_message_preview = ${preview(m.text)},
-        status = 'aberta'
+        status = case when status = 'aberta' then 'aberta' else 'nova' end,
+        resolved_at = null
     where id = ${conversationId}`;
   if (isOptOut(m.text)) {
     await sql()`update public.wa_contacts set opted_out_at = now() where id = ${contactId} and opted_out_at is null`;
@@ -96,53 +99,112 @@ export async function ingestWhatsAppWebhook(body: unknown): Promise<{ messages: 
 // Painel
 // ---------------------------------------------------------------------------------------------
 
+export type ConvState = "silenciosa" | "nova" | "aberta" | "resolvida";
+export const TAB_STATE = { abertos: "aberta", novas: "nova", resolvidas: "resolvida" } as const;
+
 export type ConversationItem = {
   id: string;
   waId: string;
   name: string;
+  firstName: string;
   unread: number;
   lastAt: Date | null;
   preview: string | null;
+  lastFromUs: boolean;
   window: ReturnType<typeof windowState>;
   optedOut: boolean;
   orderCode: string | null;
+  situacao: ReturnType<typeof situacaoCliente>;
+  status: ConvState;
 };
 
-export async function listConversations(filter: { q?: string; unread?: boolean }): Promise<ConversationItem[]> {
+/** Lista da Central: uma aba (estado) ou a busca em todas as conversas. */
+export async function listConversations(filter: { q?: string; status?: ConvState | null; situacao?: string }): Promise<ConversationItem[]> {
   const q = filter.q?.trim() || null;
   const digits = q?.replace(/\D/g, "") || null;
+  const status = q ? null : (filter.status ?? null);
   const rows = await sql()<{
     id: string; wa_id: string; name: string | null; customer_name: string | null; unread_count: number; last_message_at: Date | null;
     last_message_preview: string | null; window_expires_at: Date | null; opted_out_at: Date | null; code: string | null;
+    order_status: string | null; line_status: string | null; last_dir: string | null; status: ConvState;
   }[]>`
     select v.id, ct.wa_id, ct.name, cu.full_name as customer_name, v.unread_count, v.last_message_at, v.last_message_preview,
-           v.window_expires_at, ct.opted_out_at, o.code
+           v.window_expires_at, ct.opted_out_at, o.code, o.status as order_status, l.status::text as line_status, lm.direction as last_dir, v.status
     from public.wa_conversations v
     join public.wa_contacts ct on ct.id = v.contact_id
     left join public.customers cu on cu.id = ct.customer_id
-    left join lateral (select code from public.orders where customer_id = cu.id order by created_at desc limit 1) o on true
-    where (${filter.unread ?? false} = false or v.unread_count > 0)
+    left join lateral (select id, code, status::text as status from public.orders where customer_id = cu.id order by created_at desc limit 1) o on true
+    left join lateral (select status from public.lines where order_id = o.id limit 1) l on true
+    left join lateral (select direction from public.wa_messages where conversation_id = v.id order by created_at desc limit 1) lm on true
+    where (${status}::text is null or v.status = ${status})
       and (${q}::text is null
            or ct.name ilike ${"%" + (q ?? "") + "%"} or cu.full_name ilike ${"%" + (q ?? "") + "%"}
            or (${digits}::text is not null and length(${digits ?? ""}) >= 4 and ct.wa_id like ${"%" + (digits ?? "") + "%"}))
     order by v.last_message_at desc nulls last
     limit 200`;
-  return rows.map((r) => ({
-    id: r.id,
-    waId: r.wa_id,
-    name: r.customer_name ?? r.name ?? `+${r.wa_id}`,
-    unread: r.unread_count,
-    lastAt: r.last_message_at,
-    preview: r.last_message_preview,
-    window: windowState(r.window_expires_at),
-    optedOut: Boolean(r.opted_out_at),
-    orderCode: r.code ? shortOrderNumber(r.code) : null,
-  }));
+  return rows
+    .map((r) => {
+      const name = r.customer_name ?? r.name ?? `+${r.wa_id}`;
+      return {
+        id: r.id,
+        waId: r.wa_id,
+        name,
+        firstName: r.customer_name ? r.customer_name.split(/\s+/)[0]! : name,
+        unread: r.unread_count,
+        lastAt: r.last_message_at,
+        preview: r.last_message_preview,
+        lastFromUs: r.last_dir === "saida",
+        window: windowState(r.window_expires_at),
+        optedOut: Boolean(r.opted_out_at),
+        orderCode: r.code ? shortOrderNumber(r.code) : null,
+        situacao: situacaoCliente(r.order_status, r.line_status),
+        status: r.status,
+      };
+    })
+    .filter((c) => casaFiltro(c.situacao.cat, filter.situacao ?? "all"));
 }
 
+/** Quantas conversas em cada aba. */
+export async function conversationCounts(): Promise<Record<ConvState, number>> {
+  const rows = await sql()<{ status: ConvState; n: number }[]>`select status, count(*)::int as n from public.wa_conversations group by status`;
+  const out: Record<ConvState, number> = { silenciosa: 0, nova: 0, aberta: 0, resolvida: 0 };
+  for (const r of rows) out[r.status] = r.n;
+  return out;
+}
+
+/** Número do menu: conversas novas (falta aceitar) + abertas com mensagem não lida. */
 export async function unreadConversations(): Promise<number> {
-  const [r] = await sql()<{ n: number }[]>`select count(*)::int as n from public.wa_conversations where unread_count > 0`;
+  const [r] = await sql()<{ n: number }[]>`
+    select count(*)::int as n from public.wa_conversations where status = 'nova' or (status = 'aberta' and unread_count > 0)`;
   return r?.n ?? 0;
+}
+
+/** Aceitar (Não lidas → Abertos), resolver (→ Resolvidas) ou reabrir (→ Abertos). */
+export async function setConversationStatus(conversationId: string, to: "aberta" | "resolvida") {
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return;
+  if (to === "resolvida") {
+    await sql()`update public.wa_conversations set status = 'resolvida', resolved_at = now(), unread_count = 0 where id = ${conversationId}`;
+  } else {
+    await sql()`update public.wa_conversations set status = 'aberta', resolved_at = null where id = ${conversationId}`;
+  }
+}
+
+/** Abertas em que a última mensagem foi nossa (e não falhou): dá para fechar de uma vez. */
+export async function answeredOpenIds(): Promise<string[]> {
+  const rows = await sql()<{ id: string }[]>`
+    select v.id from public.wa_conversations v
+    cross join lateral (select direction, status from public.wa_messages where conversation_id = v.id order by created_at desc limit 1) m
+    where v.status = 'aberta' and m.direction = 'saida' and m.status <> 'falhou'`;
+  return rows.map((r) => r.id);
+}
+
+export async function closeAnswered(): Promise<number> {
+  const ids = await answeredOpenIds();
+  if (!ids.length) return 0;
+  const r = await sql()`
+    update public.wa_conversations set status = 'resolvida', resolved_at = now(), unread_count = 0
+    where id = any(${ids}::uuid[]) and status = 'aberta'`;
+  return r.count;
 }
 
 export type ThreadMessage = {
@@ -163,9 +225,10 @@ export async function getConversation(conversationId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return null;
   const [c] = await sql()<{
     id: string; wa_id: string; name: string | null; window_expires_at: Date | null; opted_out_at: Date | null;
-    customer_id: string | null; customer_name: string | null; email: string | null;
+    customer_id: string | null; customer_name: string | null; email: string | null; status: ConvState; whatsapp_opt_in_at: Date | null; customer_since: Date | null;
   }[]>`
-    select v.id, ct.wa_id, ct.name, v.window_expires_at, ct.opted_out_at, cu.id as customer_id, cu.full_name as customer_name, cu.email::text as email
+    select v.id, ct.wa_id, ct.name, v.window_expires_at, ct.opted_out_at, cu.id as customer_id, cu.full_name as customer_name, cu.email::text as email,
+           v.status, cu.whatsapp_opt_in_at, cu.created_at as customer_since
     from public.wa_conversations v
     join public.wa_contacts ct on ct.id = v.contact_id
     left join public.customers cu on cu.id = ct.customer_id
@@ -179,9 +242,11 @@ export async function getConversation(conversationId: string) {
       left join public.staff s on s.id = m.sent_by
       order by at`,
     c.customer_id
-      ? sql()<{ id: string; code: string; status: string; plan_name: string }[]>`
-          select id, code, status::text, plan_snapshot->>'name' as plan_name from public.orders
-          where customer_id = ${c.customer_id} order by created_at desc limit 5`
+      ? sql()<{ id: string; code: string; status: string; plan_name: string; msisdn: string | null; line_status: string | null; watch_tv_status: string | null; monthly_price_cents: number; watch_tv_cents: number | null }[]>`
+          select o.id, o.code, o.status::text, o.plan_snapshot->>'name' as plan_name, l.msisdn, l.status::text as line_status,
+                 o.watch_tv_status, o.monthly_price_cents, o.watch_tv_cents
+          from public.orders o left join public.lines l on l.order_id = o.id
+          where o.customer_id = ${c.customer_id} order by o.created_at desc limit 5`
       : Promise.resolve([]),
   ]);
   return {
@@ -192,8 +257,17 @@ export async function getConversation(conversationId: string) {
     window: windowState(c.window_expires_at),
     windowExpiresAt: c.window_expires_at,
     optedOut: Boolean(c.opted_out_at),
+    optedOutAt: c.opted_out_at,
     customerEmail: c.email,
-    orders: orders.map((o) => ({ id: o.id, code: shortOrderNumber(o.code), status: o.status, planName: o.plan_name })),
+    linked: Boolean(c.customer_id),
+    customerSince: c.customer_since,
+    whatsappOptIn: Boolean(c.whatsapp_opt_in_at),
+    status: c.status,
+    situacao: situacaoCliente(orders[0]?.status ?? null, orders[0]?.line_status ?? null),
+    orders: orders.map((o) => ({
+      id: o.id, code: shortOrderNumber(o.code), status: o.status, planName: o.plan_name, msisdn: o.msisdn, lineStatus: o.line_status,
+      watchTv: o.watch_tv_status, monthlyCents: totalMensalCents(o.monthly_price_cents, o.watch_tv_cents, o.watch_tv_status as never),
+    })),
     messages: messages.map<ThreadMessage>((m) => ({
       id: m.id, direction: m.direction, type: m.type, text: m.text_body, templateName: m.template_name,
       status: m.status, error: friendlyMetaError(m.error) ?? m.error, at: m.at, staffName: m.staff_name,
@@ -214,9 +288,10 @@ export async function getConversation(conversationId: string) {
 
 /** Abriu a conversa: zera as não lidas e avisa a Meta (tique azul para o cliente). */
 export async function markConversationRead(conversationId: string) {
-  const [r] = await sql()<{ unread_count: number }[]>`
-    select unread_count from public.wa_conversations where id = ${conversationId}`;
-  if (!r || r.unread_count === 0) return;
+  const [r] = await sql()<{ unread_count: number; status: string }[]>`
+    select unread_count, status from public.wa_conversations where id = ${conversationId}`;
+  // Como no HoraBoa: só zera depois de aceitar a conversa (Não lidas continuam contando)
+  if (!r || r.unread_count === 0 || r.status !== "aberta") return;
   await sql()`update public.wa_conversations set unread_count = 0 where id = ${conversationId}`;
   const [last] = await sql()<{ wa_message_id: string }[]>`
     select wa_message_id from public.wa_messages
@@ -320,6 +395,8 @@ export async function conversationForCustomer(customerId: string): Promise<strin
   if (!c || !waId) return null;
   const { conversationId } = await ensureConversation(waId, null);
   await sql()`update public.wa_contacts set customer_id = ${customerId} where wa_id = ${waId} and customer_id is null`;
+  // Abriu pelo pedido para falar com o cliente: já fica em atendimento ("Abertos")
+  await sql()`update public.wa_conversations set status = 'aberta', resolved_at = null where id = ${conversationId} and status <> 'aberta'`;
   return conversationId;
 }
 
