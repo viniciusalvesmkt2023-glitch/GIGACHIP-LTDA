@@ -322,3 +322,8 @@
 .gc-wc .wc-quick-edit svg { width: 13px; height: 13px; }
 .gc-wc .wc-link { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .gc-wc .wc-tpl-row .wc-bub { white-space: pre-wrap; }
+/* Conversas ocupa a tela toda (largura e altura), como no HoraBoa */
+@media (min-width: 1000px) {
+  .pn-main:has(.gc-wc.wc-central) { max-width: none; padding: 18px 22px 16px; }
+  .gc-wc.wc-central .wc-inbox { height: calc(100vh - 104px); height: calc(100dvh - 104px); }
+}
