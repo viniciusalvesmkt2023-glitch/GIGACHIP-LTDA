@@ -28,6 +28,18 @@ begin
     raise exception 'deveria recusar cliques negativos';
   exception when check_violation then null;
   end;
+  -- QR code do eSIM (0022): só PNG/JPG, um por pedido
+  insert into public.esim_qr_codes (order_id, file_encrypted, mime) values (oid, '\x01', 'image/png');
+  begin
+    insert into public.esim_qr_codes (order_id, file_encrypted, mime) values (oid, '\x01', 'image/png');
+    raise exception 'deveria recusar 2 QR codes para o mesmo pedido';
+  exception when unique_violation then null;
+  end;
+  begin
+    update public.esim_qr_codes set mime = 'application/pdf' where order_id = oid;
+    raise exception 'deveria recusar QR que não é imagem';
+  exception when check_violation then null;
+  end;
 end $$;
 
 insert into public.wa_funnel_steps (key, enabled, enabled_at) values ('pedido_pago', true, now());

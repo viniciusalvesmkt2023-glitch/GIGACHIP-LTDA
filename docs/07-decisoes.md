@@ -750,3 +750,21 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   3.2 lembrete 2 h, 3.3 último 24 h, 3.4 contrato assinado — versão dia ou madrugada). Migração **0021**.
 - Próximos: funil 4 (QR code no "Ativar linha" + linha ativa + Comunidade), 1 (PIX + cupom), 5
   (indicação), 6 (inadimplência).
+
+## D52 — Funil 4 · Linha ativa: QR code do eSIM pelo painel, "Instalei" e pós-venda (02/12/2026)
+
+- O QR code **continua sendo gerado à mão no sistema da Vivo**. No pedido ativado (eSIM) há o card
+  **"📲 QR code do eSIM"**: o dono sobe o print e o sistema manda pelo WhatsApp oficial com o passo a
+  passo (iPhone/Android) e os botões **"Instalei"** e **"Preciso de ajuda"** (mensagem com imagem e
+  botões, dentro da janela de 24 h). Conversa fechada → sai o modelo **"eSIM pronto"** com o botão
+  **"Receber QR code"**; o QR vai quando o cliente tocar. A imagem fica cifrada (`esim_qr_codes`) e é
+  apagada 30 dias depois de entregue. Migração **0022**.
+- **4.1** "Conseguiu instalar?" 2 h depois do QR, se não tocou em "Instalei".
+- **4.2** "Sua linha está ativa": chip físico ao clicar "Ativar linha"; eSIM quando o cliente toca em
+  "Instalei". Botões **Área do Cliente** (link rastreado que já entra na área do pedido) e **Entrar na
+  Comunidade** (grupo só de avisos).
+- **4.3** "Tudo funcionando?" 3 dias depois de ativar (8h–22h). "Tudo ótimo 👍" → resposta automática e
+  a conversa vai para Resolvidas (o convite de indicação entra aqui no funil 5); "Tive um problema" →
+  Não lidas.
+- Os botões são reconhecidos **pelo celular** (não por um cliente só): a mesma pessoa pode ter
+  comprado linhas para a família.

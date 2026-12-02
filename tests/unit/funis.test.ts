@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALL_MESSAGES, canSendNow, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
+  ALL_MESSAGES, BTN, canSendNow, matchButton, QR_CAPTION, THANKS_REPLY, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
 } from "@/lib/domain/funis";
 
 const at = (isoSp: string) => new Date(`${isoSp}-03:00`); // horário de Brasília
@@ -86,5 +86,27 @@ describe("funis (D51)", () => {
     expect(stepByKey("pedido_pago")!.reminder).toBe(false);
     expect(stepByKey("contrato_assinado")!.reminder).toBe(false);
     expect(stepByKey("contrato_10min")!.delayMin).toBe(10);
+  });
+
+  it("funil 4: botões reconhecidos (com ou sem emoji/acento) e textos dentro dos limites", () => {
+    expect(matchButton("Instalei", BTN.instalei)).toBe(true);
+    expect(matchButton("instalei ", BTN.instalei)).toBe(true);
+    expect(matchButton("Tudo otimo", BTN.tudoOtimo)).toBe(true);
+    expect(matchButton("Instalei sim, mas o sinal caiu", BTN.instalei)).toBe(false);
+    expect(matchButton(null, BTN.instalei)).toBe(false);
+    expect(QR_CAPTION("Ana").length).toBeLessThanOrEqual(1024);
+    for (const t of Object.values(BTN)) expect(t.length).toBeLessThanOrEqual(20);
+    expect(THANKS_REPLY("")).toBe("Que ótimo! 💙 Qualquer coisa, é só chamar aqui.");
+  });
+
+  it("funil 4: linha ativa com Área do Cliente (link rastreado) + Comunidade; 'Tudo funcionando?' respeita o horário", () => {
+    const m = ALL_MESSAGES.find((x) => x.name === "funil_linha_ativa")!;
+    const p = metaTemplatePayload(m, "https://www.gigachip.com.br");
+    const buttons = (p.components[1] as unknown as { buttons: { type: string; url?: string }[] }).buttons;
+    expect(buttons.map((b) => b.type)).toEqual(["URL", "URL"]);
+    expect(buttons[1].url).toContain("chat.whatsapp.com");
+    const tresDias = stepByKey("linha_3dias")!;
+    expect(canSendNow(tresDias, at("2026-12-02T23:30:00"))).toBe(false);
+    expect(canSendNow(tresDias, at("2026-12-02T10:00:00"))).toBe(true);
   });
 });

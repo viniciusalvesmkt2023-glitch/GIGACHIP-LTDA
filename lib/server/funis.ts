@@ -1,15 +1,17 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import {
-  ALL_MESSAGES, canSendNow, fillBody, firstName, hourInSaoPaulo, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey,
+  ALL_MESSAGES, BTN, canSendNow, matchButton, MESSAGES, QR_CAPTION, THANKS_REPLY, fillBody, firstName, hourInSaoPaulo, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey,
   type FunnelStep, type VarName,
 } from "@/lib/domain/funis";
 import { shortOrderNumber } from "@/lib/domain/money";
+import { formatMsisdn } from "@/lib/domain/lines";
 import { whatsapp, whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { issueAccessToken } from "./customer-access";
 import { sql } from "./db";
 import { env } from "./env";
-import { customerRepliedSince, sendFunnelMessage } from "./whatsapp";
+import { decryptBytes, encryptBytes } from "./crypto";
+import { autoReply, customerRepliedSince, MAX_OUTBOUND_BYTES, sendFunnelMessage, sendQrCodeMessage } from "./whatsapp";
 import type { Staff } from "./staff-auth";
 
 /**
@@ -34,6 +36,8 @@ type Candidate = {
   email: string;
   phone_e164: string;
   opt_in: boolean;
+  msisdn: string | null;
+  installed_at: Date | null;
 };
 
 /** Pedidos que chegaram na hora do passo e ainda não passaram por ele. */
@@ -42,11 +46,21 @@ async function candidates(step: FunnelStep, enabledAt: Date, limit: number): Pro
     select * from (
       select o.id as order_id, o.customer_id, o.code, o.plan_snapshot->>'name' as plan_name, o.sim_type::text as sim_type,
              o.status::text as status, o.device_status::text as device_status, ct.status::text as contract_status,
-             case ${step.base}::text when 'pagou' then o.paid_at when 'contrato_enviado' then ct.sent_at else ct.signed_at end as base_at,
-             c.full_name, c.email::text as email, c.phone_e164, (c.whatsapp_opt_in_at is not null) as opt_in
+             case ${step.base}::text
+               when 'pagou' then o.paid_at
+               when 'contrato_enviado' then ct.sent_at
+               when 'contrato_assinado' then ct.signed_at
+               when 'qr_entregue' then q.delivered_at
+               when 'linha_pronta' then case when o.sim_type = 'physical' then l.activated_at else q.installed_at end
+               when 'ativada' then l.activated_at
+             end as base_at,
+             c.full_name, c.email::text as email, c.phone_e164, (c.whatsapp_opt_in_at is not null) as opt_in,
+             l.msisdn, q.installed_at
       from public.orders o
       join public.customers c on c.id = o.customer_id
       left join public.contracts ct on ct.order_id = o.id
+      left join public.lines l on l.order_id = o.id
+      left join public.esim_qr_codes q on q.order_id = o.id
       where not exists (select 1 from public.wa_funnel_sends s where s.order_id = o.id and s.step_key = ${step.key})
     ) x
     where x.base_at is not null
@@ -62,6 +76,8 @@ function stillStuck(step: FunnelStep, c: Candidate): string | null {
   if (step.base === "pagou" && step.key !== "pedido_pago" && !["pending", "invalid"].includes(c.device_status)) return "já enviou os dados";
   if (step.base === "contrato_enviado" && c.contract_status !== "sent") return "já assinou o contrato";
   if (step.key === "contrato_assinado" && c.status === "ativado") return "linha já ativada";
+  if (step.funnel === "linha" && c.status !== "ativado") return "linha não está ativa";
+  if (step.key === "esim_conseguiu" && c.installed_at) return "já instalou o eSIM";
   return null;
 }
 
@@ -81,6 +97,7 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
   const enabled = await sql()<{ key: string; enabled_at: Date }[]>`
     select key, enabled_at from public.wa_funnel_steps where enabled and enabled_at is not null`;
   const now = new Date();
+  await purgeOldQrCodes().catch(() => 0);
   let budget = limit;
   for (const row of enabled) {
     const step = stepByKey(row.key);
@@ -102,6 +119,7 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
       }
       const values: Record<VarName, string> = {
         nome: firstName(c.full_name), plano: c.plan_name, pedido: shortOrderNumber(c.code), email: maskEmail(c.email),
+        numero: c.msisdn ? formatMsisdn(c.msisdn) : "",
       };
       const token = msg.link ? randomBytes(32).toString("base64url") : null;
       const linkUrl = token ? `${env().APP_URL.replace(/\/$/, "")}/f/${token}` : null;
@@ -135,14 +153,16 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
 /** Clique no botão da mensagem (/f/<token>): conta e devolve para onde levar o cliente. */
 export async function resolveFunnelLink(token: string): Promise<string | null> {
   if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return null;
-  const [s] = await sql()<{ order_id: string }[]>`
+  const [s] = await sql()<{ order_id: string; step_key: string }[]>`
     update public.wa_funnel_sends set clicks = clicks + 1, clicked_at = coalesce(clicked_at, now())
     where link_token_hash = ${hashToken(token)}
-    returning order_id`;
+    returning order_id, step_key`;
   if (!s) return null;
-  // Formulário de ativação do pedido: acesso novo, criado só na hora do clique (como o link do e-mail)
+  // Acesso novo ao pedido, criado só na hora do clique (como o link do e-mail)
+  const step = stepByKey(s.step_key);
+  const target = step ? messagesOfStep(step).find((m) => m.link)?.link?.target : "ativacao";
   const access = await sql().begin((tx) => issueAccessToken(tx, s.order_id, "whatsapp"));
-  return `/acesso/${access}`;
+  return target === "area" ? `/acesso/${access}?para=area` : `/acesso/${access}`;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -163,12 +183,14 @@ export async function funnelOverview() {
              count(*) filter (where s.clicks > 0)::int as cliques,
              count(*) filter (where s.status = 'enviada' and (
                (s.step_key like 'ativacao%' and o.device_status in ('submitted', 'confirmed')) or
-               (s.step_key in ('contrato_10min', 'contrato_2h', 'contrato_24h') and ct.status = 'signed')))::int as avancaram,
+               (s.step_key in ('contrato_10min', 'contrato_2h', 'contrato_24h') and ct.status = 'signed') or
+               (s.step_key = 'esim_conseguiu' and q.installed_at is not null)))::int as avancaram,
              count(*) filter (where s.status = 'pulada')::int as puladas,
              count(*) filter (where s.status = 'falhou')::int as falhas
       from public.wa_funnel_sends s
       join public.orders o on o.id = s.order_id
       left join public.contracts ct on ct.order_id = o.id
+      left join public.esim_qr_codes q on q.order_id = o.id
       left join public.wa_messages m on m.id = s.message_id
       group by s.step_key`,
   ]);
@@ -246,4 +268,123 @@ export async function createMissingTemplates(): Promise<{ criados: string[]; err
     }
   }
   return { criados, erros };
+}
+
+// -------------------------------------------------------------------------------------------------
+// Funil 4 · QR code do eSIM (D52)
+// -------------------------------------------------------------------------------------------------
+
+export type QrState = { uploadedAt: Date; deliveredAt: Date | null; installedAt: Date | null; promptedAt: Date | null } | null;
+
+export async function esimQrState(orderId: string): Promise<QrState> {
+  const [q] = await sql()<{ uploaded_at: Date; delivered_at: Date | null; installed_at: Date | null; prompted_at: Date | null }[]>`
+    select q.uploaded_at, q.delivered_at, q.installed_at,
+           (select s.created_at from public.wa_funnel_sends s where s.order_id = q.order_id and s.step_key = 'esim_pronto' and s.status = 'enviada') as prompted_at
+    from public.esim_qr_codes q where q.order_id = ${orderId}`;
+  return q ? { uploadedAt: q.uploaded_at, deliveredAt: q.delivered_at, installedAt: q.installed_at, promptedAt: q.prompted_at } : null;
+}
+
+/** Entrega o QR guardado no WhatsApp do cliente (dentro da janela de 24 h). */
+async function deliverQr(orderId: string): Promise<{ ok: boolean; message: string; windowClosed?: boolean }> {
+  const [o] = await sql()<{ customer_id: string; full_name: string; phone_e164: string; file: Uint8Array | null; mime: string; delivered_at: Date | null }[]>`
+    select o.customer_id, c.full_name, c.phone_e164, q.file_encrypted as file, q.mime, q.delivered_at
+    from public.esim_qr_codes q join public.orders o on o.id = q.order_id join public.customers c on c.id = o.customer_id
+    where q.order_id = ${orderId}`;
+  if (!o?.file) return { ok: false, message: "QR code não encontrado. Envie de novo." };
+  const r = await sendQrCodeMessage({
+    customerId: o.customer_id,
+    phone: o.phone_e164,
+    bytes: decryptBytes(o.file, env().FIELD_ENCRYPTION_KEY),
+    mime: o.mime,
+    caption: QR_CAPTION(firstName(o.full_name)),
+    buttons: [{ id: "esim_instalei", title: BTN.instalei }, { id: "esim_ajuda", title: BTN.ajuda }],
+    dedupeKey: `esim_qr:${orderId}:${Date.now()}`,
+  });
+  if (r.windowClosed) return { ok: false, message: "janela fechada", windowClosed: true };
+  if (!r.ok) return { ok: false, message: r.message };
+  await sql()`update public.esim_qr_codes set delivered_at = now() where order_id = ${orderId}`;
+  await record(orderId, "esim_qr", "enviada", null, { messageId: r.messageId });
+  return { ok: true, message: "QR code enviado no WhatsApp do cliente." };
+}
+
+/**
+ * Dono subiu o QR code do eSIM no pedido (linha já ativada). Conversa aberta → vai na hora.
+ * Fechada → manda o aviso "Receber QR code" e entrega quando o cliente tocar.
+ */
+export async function sendEsimQr(staff: Staff, orderId: string, file: { bytes: Uint8Array; mime: string }): Promise<{ ok: boolean; message: string }> {
+  const mime = file.mime.split(";")[0]!.trim().toLowerCase();
+  if (!["image/png", "image/jpeg"].includes(mime)) return { ok: false, message: "Envie a imagem do QR code em PNG ou JPG." };
+  if (file.bytes.byteLength === 0 || file.bytes.byteLength > MAX_OUTBOUND_BYTES) return { ok: false, message: "Imagem vazia ou maior que 3,5 MB." };
+  const [o] = await sql()<{ sim_type: string; status: string; customer_id: string; full_name: string; phone_e164: string; plan_name: string; code: string }[]>`
+    select o.sim_type::text, o.status::text, o.customer_id, c.full_name, c.phone_e164, o.plan_snapshot->>'name' as plan_name, o.code
+    from public.orders o join public.customers c on c.id = o.customer_id where o.id = ${orderId}`;
+  if (!o) return { ok: false, message: "Pedido não encontrado." };
+  if (o.sim_type !== "esim") return { ok: false, message: "Este pedido é de chip físico." };
+  if (o.status !== "ativado") return { ok: false, message: "Ative a linha antes de enviar o QR code." };
+  await sql()`
+    insert into public.esim_qr_codes (order_id, file_encrypted, mime, uploaded_by)
+    values (${orderId}, ${encryptBytes(file.bytes, env().FIELD_ENCRYPTION_KEY)}, ${mime}, ${staff.id})
+    on conflict (order_id) do update
+      set file_encrypted = excluded.file_encrypted, mime = excluded.mime, uploaded_by = excluded.uploaded_by,
+          uploaded_at = now(), delivered_at = null, installed_at = null`;
+  // QR novo: o "Conseguiu instalar?" pode sair de novo
+  await sql()`delete from public.wa_funnel_sends where order_id = ${orderId} and step_key in ('esim_conseguiu', 'esim_qr', 'esim_pronto')`;
+  const r = await deliverQr(orderId);
+  if (r.ok || !r.windowClosed) return r;
+  // Conversa fechada: aviso aprovado com o botão "Receber QR code"
+  const m = MESSAGES.esimPronto;
+  const values = { nome: firstName(o.full_name) };
+  const s = await sendFunnelMessage({
+    customerId: o.customer_id, phone: o.phone_e164, step: "esim_pronto", templateName: m.name,
+    text: fillBody(m.body, values), components: sendComponents(m, values, null), fallbackText: fillBody(m.body, values),
+    dedupeKey: `esim_pronto:${orderId}:${Date.now()}`,
+  });
+  if (s.waitTemplate) return { ok: false, message: "O cliente não fala com a gente há mais de 24 h e o modelo \"eSIM pronto\" ainda não foi aprovado pela Meta. O QR ficou guardado: ele vai assim que o cliente mandar mensagem." };
+  if (!s.ok) return { ok: false, message: s.skipped ?? s.message };
+  await record(orderId, "esim_pronto", "enviada", null, { template: m.name, messageId: s.messageId });
+  return { ok: true, message: "O cliente não fala com a gente há mais de 24 h: mandamos o aviso \"Receber QR code\". O QR vai assim que ele tocar." };
+}
+
+/** Cliente tocou num botão dos funis (ou escreveu exatamente o texto dele). */
+export async function handleFunnelReply(contactId: string, conversationId: string, text: string | null): Promise<void> {
+  if (!text || text.length > 40) return;
+  const recebeQr = matchButton(text, BTN.receberQr);
+  const instalei = matchButton(text, BTN.instalei);
+  const otimo = matchButton(text, BTN.tudoOtimo);
+  if (!recebeQr && !instalei && !otimo) return;
+  // Pelo celular (e não por um cliente só): a mesma pessoa pode ter comprado linhas para a família
+  const [ct] = await sql()<{ wa_id: string }[]>`select wa_id from public.wa_contacts where id = ${contactId}`;
+  if (!ct) return;
+  const local = ct.wa_id.startsWith("55") ? ct.wa_id.slice(2) : ct.wa_id;
+  const sem9 = local.length === 11 ? `${local.slice(0, 2)}${local.slice(3)}` : local;
+  const phones = [`+55${local}`, `+55${sem9}`];
+  if (recebeQr) {
+    const [q] = await sql()<{ order_id: string }[]>`
+      select q.order_id from public.esim_qr_codes q join public.orders o on o.id = q.order_id join public.customers c on c.id = o.customer_id
+      where c.phone_e164 = any(${phones}) and q.file_encrypted is not null and q.delivered_at is null
+      order by q.uploaded_at desc limit 1`;
+    if (q) await deliverQr(q.order_id);
+    return;
+  }
+  if (instalei) {
+    // A mensagem "linha ativa" sai na rotina do próximo minuto (passo 4.2, dentro da janela)
+    await sql()`
+      update public.esim_qr_codes set installed_at = now()
+      where order_id = (select q.order_id from public.esim_qr_codes q join public.orders o on o.id = q.order_id join public.customers c on c.id = o.customer_id
+                        where c.phone_e164 = any(${phones}) and q.delivered_at is not null and q.installed_at is null
+                        order by q.delivered_at desc limit 1)`;
+    return;
+  }
+  // "Tudo ótimo 👍" depois do "Tudo funcionando?"
+  const [o] = await sql()<{ full_name: string }[]>`
+    select c.full_name from public.wa_funnel_sends s join public.orders o on o.id = s.order_id join public.customers c on c.id = o.customer_id
+    where c.phone_e164 = any(${phones}) and s.step_key = 'linha_3dias' and s.status = 'enviada'
+    order by s.created_at desc limit 1`;
+  if (o) await autoReply(conversationId, THANKS_REPLY(firstName(o.full_name)), "linha_3dias_ok", true);
+}
+
+/** Apaga as imagens de QR entregues há mais de 30 dias (o histórico fica). */
+export async function purgeOldQrCodes(): Promise<number> {
+  const r = await sql()`update public.esim_qr_codes set file_encrypted = null where file_encrypted is not null and delivered_at < now() - interval '30 days'`;
+  return r.count;
 }

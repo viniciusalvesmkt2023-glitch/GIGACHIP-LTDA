@@ -6,9 +6,12 @@
  * Na hora, o sistema confere se o cliente ainda está parado naquela etapa; se avançou, não manda.
  */
 
-export type FunnelKey = "pedido" | "contrato";
-export type BaseEvent = "pagou" | "contrato_enviado" | "contrato_assinado";
-export type LinkTarget = "ativacao";
+import { COMMUNITY_URL } from "@/lib/site";
+
+export type FunnelKey = "pedido" | "contrato" | "linha";
+/** pagou · contrato enviado/assinado · QR do eSIM entregue · linha pronta (chip ativado ou eSIM instalado) · linha ativada no painel */
+export type BaseEvent = "pagou" | "contrato_enviado" | "contrato_assinado" | "qr_entregue" | "linha_pronta" | "ativada";
+export type LinkTarget = "ativacao" | "area";
 export type SimType = "esim" | "physical";
 
 /** Variáveis que o sistema preenche (na ordem {{1}}, {{2}}... de cada texto). */
@@ -17,6 +20,7 @@ export const VARS = {
   plano: "nome do plano",
   pedido: "número do pedido",
   email: "e-mail mascarado (jo•••@gmail.com)",
+  numero: "número da linha",
 } as const;
 export type VarName = keyof typeof VARS;
 
@@ -31,6 +35,8 @@ export type FunnelMessage = {
   body: string;
   /** Botão de link (passa por /f/<token> para contar o clique). Sempre o 1º botão. */
   link?: { text: string; target: LinkTarget };
+  /** Botões de link fixos (ex.: Comunidade), depois do botão de link rastreado. */
+  staticLinks?: { text: string; url: string }[];
   /** Botões de resposta rápida (a resposta cai em Não lidas). */
   quick?: string[];
 };
@@ -46,6 +52,8 @@ export type FunnelStep = {
   delayMin: number;
   /** Lembrete: pausa se o cliente respondeu e respeita o horário (8h–22h), exceto os de 10 min. */
   reminder: boolean;
+  /** Só das 8h às 22h mesmo não sendo lembrete (ex.: "Tudo funcionando?"). */
+  quiet?: boolean;
   /** Passou disso depois da hora certa (ex.: rotina parada), não manda mais. */
   maxLateMin: number;
   /** Qual mensagem mandar para este cliente. */
@@ -53,6 +61,15 @@ export type FunnelStep = {
 };
 
 const PRONTO = "Fique de olho nesta conversa! 💙";
+
+/** Botões que o sistema reconhece quando o cliente toca (funil 4). */
+export const BTN = {
+  receberQr: "Receber QR code",
+  instalei: "Instalei",
+  ajuda: "Preciso de ajuda",
+  tudoOtimo: "Tudo ótimo 👍",
+  problema: "Tive um problema",
+} as const;
 
 export const MESSAGES = {
   pago: {
@@ -167,7 +184,61 @@ export const MESSAGES = {
       "Seu pedido já está na *fila de ativação da Vivo*. Nossa equipe começa às *9h* e até as *11h da manhã* avisamos aqui para você *colocar o chip no celular*. 📲\n\n" +
       "Pode descansar, a gente cuida do resto! 💙",
   },
+  esimPronto: {
+    name: "funil_esim_pronto",
+    label: "eSIM pronto (pede para receber o QR)",
+    category: "UTILITY",
+    body:
+      "📲 {nome}, seu *eSIM* está pronto para instalar!\n\n" +
+      "Toque em *Receber QR code* e eu te envio o código aqui mesmo, com o passo a passo. 💙",
+    quick: [BTN.receberQr],
+  },
+  esimConseguiu: {
+    name: "funil_esim_conseguiu",
+    label: "Conseguiu instalar o eSIM?",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}! Conseguiu instalar o seu *eSIM*? 📲\n\n" +
+      "Se tiver qualquer dificuldade, me chama aqui que eu te ajudo com o passo a passo.",
+    quick: [BTN.instalei, BTN.ajuda],
+  },
+  linhaAtiva: {
+    name: "funil_linha_ativa",
+    label: "Sua linha está ativa",
+    category: "UTILITY",
+    body:
+      "🚀 *Sua linha Gigachip está ativa, {nome}!*\nSeu número: *{numero}*\n\n" +
+      "Tudo pelo celular, na *Área do Cliente*:\n📄 ver seu plano e faturas\n💳 pagar com PIX ou cartão\n🔁 2ª via a qualquer hora\n\n" +
+      "📢 Entre também na *Comunidade Gigachip*: é um grupo *fechado, só de avisos*. Ninguém manda mensagem, só a Gigachip, quando tiver algo importante.",
+    link: { text: "Área do Cliente", target: "area" },
+    staticLinks: [{ text: "Entrar na Comunidade", url: COMMUNITY_URL }],
+  },
+  linha3dias: {
+    name: "funil_linha_tudo_certo",
+    label: "Tudo funcionando?",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}! Já faz uns dias que sua linha está ativa.\n\n" +
+      "Está tudo funcionando bem? Sinal, internet e ligações? 📶",
+    quick: [BTN.tudoOtimo, BTN.problema],
+  },
 } satisfies Record<string, FunnelMessage>;
+
+/** Texto que acompanha a imagem do QR code (mensagem com botões Instalei / Preciso de ajuda). */
+export const QR_CAPTION = (nome: string) =>
+  `📲 *${nome}, seu eSIM está pronto!* O QR code está acima.\n\n` +
+  "*iPhone:* Ajustes › Celular › Adicionar eSIM › Usar QR Code\n" +
+  "*Android:* Configurações › Conexões › Gerenciador de SIM › Adicionar eSIM\n\n" +
+  "Depois de instalar, toque em *Instalei* que eu confirmo sua linha. ✅";
+
+/** Resposta automática ao "Tudo ótimo 👍" (até o funil de indicação existir). */
+export const THANKS_REPLY = (nome: string) => `Que ótimo${nome ? `, ${nome}` : ""}! 💙 Qualquer coisa, é só chamar aqui.`;
+
+/** O cliente tocou (ou escreveu) exatamente o texto de um botão? */
+export function matchButton(text: string | null | undefined, label: string): boolean {
+  const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N} ]/gu, "").trim().toLowerCase();
+  return Boolean(text) && norm(text!) === norm(label);
+}
 
 /** Madrugada: da meia-noite às 9h o dono está dormindo (ativação começa às 9h). */
 export const isMadrugada = (hour: number) => hour < 9;
@@ -209,14 +280,34 @@ export const STEPS: FunnelStep[] = [
     pick: ({ simType, hour }) =>
       isMadrugada(hour) ? (simType === "esim" ? MESSAGES.assinadoNoiteEsim : MESSAGES.assinadoNoiteChip) : simType === "esim" ? MESSAGES.assinadoEsim : MESSAGES.assinadoChip,
   },
+  {
+    key: "esim_conseguiu", funnel: "linha", code: "4.1", label: "Conseguiu instalar o eSIM?", when: "2 h depois do QR code, se não tocou em Instalei",
+    base: "qr_entregue", delayMin: 2 * H, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.esimConseguiu,
+  },
+  {
+    key: "linha_ativa", funnel: "linha", code: "4.2", label: "Sua linha está ativa", when: "Chip físico: ao ativar · eSIM: quando toca em Instalei",
+    base: "linha_pronta", delayMin: 0, reminder: false, maxLateMin: 12 * H, pick: () => MESSAGES.linhaAtiva,
+  },
+  {
+    key: "linha_3dias", funnel: "linha", code: "4.3", label: "Tudo funcionando?", when: "3 dias depois de ativar",
+    base: "ativada", delayMin: 72 * H, reminder: false, quiet: true, maxLateMin: 16 * H, pick: () => MESSAGES.linha3dias,
+  },
 ];
 
 export const FUNNELS: { key: FunnelKey; title: string; description: string }[] = [
   { key: "pedido", title: "Acompanhamento do pedido", description: "Do pagamento até o cliente enviar os dados de ativação." },
   { key: "contrato", title: "Contrato", description: "Do envio do contrato até a assinatura (último passo do cliente)." },
+  {
+    key: "linha", title: "Linha ativa (pós-venda)",
+    description: "eSIM: o QR code sai pelo botão no pedido (\"Enviar QR code\"); \"Instalei\" libera a mensagem de linha ativa. Chip físico: sai ao ativar.",
+  },
 ];
 
 export const stepByKey = (key: string) => STEPS.find((s) => s.key === key);
+
+const EXTRA_LABELS: Record<string, string> = { esim_qr: "QR code do eSIM", esim_pronto: "eSIM pronto", linha_3dias_ok: "Resposta automática" };
+/** Nome do passo para a etiqueta da Conversas. */
+export const funnelLabel = (key: string) => stepByKey(key)?.label ?? EXTRA_LABELS[key] ?? key;
 
 /** Todas as mensagens que um passo pode mandar (eSIM/chip físico, dia/madrugada). */
 export function messagesOfStep(step: FunnelStep): FunnelMessage[] {
@@ -239,22 +330,22 @@ export const isFunnelTemplate = (name: string) => name.startsWith("funil_");
 /** Variáveis do texto, na ordem em que aparecem (sem repetir). */
 export function varsOf(body: string): VarName[] {
   const out: VarName[] = [];
-  for (const m of body.matchAll(/\{(nome|plano|pedido|email)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
+  for (const m of body.matchAll(/\{(nome|plano|pedido|email|numero)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
   return out;
 }
 
 /** "{nome}" → "{{1}}" (formato da Meta). */
 export function toMetaBody(body: string): string {
   const vars = varsOf(body);
-  return body.replace(/\{(nome|plano|pedido|email)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
+  return body.replace(/\{(nome|plano|pedido|email|numero)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
 }
 
 /** Texto final com os valores (para guardar na Conversas e para a prévia). */
 export function fillBody(body: string, values: Partial<Record<VarName, string>>): string {
-  return body.replace(/\{(nome|plano|pedido|email)\}/g, (_, v: VarName) => values[v] ?? "");
+  return body.replace(/\{(nome|plano|pedido|email|numero)\}/g, (_, v: VarName) => values[v] ?? "");
 }
 
-export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com" };
+export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com", numero: "(88) 99876-5432" };
 
 /** Corpo do POST /{waba}/message_templates para criar o modelo na Meta. */
 export function metaTemplatePayload(m: FunnelMessage, appUrl: string) {
@@ -262,6 +353,7 @@ export function metaTemplatePayload(m: FunnelMessage, appUrl: string) {
   const base = appUrl.replace(/\/$/, "");
   const buttons: Record<string, unknown>[] = [];
   if (m.link) buttons.push({ type: "URL", text: m.link.text, url: `${base}/f/{{1}}`, example: [`${base}/f/exemplo123`] });
+  for (const l of m.staticLinks ?? []) buttons.push({ type: "URL", text: l.text, url: l.url });
   for (const q of m.quick ?? []) buttons.push({ type: "QUICK_REPLY", text: q });
   return {
     name: m.name,
@@ -294,7 +386,7 @@ export function hourInSaoPaulo(d: Date): number {
 
 /** Lembretes longos só das 8h às 22h; os de 10 min e os avisos de etapa saem a qualquer hora. */
 export function canSendNow(step: FunnelStep, now: Date): boolean {
-  if (!step.reminder || step.delayMin <= 10) return true;
+  if (!step.quiet && (!step.reminder || step.delayMin <= 10)) return true;
   const h = hourInSaoPaulo(now);
   return h >= 8 && h < 22;
 }

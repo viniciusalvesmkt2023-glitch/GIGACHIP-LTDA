@@ -5,3 +5,6 @@ export const WHATSAPP_DEFAULT = "558581290832";
 export const WHATSAPP_OFICIAL_DEFAULT = "5588992386878";
 
 export const CONTACT_EMAIL = "contato@gigachip.com.br";
+
+/** Comunidade Gigachip no WhatsApp (grupo fechado, só de avisos) — D50. */
+export const COMMUNITY_URL = "https://chat.whatsapp.com/La05SV04hId4jwQw0D5fsN";

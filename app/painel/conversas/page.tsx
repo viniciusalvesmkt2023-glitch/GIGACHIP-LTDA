@@ -6,7 +6,7 @@ import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { STATUS_LABEL } from "@/lib/server/admin";
 import { FILTROS } from "@/lib/domain/wa-situacao";
-import { stepByKey } from "@/lib/domain/funis";
+import { funnelLabel } from "@/lib/domain/funis";
 import { formatBRL } from "@/lib/domain/money";
 import {
   answeredOpenIds, approvedTemplates, conversationCounts, getConversation, listConversations, listQuickReplies, markConversationRead, TAB_STATE,
@@ -237,7 +237,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/conv
                           out={out}
                           time={`${timeFmt.format(m.at)}${out ? (TICK[m.status] ?? "") : ""}`}
                           read={m.status === "lida"}
-                          tag={m.funnelStep ? `🤖 Funil · ${stepByKey(m.funnelStep)?.label ?? m.funnelStep}` : m.templateName ? `Modelo: ${m.templateName}` : undefined}
+                          tag={m.funnelStep ? `🤖 Funil · ${funnelLabel(m.funnelStep)}` : m.templateName ? `Modelo: ${m.templateName}` : undefined}
                           from={out && m.staffName ? m.staffName.split(" ")[0] : out && m.funnelStep ? "Automático" : undefined}
                           failed={m.status === "falhou"}
                           error={m.status === "falhou" ? m.error : null}

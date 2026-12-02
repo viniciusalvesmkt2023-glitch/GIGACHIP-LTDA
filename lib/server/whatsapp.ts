@@ -73,6 +73,13 @@ async function saveInbound(m: InboundMessage) {
         status = case when status = 'aberta' then 'aberta' else 'nova' end,
         resolved_at = null
     where id = ${conversationId}`;
+  // Botões dos funis ("Receber QR code", "Instalei", "Tudo ótimo") — import dinâmico para evitar ciclo
+  try {
+    const { handleFunnelReply } = await import("./funis");
+    await handleFunnelReply(contactId, conversationId, m.text);
+  } catch (e) {
+    console.error(`[funis] resposta: ${e instanceof Error ? e.message : String(e)}`);
+  }
   if (isOptOut(m.text)) {
     await sql()`update public.wa_contacts set opted_out_at = now() where id = ${contactId} and opted_out_at is null`;
   } else if (isOptIn(m.text)) {
@@ -430,6 +437,56 @@ export async function sendFunnelMessage(p: {
       (to) => whatsapp.sendText(to, p.fallbackText));
   }
   return { ok: false, message: "modelo ainda não aprovado pela Meta", waitTemplate: true };
+}
+
+/**
+ * QR code do eSIM (funil 4): imagem + passo a passo + botões "Instalei" / "Preciso de ajuda".
+ * Só dentro da janela de 24 h (mensagem interativa); fora dela devolve windowClosed.
+ */
+export async function sendQrCodeMessage(p: {
+  customerId: string;
+  phone: string;
+  bytes: Uint8Array;
+  mime: string;
+  caption: string;
+  buttons: { id: string; title: string }[];
+  dedupeKey: string;
+}): Promise<SendResult & { windowClosed?: boolean }> {
+  if (!whatsappConfigured()) return { ok: false, message: "WhatsApp ainda não configurado (Integrações)." };
+  const waId = waIdBrasil(p.phone);
+  if (!waId) return { ok: false, message: "Celular do cliente inválido." };
+  const { contactId, conversationId } = await ensureConversation(waId, null);
+  await sql()`update public.wa_contacts set customer_id = ${p.customerId} where id = ${contactId} and customer_id is null`;
+  const [v] = await sql()<{ window_expires_at: Date | null }[]>`select window_expires_at from public.wa_conversations where id = ${conversationId}`;
+  if (windowState(v?.window_expires_at ?? null) === "fechada") return { ok: false, message: "janela fechada", windowClosed: true };
+  const filename = p.mime === "image/png" ? "qrcode-esim.png" : "qrcode-esim.jpg";
+  return recordOutbound(
+    null,
+    conversationId,
+    {
+      text: p.caption,
+      type: "image",
+      dedupeKey: p.dedupeKey,
+      funnelStep: "esim_qr",
+      media: { kind: "image", mime: p.mime, filename: null, caption: p.caption, voice: false, download: "ok", size: p.bytes.byteLength },
+      file: { bytes: p.bytes, mime: p.mime, filename },
+    },
+    async (to) => {
+      const mediaId = await whatsapp.uploadMedia(p.bytes, p.mime, filename);
+      return whatsapp.sendImageButtons(to, mediaId, p.caption, p.buttons);
+    },
+  );
+}
+
+/** Resposta automática do sistema dentro da janela (ex.: "Que ótimo!"); opcionalmente marca a conversa como resolvida. */
+export async function autoReply(conversationId: string, text: string, step: string, resolve = false): Promise<SendResult> {
+  const r = await recordOutbound(null, conversationId, { text, type: "text", funnelStep: step, dedupeKey: `auto:${step}:${conversationId}:${Date.now()}` }, (to) =>
+    whatsapp.sendText(to, text),
+  );
+  if (r.ok && resolve) {
+    await sql()`update public.wa_conversations set status = 'resolvida', resolved_at = now(), unread_count = 0 where id = ${conversationId}`;
+  }
+  return r;
 }
 
 /** O cliente mandou mensagem depois de um momento (pausa os lembretes do funil). */

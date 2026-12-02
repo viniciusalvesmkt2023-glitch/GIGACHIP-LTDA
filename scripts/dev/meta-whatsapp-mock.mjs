@@ -52,6 +52,8 @@ createServer(async (req, res) => {
     if (body.type === "image") Object.assign(msg, { type: "image", image: { id: "img1", mime_type: "image/png", caption: body.text ?? undefined } });
     else if (body.type === "document") Object.assign(msg, { type: "document", document: { id: "pdf1", mime_type: "application/pdf", filename: "comprovante pix.pdf" } });
     else if (body.type === "audio") Object.assign(msg, { type: "audio", audio: { id: "aud1", mime_type: "audio/ogg; codecs=opus", voice: true } });
+    else if (body.type === "button") Object.assign(msg, { type: "button", button: { text: body.text, payload: body.text } });
+    else if (body.type === "interactive") Object.assign(msg, { type: "interactive", interactive: { type: "button_reply", button_reply: { id: "x", title: body.text } } });
     else Object.assign(msg, { type: "text", text: { body: body.text } });
     const r = await deliver(envelope({ contacts: [{ wa_id: body.from, profile: { name: body.name ?? "Cliente" } }], messages: [msg] }));
     return send(res, 200, r);

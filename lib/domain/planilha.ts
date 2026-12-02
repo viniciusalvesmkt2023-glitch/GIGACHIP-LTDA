@@ -391,6 +391,7 @@ export const EXPECTED_SCHEMA: { file: string; objects: string[] }[] = [
   { file: "20261130000019_whatsapp_midia_respostas.sql", objects: ["wa_media", "wa_quick_replies"] },
   { file: "20261201000020_conversas_estados.sql", objects: ["wa_conversations.resolved_at"] },
   { file: "20261202000021_funis.sql", objects: ["wa_funnel_steps", "wa_funnel_sends", "wa_messages.funnel_step"] },
+  { file: "20261202000022_esim_qr.sql", objects: ["esim_qr_codes"] },
 ];
 
 /**

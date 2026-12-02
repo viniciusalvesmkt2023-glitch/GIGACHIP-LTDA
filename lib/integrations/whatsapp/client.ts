@@ -108,6 +108,20 @@ export const whatsapp = {
     return idOf(r);
   },
 
+  /** Imagem com texto e até 3 botões de resposta (só dentro da janela de 24 h). */
+  async sendImageButtons(to: string, mediaId: string, body: string, buttons: { id: string; title: string }[]): Promise<string> {
+    const r = await graph<SendResult>("POST", `/${env().WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+      messaging_product: "whatsapp", recipient_type: "individual", to, type: "interactive",
+      interactive: {
+        type: "button",
+        header: { type: "image", image: { id: mediaId } },
+        body: { text: body.slice(0, 1024) },
+        action: { buttons: buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: b.title.slice(0, 20) } })) },
+      },
+    });
+    return idOf(r);
+  },
+
   /** Baixa um arquivo recebido (o link da Meta só funciona com o token e vence em minutos). */
   async downloadMedia(mediaId: string, maxBytes: number): Promise<{ bytes: Uint8Array; mime: string } | { tooLarge: true; mime: string; size: number }> {
     const info = await graph<{ url?: string; mime_type?: string; file_size?: number }>("GET", `/${mediaId}`);

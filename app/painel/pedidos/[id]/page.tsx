@@ -12,13 +12,14 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { identityMode } from "@/lib/server/identity-mode";
 import { sheetEnabled } from "@/lib/server/planilha";
 import { requireStaff } from "@/lib/server/staff-auth";
-import { activateLineAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, revealAction, syncContractAction } from "../../actions";
-import { ActionButton, ActivateLineForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
+import { activateLineAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, revealAction, syncContractAction } from "../../actions";
+import { ActionButton, ActivateLineForm, EsimQrForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
 import { Card, PanelShell, PanelLoading } from "../../shell";
 import { StatusBadge } from "../../status-badge";
 import { openOrderConversationAction } from "../../conversas/actions";
 import { WATCH_TV_STATUS, totalMensalCents } from "@/lib/domain/watch-tv";
+import { esimQrState } from "@/lib/server/funis";
 
 export const metadata: Metadata = { title: "Pedido" };
 
@@ -58,6 +59,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
     o.contract_status !== "signed" &&
     ["em_andamento", "pendencia"].includes(o.status);
   const line = ["ativado", "pronto_para_ativacao", "em_ativacao"].includes(o.status) ? await lineForOrder(id) : null;
+  const qr = o.sim_type === "esim" && o.status === "ativado" ? await esimQrState(id).catch(() => null) : null;
   const sheetOn = canActivate || line ? await sheetEnabled() : false;
 
   return (
@@ -143,6 +145,32 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
               />
             </div>
           )}
+        </Card>
+      )}
+
+      {o.sim_type === "esim" && o.status === "ativado" && (
+        <Card title="📲 QR code do eSIM" className="mt-6">
+          <div className="space-y-3 text-sm">
+            {!qr ? (
+              <p className="text-muted">
+                Suba aqui o QR code do eSIM. Ele vai pelo WhatsApp oficial com o passo a passo de instalação e os botões
+                “Instalei” e “Preciso de ajuda”. Quando o cliente tocar em “Instalei”, sai a mensagem “Sua linha está ativa”.
+              </p>
+            ) : (
+              <ul className="space-y-1">
+                <li>Enviado ao sistema em {fmt(qr.uploadedAt)}</li>
+                {qr.deliveredAt ? (
+                  <li>✓ Entregue no WhatsApp do cliente em {fmt(qr.deliveredAt)}</li>
+                ) : qr.promptedAt ? (
+                  <li>⏳ Aviso “Receber QR code” enviado em {fmt(qr.promptedAt)}. O QR vai quando o cliente tocar.</li>
+                ) : (
+                  <li>⏳ Guardado: vai assim que o cliente mandar mensagem (conversa fechada há mais de 24 h).</li>
+                )}
+                {qr.installedAt ? <li>✅ Cliente tocou em “Instalei” em {fmt(qr.installedAt)}</li> : qr.deliveredAt ? <li className="text-muted">Esperando o cliente tocar em “Instalei”.</li> : null}
+              </ul>
+            )}
+            {canSee && <EsimQrForm action={sendEsimQrAction} orderId={o.id} resend={Boolean(qr)} />}
+          </div>
         </Card>
       )}
 
