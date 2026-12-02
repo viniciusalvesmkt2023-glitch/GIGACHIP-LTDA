@@ -724,3 +724,29 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   (88) 99238-6878 (cai em Painel → Conversas; variável opcional `NEXT_PUBLIC_WHATSAPP_OFICIAL`). O
   site/página de vendas continua no número de atendimento de antes. A mensagem de ativação deixa de
   levar IMEI/EID/ICCID (o texto fica guardado no painel; o pedido já tem esses dados).
+
+## D51 — Funis automáticos: motor + Painel → Funis + funis do pedido e do contrato (02/12/2026)
+
+- **Motor** (rotina de cada minuto, `lib/server/funis.ts`): para cada passo **ligado**, pega os
+  pedidos que chegaram na hora (evento + atraso), **confere a etapa de novo** e só manda se o cliente
+  ainda estiver parado. Cada pedido recebe cada passo **1 vez só** (`wa_funnel_sends`: enviada /
+  pulada com o motivo / falhou). Regras: só com aceite de WhatsApp (vem marcado na compra), nunca
+  para quem mandou SAIR, lembretes param se o cliente respondeu (vai para Não lidas), lembretes
+  longos só das 8h às 22h, passo atrasado demais (rotina parada) é pulado.
+- **Ao ligar um passo**, só entram os eventos **daquele momento em diante** (nunca pedidos antigos).
+  Passos começam **desligados**.
+- **Modelos da Meta**: os textos ficam em `lib/domain/funis.ts` (nomes `funil_*`, que não aparecem na
+  lista de modelos da Conversas). Painel → Funis → **"Criar modelos na Meta"** envia os que faltam
+  para análise. Sem modelo aprovado, a mensagem só sai se a janela de 24 h estiver aberta (texto livre).
+- **Botão com link rastreado** (`/f/<token>`, só o hash fica guardado): conta o clique e abre o
+  formulário de ativação do pedido (acesso novo criado na hora, como o link do e-mail).
+- **Painel → Funis** (dono e administrador): liga/desliga cada passo, mostra a situação de cada modelo
+  na Meta, o texto, enviadas / lidas / cliques / avançaram, e **"Precisam de ajuda"** (já receberam o
+  último lembrete e continuam parados).
+- **Conversas**: mensagens dos funis aparecem como "Automático · 🤖 Funil · <passo>"; as bolhas agora
+  mostram *negrito*, _itálico_ e ~riscado~ como no WhatsApp.
+- Funis desta etapa: **2 · Acompanhamento do pedido** (2.1 pagamento confirmado, 2.2 ajuda em 10 min
+  eSIM/chip, 2.3 lembrete 24 h, 2.4 último 3 dias) e **3 · Contrato** (3.1 contrato no e-mail em 10 min,
+  3.2 lembrete 2 h, 3.3 último 24 h, 3.4 contrato assinado — versão dia ou madrugada). Migração **0021**.
+- Próximos: funil 4 (QR code no "Ativar linha" + linha ativa + Comunidade), 1 (PIX + cupom), 5
+  (indicação), 6 (inadimplência).

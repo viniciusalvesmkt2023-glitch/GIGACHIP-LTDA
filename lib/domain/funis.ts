@@ -1,0 +1,311 @@
+/**
+ * Funis automáticos no WhatsApp oficial (D50/D51) — regras PURAS (sem banco nem rede), testadas.
+ * Estrutura e textos aprovados pelos sócios: docs/10-funis.md.
+ *
+ * "Vigia, não metralhadora": cada passo tem um EVENTO (pagou, contrato enviado...) e um ATRASO.
+ * Na hora, o sistema confere se o cliente ainda está parado naquela etapa; se avançou, não manda.
+ */
+
+export type FunnelKey = "pedido" | "contrato";
+export type BaseEvent = "pagou" | "contrato_enviado" | "contrato_assinado";
+export type LinkTarget = "ativacao";
+export type SimType = "esim" | "physical";
+
+/** Variáveis que o sistema preenche (na ordem {{1}}, {{2}}... de cada texto). */
+export const VARS = {
+  nome: "primeiro nome do cliente",
+  plano: "nome do plano",
+  pedido: "número do pedido",
+  email: "e-mail mascarado (jo•••@gmail.com)",
+} as const;
+export type VarName = keyof typeof VARS;
+
+export type FunnelMessage = {
+  /** Nome do modelo na Meta (prefixo funil_: não aparece na lista de modelos da Conversas). */
+  name: string;
+  label: string;
+  /** Quando o passo tem mais de um texto (ex.: "eSIM", "Chip físico · madrugada"). */
+  variant?: string;
+  category: "UTILITY" | "MARKETING";
+  /** Texto com {nome}, {plano}... (vira {{1}}, {{2}} na Meta). */
+  body: string;
+  /** Botão de link (passa por /f/<token> para contar o clique). Sempre o 1º botão. */
+  link?: { text: string; target: LinkTarget };
+  /** Botões de resposta rápida (a resposta cai em Não lidas). */
+  quick?: string[];
+};
+
+export type FunnelStep = {
+  key: string;
+  funnel: FunnelKey;
+  /** Número no documento (2.1, 2.2...). */
+  code: string;
+  label: string;
+  when: string;
+  base: BaseEvent;
+  delayMin: number;
+  /** Lembrete: pausa se o cliente respondeu e respeita o horário (8h–22h), exceto os de 10 min. */
+  reminder: boolean;
+  /** Passou disso depois da hora certa (ex.: rotina parada), não manda mais. */
+  maxLateMin: number;
+  /** Qual mensagem mandar para este cliente. */
+  pick: (ctx: { simType: SimType; hour: number }) => FunnelMessage;
+};
+
+const PRONTO = "Fique de olho nesta conversa! 💙";
+
+export const MESSAGES = {
+  pago: {
+    name: "funil_pagamento_confirmado",
+    label: "Pagamento confirmado",
+    category: "UTILITY",
+    body:
+      "🎉 *Pagamento confirmado, {nome}!*\n\nSeja muito bem-vindo(a) à *Gigachip Ltda*. 💙\n\n" +
+      "Você acabou de garantir o *{plano}* na rede da *Vivo*, a maior cobertura do Brasil: internet e ligações para usar o *mês inteiro*, sem susto e sem complicação. 📶\n\n" +
+      "Agora só falta *1 passo rápido* da sua parte: a *ativação*. Leva uns 2 minutinhos.\n\nPedido: *{pedido}*",
+    link: { text: "Fazer minha ativação", target: "ativacao" },
+  },
+  ajudaEsim: {
+    name: "funil_ativacao_ajuda_esim",
+    label: "Precisa de ajuda? (eSIM)",
+    variant: "eSIM",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}! Vi que sua ativação ainda não foi concluída. Precisa de uma ajudinha? 🙂\n\n" +
+      "É simples: abra o *discador* do celular, digite **#06#* e tire um *print* da tela. Depois é só enviar no botão abaixo.",
+    link: { text: "Enviar meus dados", target: "ativacao" },
+    quick: ["Preciso de ajuda"],
+  },
+  ajudaChip: {
+    name: "funil_ativacao_ajuda_chip",
+    label: "Precisa de ajuda? (chip físico)",
+    variant: "Chip físico",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}! Vi que sua ativação ainda não foi concluída. Precisa de uma ajudinha? 🙂\n\n" +
+      "É simples: tire uma *foto do verso da embalagem do chip*, onde aparece o número que começa com *89*, e envie no botão abaixo.",
+    link: { text: "Enviar meus dados", target: "ativacao" },
+    quick: ["Ainda estou sem o chip"],
+  },
+  ativacaoLembrete: {
+    name: "funil_ativacao_lembrete",
+    label: "Lembrete da ativação",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}! Passando para lembrar: falta só enviar os *dados de ativação* para liberarmos a sua linha do *{plano}*. 📲\n\n" +
+      "Leva uns 2 minutinhos. Se tiver qualquer dúvida, é só me responder aqui.",
+    link: { text: "Enviar meus dados", target: "ativacao" },
+  },
+  ativacaoUltimo: {
+    name: "funil_ativacao_ultimo",
+    label: "Último lembrete da ativação",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}! Sua linha do *{plano}* está esperando por você! 💙\n\n" +
+      "Ainda falta enviar os dados de ativação. Se tiver alguma dificuldade, me responde aqui que a nossa equipe te ajuda pessoalmente.",
+    link: { text: "Enviar meus dados", target: "ativacao" },
+    quick: ["Preciso de ajuda"],
+  },
+  contratoEnviado: {
+    name: "funil_contrato_enviado",
+    label: "Contrato no e-mail",
+    category: "UTILITY",
+    body:
+      "📄 {nome}, enviamos o seu *contrato* para o e-mail *{email}*.\n\n" +
+      "Ele é o *último passo* para liberarmos a sua linha, e é rapidinho: você confirma com uma foto do documento e uma selfie, direto pelo celular.\n\n" +
+      "✅ É apenas o registro da sua compra\n✅ *Sem fidelidade*: você é livre para cancelar quando quiser\n\n" +
+      "Não encontrou? Confira a caixa de *spam* ou *promoções*.",
+    quick: ["Já assinei", "Não recebi o e-mail"],
+  },
+  contratoLembrete: {
+    name: "funil_contrato_lembrete",
+    label: "Lembrete do contrato",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}! Seu contrato ainda está esperando a assinatura. ✍️\n\n" +
+      "Assim que você assinar, já enviamos a sua linha para ativação na *Vivo*. Procure o e-mail do contrato da Gigachip (veja também o *spam*).",
+    quick: ["Já assinei", "Não recebi o e-mail"],
+  },
+  assinadoEsim: {
+    name: "funil_contrato_assinado_esim",
+    label: "Contrato assinado (eSIM)",
+    variant: "eSIM · dia",
+    category: "UTILITY",
+    body:
+      "✅ *Tudo certo, {nome}! Você concluiu todos os passos.*\n\n" +
+      "Agora é com a gente: seu pedido já foi enviado para ativação na *Vivo*. Em até *2 horas* você recebe aqui mesmo o *QR code do seu eSIM* para instalar a linha. 📲\n\n" +
+      PRONTO,
+  },
+  assinadoChip: {
+    name: "funil_contrato_assinado_chip",
+    label: "Contrato assinado (chip físico)",
+    variant: "Chip físico · dia",
+    category: "UTILITY",
+    body:
+      "✅ *Tudo certo, {nome}! Você concluiu todos os passos.*\n\n" +
+      "Agora é com a gente: seu pedido já foi enviado para ativação na *Vivo*. Em até *2 horas* liberamos a sua linha e avisamos aqui para você *colocar o chip no celular*. 📲\n\n" +
+      PRONTO,
+  },
+  assinadoNoiteEsim: {
+    name: "funil_contrato_assinado_noite_esim",
+    label: "Contrato assinado de madrugada (eSIM)",
+    variant: "eSIM · madrugada",
+    category: "UTILITY",
+    body:
+      "✅ *Tudo certo, {nome}! Você concluiu todos os passos.*\n\n" +
+      "Seu pedido já está na *fila de ativação da Vivo*. Nossa equipe começa às *9h* e até as *11h da manhã* você recebe aqui mesmo o *QR code do seu eSIM*. 📲\n\n" +
+      "Pode descansar, a gente cuida do resto! 💙",
+  },
+  assinadoNoiteChip: {
+    name: "funil_contrato_assinado_noite_chip",
+    label: "Contrato assinado de madrugada (chip físico)",
+    variant: "Chip físico · madrugada",
+    category: "UTILITY",
+    body:
+      "✅ *Tudo certo, {nome}! Você concluiu todos os passos.*\n\n" +
+      "Seu pedido já está na *fila de ativação da Vivo*. Nossa equipe começa às *9h* e até as *11h da manhã* avisamos aqui para você *colocar o chip no celular*. 📲\n\n" +
+      "Pode descansar, a gente cuida do resto! 💙",
+  },
+} satisfies Record<string, FunnelMessage>;
+
+/** Madrugada: da meia-noite às 9h o dono está dormindo (ativação começa às 9h). */
+export const isMadrugada = (hour: number) => hour < 9;
+
+const H = 60;
+export const STEPS: FunnelStep[] = [
+  {
+    key: "pedido_pago", funnel: "pedido", code: "2.1", label: "Pagamento confirmado", when: "Na hora que paga",
+    base: "pagou", delayMin: 0, reminder: false, maxLateMin: 12 * H, pick: () => MESSAGES.pago,
+  },
+  {
+    key: "ativacao_10min", funnel: "pedido", code: "2.2", label: "Precisa de ajuda?", when: "10 min sem enviar os dados",
+    base: "pagou", delayMin: 10, reminder: true, maxLateMin: 3 * H,
+    pick: ({ simType }) => (simType === "esim" ? MESSAGES.ajudaEsim : MESSAGES.ajudaChip),
+  },
+  {
+    key: "ativacao_24h", funnel: "pedido", code: "2.3", label: "Lembrete", when: "24 h sem enviar os dados",
+    base: "pagou", delayMin: 24 * H, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.ativacaoLembrete,
+  },
+  {
+    key: "ativacao_3d", funnel: "pedido", code: "2.4", label: "Último lembrete", when: "3 dias sem enviar os dados",
+    base: "pagou", delayMin: 72 * H, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.ativacaoUltimo,
+  },
+  {
+    key: "contrato_10min", funnel: "contrato", code: "3.1", label: "Contrato no e-mail", when: "10 min sem assinar",
+    base: "contrato_enviado", delayMin: 10, reminder: true, maxLateMin: 3 * H, pick: () => MESSAGES.contratoEnviado,
+  },
+  {
+    key: "contrato_2h", funnel: "contrato", code: "3.2", label: "Lembrete", when: "2 h sem assinar",
+    base: "contrato_enviado", delayMin: 2 * H, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.contratoLembrete,
+  },
+  {
+    key: "contrato_24h", funnel: "contrato", code: "3.3", label: "Último lembrete", when: "24 h sem assinar",
+    base: "contrato_enviado", delayMin: 24 * H, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.contratoLembrete,
+  },
+  {
+    key: "contrato_assinado", funnel: "contrato", code: "3.4", label: "Contrato assinado", when: "Na hora que assina",
+    base: "contrato_assinado", delayMin: 0, reminder: false, maxLateMin: 12 * H,
+    pick: ({ simType, hour }) =>
+      isMadrugada(hour) ? (simType === "esim" ? MESSAGES.assinadoNoiteEsim : MESSAGES.assinadoNoiteChip) : simType === "esim" ? MESSAGES.assinadoEsim : MESSAGES.assinadoChip,
+  },
+];
+
+export const FUNNELS: { key: FunnelKey; title: string; description: string }[] = [
+  { key: "pedido", title: "Acompanhamento do pedido", description: "Do pagamento até o cliente enviar os dados de ativação." },
+  { key: "contrato", title: "Contrato", description: "Do envio do contrato até a assinatura (último passo do cliente)." },
+];
+
+export const stepByKey = (key: string) => STEPS.find((s) => s.key === key);
+
+/** Todas as mensagens que um passo pode mandar (eSIM/chip físico, dia/madrugada). */
+export function messagesOfStep(step: FunnelStep): FunnelMessage[] {
+  const out = new Map<string, FunnelMessage>();
+  for (const simType of ["esim", "physical"] as const) for (const hour of [3, 12]) {
+    const m = step.pick({ simType, hour });
+    out.set(m.name, m);
+  }
+  return [...out.values()];
+}
+export const ALL_MESSAGES: FunnelMessage[] = Object.values(MESSAGES);
+export const messageByName = (name: string) => ALL_MESSAGES.find((m) => m.name === name);
+/** Modelos dos funis não aparecem na lista de modelos da Conversas (precisam do link do botão). */
+export const isFunnelTemplate = (name: string) => name.startsWith("funil_");
+
+// -------------------------------------------------------------------------------------------------
+// Texto → modelo da Meta
+// -------------------------------------------------------------------------------------------------
+
+/** Variáveis do texto, na ordem em que aparecem (sem repetir). */
+export function varsOf(body: string): VarName[] {
+  const out: VarName[] = [];
+  for (const m of body.matchAll(/\{(nome|plano|pedido|email)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
+  return out;
+}
+
+/** "{nome}" → "{{1}}" (formato da Meta). */
+export function toMetaBody(body: string): string {
+  const vars = varsOf(body);
+  return body.replace(/\{(nome|plano|pedido|email)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
+}
+
+/** Texto final com os valores (para guardar na Conversas e para a prévia). */
+export function fillBody(body: string, values: Partial<Record<VarName, string>>): string {
+  return body.replace(/\{(nome|plano|pedido|email)\}/g, (_, v: VarName) => values[v] ?? "");
+}
+
+export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com" };
+
+/** Corpo do POST /{waba}/message_templates para criar o modelo na Meta. */
+export function metaTemplatePayload(m: FunnelMessage, appUrl: string) {
+  const vars = varsOf(m.body);
+  const base = appUrl.replace(/\/$/, "");
+  const buttons: Record<string, unknown>[] = [];
+  if (m.link) buttons.push({ type: "URL", text: m.link.text, url: `${base}/f/{{1}}`, example: [`${base}/f/exemplo123`] });
+  for (const q of m.quick ?? []) buttons.push({ type: "QUICK_REPLY", text: q });
+  return {
+    name: m.name,
+    language: "pt_BR",
+    category: m.category,
+    components: [
+      { type: "BODY", text: toMetaBody(m.body), ...(vars.length ? { example: { body_text: [vars.map((v) => EXAMPLE[v])] } } : {}) },
+      ...(buttons.length ? [{ type: "BUTTONS", buttons }] : []),
+    ],
+  };
+}
+
+/** `template.components` do envio: valores do texto + o final do link do botão. */
+export function sendComponents(m: FunnelMessage, values: Partial<Record<VarName, string>>, linkToken: string | null) {
+  const vars = varsOf(m.body);
+  const out: Record<string, unknown>[] = [];
+  if (vars.length) out.push({ type: "body", parameters: vars.map((v) => ({ type: "text", text: (values[v] ?? "").trim() || "-" })) });
+  if (m.link && linkToken) out.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: linkToken }] });
+  return out;
+}
+
+// -------------------------------------------------------------------------------------------------
+// Hora e e-mail
+// -------------------------------------------------------------------------------------------------
+
+/** Hora de Brasília (0–23). */
+export function hourInSaoPaulo(d: Date): number {
+  return Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).format(d));
+}
+
+/** Lembretes longos só das 8h às 22h; os de 10 min e os avisos de etapa saem a qualquer hora. */
+export function canSendNow(step: FunnelStep, now: Date): boolean {
+  if (!step.reminder || step.delayMin <= 10) return true;
+  const h = hourInSaoPaulo(now);
+  return h >= 8 && h < 22;
+}
+
+/** "mariana.souza@gmail.com" → "ma•••@gmail.com" (nunca o e-mail inteiro na mensagem). */
+export function maskEmail(email: string): string {
+  const [user, domain] = email.split("@");
+  if (!user || !domain) return "seu e-mail";
+  return `${user.slice(0, Math.min(2, user.length))}•••@${domain}`;
+}
+
+export const firstName = (full: string) => {
+  const n = full.trim().split(/\s+/)[0] ?? "";
+  return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : "";
+};

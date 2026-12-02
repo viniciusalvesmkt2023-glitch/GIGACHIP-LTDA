@@ -14,6 +14,7 @@ import {
   Settings,
   Smartphone,
   Users,
+  Workflow,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const ICONS = {
   home: LayoutDashboard,
   pedidos: ClipboardList,
   conversas: MessageCircle,
+  funis: Workflow,
   linhas: Smartphone,
   inadimplencia: AlertTriangle,
   equipe: Users,

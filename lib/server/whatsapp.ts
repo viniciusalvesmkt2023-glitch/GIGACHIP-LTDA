@@ -7,6 +7,7 @@ import {
 import { shortOrderNumber } from "@/lib/domain/money";
 import { casaFiltro, situacaoCliente } from "@/lib/domain/wa-situacao";
 import { totalMensalCents } from "@/lib/domain/watch-tv";
+import { isFunnelTemplate } from "@/lib/domain/funis";
 import { sql } from "./db";
 import { env } from "./env";
 import { decryptBytes, encryptBytes } from "./crypto";
@@ -217,6 +218,8 @@ export type ThreadMessage = {
   error: string | null;
   at: Date;
   staffName: string | null;
+  /** Passo do funil automático que mandou a mensagem (D51). */
+  funnelStep: string | null;
   /** Arquivo da mensagem (foto, áudio, vídeo, documento) — null se for só texto. */
   media: { kind: string; mime: string | null; filename: string | null; caption: string | null; download: string; voice: boolean; size: number | null } | null;
 };
@@ -235,8 +238,8 @@ export async function getConversation(conversationId: string) {
     where v.id = ${conversationId}`;
   if (!c) return null;
   const [messages, orders] = await Promise.all([
-    sql()<{ id: string; direction: "entrada" | "saida"; type: string; text_body: string | null; template_name: string | null; status: string; error: string | null; at: Date; staff_name: string | null; media: Record<string, unknown> }[]>`
-      select m.id, m.direction, m.type, m.text_body, m.template_name, m.status, m.error, m.media,
+    sql()<{ id: string; direction: "entrada" | "saida"; type: string; text_body: string | null; template_name: string | null; status: string; error: string | null; at: Date; staff_name: string | null; media: Record<string, unknown>; funnel_step: string | null }[]>`
+      select m.id, m.direction, m.type, m.text_body, m.template_name, m.status, m.error, m.media, m.funnel_step,
              coalesce(m.wa_timestamp, m.created_at) as at, s.name as staff_name
       from (select * from public.wa_messages where conversation_id = ${conversationId} order by created_at desc limit 300) m
       left join public.staff s on s.id = m.sent_by
@@ -270,7 +273,7 @@ export async function getConversation(conversationId: string) {
     })),
     messages: messages.map<ThreadMessage>((m) => ({
       id: m.id, direction: m.direction, type: m.type, text: m.text_body, templateName: m.template_name,
-      status: m.status, error: friendlyMetaError(m.error) ?? m.error, at: m.at, staffName: m.staff_name,
+      status: m.status, error: friendlyMetaError(m.error) ?? m.error, at: m.at, staffName: m.staff_name, funnelStep: m.funnel_step,
       media: typeof m.media?.kind === "string"
         ? {
             kind: m.media.kind,
@@ -300,7 +303,7 @@ export async function markConversationRead(conversationId: string) {
   if (last && whatsappConfigured()) await whatsapp.markRead(last.wa_message_id).catch(() => undefined);
 }
 
-type SendResult = { ok: boolean; message: string };
+type SendResult = { ok: boolean; message: string; messageId?: string };
 
 async function recordOutbound(
   staff: Staff | null,
@@ -312,6 +315,8 @@ async function recordOutbound(
     dedupeKey?: string;
     media?: Record<string, unknown>;
     file?: { bytes: Uint8Array; mime: string; filename: string | null };
+    /** Mensagem automática de funil (etiqueta na Conversas; não mexe nas não lidas). */
+    funnelStep?: string;
   },
   send: (to: string) => Promise<string>,
 ): Promise<SendResult> {
@@ -319,9 +324,9 @@ async function recordOutbound(
     select ct.wa_id from public.wa_conversations v join public.wa_contacts ct on ct.id = v.contact_id where v.id = ${conversationId}`;
   if (!c) return { ok: false, message: "Conversa não encontrada." };
   const [row] = await sql()<{ id: string }[]>`
-    insert into public.wa_messages (conversation_id, direction, type, text_body, template_name, status, sent_by, dedupe_key, media)
+    insert into public.wa_messages (conversation_id, direction, type, text_body, template_name, status, sent_by, dedupe_key, media, funnel_step)
     values (${conversationId}, 'saida', ${fields.type}, ${fields.text}, ${fields.templateName ?? null}, 'pendente', ${staff?.id ?? null},
-            ${fields.dedupeKey ?? null}, ${sql().json((fields.media ?? {}) as never)})
+            ${fields.dedupeKey ?? null}, ${sql().json((fields.media ?? {}) as never)}, ${fields.funnelStep ?? null})
     on conflict (dedupe_key) do nothing
     returning id`;
   if (!row) return { ok: true, message: "Mensagem já enviada." };
@@ -330,14 +335,16 @@ async function recordOutbound(
     const waMessageId = await send(c.wa_id);
     await sql()`update public.wa_messages set status = 'enviada', wa_message_id = ${waMessageId}, wa_timestamp = now() where id = ${row.id}`;
     await sql()`
-      update public.wa_conversations set last_message_at = now(), last_message_preview = ${preview(fields.text)}, unread_count = 0
+      update public.wa_conversations
+      set last_message_at = now(), last_message_preview = ${preview(fields.text)},
+          unread_count = case when ${Boolean(fields.funnelStep)} then unread_count else 0 end
       where id = ${conversationId}`;
-    return { ok: true, message: "Enviada." };
+    return { ok: true, message: "Enviada.", messageId: row.id };
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e);
     await sql()`update public.wa_messages set status = 'falhou', error = ${detail.slice(0, 500)} where id = ${row.id}`;
     console.error(`[whatsapp] envio falhou: ${detail}`);
-    return { ok: false, message: friendlyMetaError(detail) ?? `A Meta recusou: ${detail}` };
+    return { ok: false, message: friendlyMetaError(detail) ?? `A Meta recusou: ${detail}`, messageId: row.id };
   }
 }
 
@@ -360,7 +367,7 @@ let templatesCache: { at: number; list: InboxTemplate[] } | null = null;
 /** Modelos APROVADOS da conta (guardados por 5 minutos). */
 export async function approvedTemplates(force = false): Promise<InboxTemplate[]> {
   if (!force && templatesCache && Date.now() - templatesCache.at < 5 * 60_000) return templatesCache.list;
-  const list = normalizeTemplates(await whatsapp.listTemplates());
+  const list = normalizeTemplates(await whatsapp.listTemplates()).filter((t) => !isFunnelTemplate(t.name));
   templatesCache = { at: Date.now(), list };
   return list;
 }
@@ -386,6 +393,55 @@ export async function sendTemplateMessage(
     { text: renderMessageBody(template, values), type: "template", templateName: template.name, dedupeKey },
     (to) => whatsapp.sendTemplate(to, template.name, template.language, components),
   );
+}
+
+/**
+ * Mensagem automática de funil (D51) para o celular do cliente: modelo aprovado (com o link do
+ * botão) ou, se ainda não houver modelo e a janela de 24 h estiver aberta, texto livre.
+ */
+export async function sendFunnelMessage(p: {
+  customerId: string;
+  phone: string;
+  step: string;
+  templateName: string;
+  text: string;
+  components: Record<string, unknown>[] | null;
+  fallbackText: string;
+  dedupeKey: string;
+}): Promise<SendResult & { skipped?: string; waitTemplate?: boolean }> {
+  if (!whatsappConfigured()) return { ok: false, message: "WhatsApp não configurado", skipped: "WhatsApp não configurado" };
+  const waId = waIdBrasil(p.phone);
+  if (!waId) return { ok: false, message: "celular inválido", skipped: "celular inválido" };
+  const { contactId, conversationId } = await ensureConversation(waId, null);
+  await sql()`update public.wa_contacts set customer_id = ${p.customerId} where id = ${contactId} and customer_id is null`;
+  const [st] = await sql()<{ opted_out_at: Date | null; window_open: boolean }[]>`
+    select ct.opted_out_at, coalesce(v.window_expires_at > now(), false) as window_open
+    from public.wa_contacts ct join public.wa_conversations v on v.contact_id = ct.id where ct.id = ${contactId}`;
+  if (st?.opted_out_at) return { ok: false, message: "pediu para sair", skipped: "pediu para sair (SAIR)" };
+  const raw = await whatsapp.listTemplatesCached();
+  const approved = raw.some((t) => t.name === p.templateName && t.status === "APPROVED");
+  if (approved && p.components) {
+    const components = p.components;
+    return recordOutbound(null, conversationId, { text: p.text, type: "template", templateName: p.templateName, dedupeKey: p.dedupeKey, funnelStep: p.step },
+      (to) => whatsapp.sendTemplate(to, p.templateName, "pt_BR", components as never));
+  }
+  if (st?.window_open) {
+    return recordOutbound(null, conversationId, { text: p.fallbackText, type: "text", dedupeKey: p.dedupeKey, funnelStep: p.step },
+      (to) => whatsapp.sendText(to, p.fallbackText));
+  }
+  return { ok: false, message: "modelo ainda não aprovado pela Meta", waitTemplate: true };
+}
+
+/** O cliente mandou mensagem depois de um momento (pausa os lembretes do funil). */
+export async function customerRepliedSince(phone: string, since: Date): Promise<boolean> {
+  const waId = waIdBrasil(phone);
+  if (!waId) return false;
+  const [r] = await sql()<{ n: number }[]>`
+    select count(*)::int as n from public.wa_messages m
+    join public.wa_conversations v on v.id = m.conversation_id
+    join public.wa_contacts ct on ct.id = v.contact_id
+    where ct.wa_id = ${waId} and m.direction = 'entrada' and coalesce(m.wa_timestamp, m.created_at) > ${since}`;
+  return (r?.n ?? 0) > 0;
 }
 
 /** Abre (ou acha) a conversa de um cliente do site, pelo celular do cadastro. */

@@ -46,6 +46,8 @@ const idOf = (r: SendResult) => {
   return id;
 };
 
+let rawCache: { at: number; list: MetaTemplateRaw[] } | null = null;
+
 export const whatsapp = {
   /** Texto livre (só dentro da janela de 24 h). */
   async sendText(to: string, text: string): Promise<string> {
@@ -138,6 +140,23 @@ export const whatsapp = {
       path = next ? next.slice(next.indexOf("/", next.indexOf("//") + 2)).replace(/^\/v\d+\.\d+/, "") : null;
     }
     return out;
+  },
+
+  /** Lista de modelos guardada por 2 minutos (rotina dos funis). */
+  async listTemplatesCached(force = false): Promise<MetaTemplateRaw[]> {
+    if (!force && rawCache && Date.now() - rawCache.at < 2 * 60_000) return rawCache.list;
+    const list = await this.listTemplates();
+    rawCache = { at: Date.now(), list };
+    return list;
+  },
+
+  /** Cria um modelo na conta (vai para a análise da Meta). */
+  async createTemplate(payload: Record<string, unknown>): Promise<{ id: string | null; status: string | null }> {
+    const waba = env().WHATSAPP_WABA_ID;
+    if (!waba) throw new Error("WHATSAPP_WABA_ID não configurado");
+    const r = await graph<{ id?: string; status?: string }>("POST", `/${waba}/message_templates`, payload);
+    rawCache = null;
+    return { id: r.id ?? null, status: r.status ?? null };
   },
 
   /** Teste da configuração (Integrações): lê o número conectado. */

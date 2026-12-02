@@ -37,6 +37,27 @@ function Media({ m }: { m: BubbleMedia }) {
   );
 }
 
+/** Formatação do WhatsApp: *negrito*, _itálico_ e ~riscado~ (sem HTML: só texto). */
+export function waFormat(text: string): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  const re = /(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~)/g;
+  let last = 0;
+  let i = 0;
+  for (const m of text.matchAll(re)) {
+    const idx = m.index ?? 0;
+    // só formata quando o marcador não está colado numa letra (como o WhatsApp)
+    const before = text[idx - 1];
+    if (before && /[\p{L}\p{N}]/u.test(before)) continue;
+    if (idx > last) out.push(text.slice(last, idx));
+    const inner = m[0].slice(1, -1);
+    const k = `f${i++}`;
+    out.push(m[0][0] === "*" ? <b key={k}>{inner}</b> : m[0][0] === "_" ? <i key={k}>{inner}</i> : <s key={k}>{inner}</s>);
+    last = idx + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 /** Bolha de mensagem do WhatsApp. */
 export function WaBubble({
   body, out, time, tag, from, failed, error, media, read,
@@ -63,7 +84,7 @@ export function WaBubble({
         </>
       )}
       {media && <Media m={media} />}
-      {text}
+      {waFormat(text)}
       {time && <span className={`wc-tm ${read ? "read" : ""}`}>{time}</span>}
       {failed && <span className="wc-errtx">Não entregue{error ? `: ${error}` : ""}</span>}
     </div>

@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import {
+  ALL_MESSAGES, canSendNow, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
+} from "@/lib/domain/funis";
+
+const at = (isoSp: string) => new Date(`${isoSp}-03:00`); // horário de Brasília
+
+describe("funis (D51)", () => {
+  it("textos viram modelo da Meta com {{1}}, {{2}} na ordem em que aparecem", () => {
+    expect(varsOf("Oi {nome}, plano {plano}. {nome}!")).toEqual(["nome", "plano"]);
+    expect(toMetaBody("Oi {nome}, plano {plano}. {nome}!")).toBe("Oi {{1}}, plano {{2}}. {{1}}!");
+    expect(fillBody("Oi {nome}, pedido {pedido}", { nome: "Ana", pedido: "#9" })).toBe("Oi Ana, pedido #9");
+  });
+
+  it("os modelos respeitam as regras da Meta (nome, tamanho, botões)", () => {
+    const names = new Set<string>();
+    for (const m of ALL_MESSAGES) {
+      expect(m.name).toMatch(/^funil_[a-z0-9_]+$/);
+      expect(isFunnelTemplate(m.name)).toBe(true);
+      expect(names.has(m.name)).toBe(false);
+      names.add(m.name);
+      expect(toMetaBody(m.body).length).toBeLessThanOrEqual(1024);
+      expect(m.body.trim().startsWith("{")).toBe(false); // a Meta não aceita começar/terminar com variável
+      expect(m.body.trim().endsWith("}")).toBe(false);
+      for (const q of m.quick ?? []) expect(q.length).toBeLessThanOrEqual(25);
+      if (m.link) expect(m.link.text.length).toBeLessThanOrEqual(25);
+      // nunca dados sensíveis no texto
+      expect(m.body).not.toMatch(/cpf|imei|eid|iccid/i);
+    }
+  });
+
+  it("payload de criação: exemplo das variáveis e botão de link com o final variável", () => {
+    const m = ALL_MESSAGES.find((x) => x.name === "funil_pagamento_confirmado")!;
+    const p = metaTemplatePayload(m, "https://www.gigachip.com.br/");
+    expect(p.language).toBe("pt_BR");
+    expect(p.category).toBe("UTILITY");
+    const body = p.components[0] as unknown as { text: string; example: { body_text: string[][] } };
+    expect(body.text).toContain("{{1}}");
+    expect(body.example.body_text[0]).toHaveLength(3);
+    const buttons = (p.components[1] as unknown as { buttons: { type: string; url?: string }[] }).buttons;
+    expect(buttons[0]).toMatchObject({ type: "URL", url: "https://www.gigachip.com.br/f/{{1}}" });
+  });
+
+  it("envio: valores do texto + token do link no botão 0", () => {
+    const m = ALL_MESSAGES.find((x) => x.name === "funil_ativacao_ajuda_esim")!;
+    const c = sendComponents(m, { nome: "Ana" }, "TOKEN123");
+    expect(c).toEqual([
+      { type: "body", parameters: [{ type: "text", text: "Ana" }] },
+      { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: "TOKEN123" }] },
+    ]);
+    const semLink = sendComponents(ALL_MESSAGES.find((x) => x.name === "funil_contrato_lembrete")!, { nome: "Ana" }, null);
+    expect(semLink).toHaveLength(1);
+  });
+
+  it("mensagem certa para eSIM, chip físico e madrugada", () => {
+    expect(stepByKey("ativacao_10min")!.pick({ simType: "esim", hour: 14 }).name).toBe("funil_ativacao_ajuda_esim");
+    expect(stepByKey("ativacao_10min")!.pick({ simType: "physical", hour: 14 }).name).toBe("funil_ativacao_ajuda_chip");
+    const assinado = stepByKey("contrato_assinado")!;
+    expect(assinado.pick({ simType: "esim", hour: 15 }).name).toBe("funil_contrato_assinado_esim");
+    expect(assinado.pick({ simType: "physical", hour: 2 }).name).toBe("funil_contrato_assinado_noite_chip");
+    expect(isMadrugada(0)).toBe(true);
+    expect(isMadrugada(8)).toBe(true);
+    expect(isMadrugada(9)).toBe(false);
+    expect(messagesOfStep(assinado)).toHaveLength(4);
+  });
+
+  it("horário: lembretes longos só das 8h às 22h; avisos e lembretes de 10 min a qualquer hora", () => {
+    const lembrete24h = stepByKey("ativacao_24h")!;
+    expect(canSendNow(lembrete24h, at("2026-12-02T23:30:00"))).toBe(false);
+    expect(canSendNow(lembrete24h, at("2026-12-02T07:59:00"))).toBe(false);
+    expect(canSendNow(lembrete24h, at("2026-12-02T08:00:00"))).toBe(true);
+    expect(canSendNow(stepByKey("ativacao_10min")!, at("2026-12-02T03:00:00"))).toBe(true);
+    expect(canSendNow(stepByKey("pedido_pago")!, at("2026-12-02T03:00:00"))).toBe(true);
+  });
+
+  it("e-mail sempre mascarado", () => {
+    expect(maskEmail("mariana.souza@gmail.com")).toBe("ma•••@gmail.com");
+    expect(maskEmail("a@b.com")).toBe("a•••@b.com");
+    expect(maskEmail("invalido")).toBe("seu e-mail");
+  });
+
+  it("passos: avisos de etapa não são lembretes; chaves únicas", () => {
+    expect(new Set(STEPS.map((s) => s.key)).size).toBe(STEPS.length);
+    expect(stepByKey("pedido_pago")!.reminder).toBe(false);
+    expect(stepByKey("contrato_assinado")!.reminder).toBe(false);
+    expect(stepByKey("contrato_10min")!.delayMin).toBe(10);
+  });
+});

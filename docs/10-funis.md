@@ -95,8 +95,8 @@ O site já avisa na tela que o contrato foi para o e-mail; por isso **não** há
 | Passo | Quando |
 |---|---|
 | 3.1 | 10 min depois do envio do contrato, só se não assinou |
-| — | 2 h e 24 h: lembretes curtos (24 h → destaque no painel) |
-| 3.2 | **na hora** que assinou (sempre) — versão dia (9h–0h) ou madrugada (0h–9h) |
+| 3.2 · 3.3 | 2 h e 24 h: lembretes curtos (24 h → destaque no painel) |
+| 3.4 | **na hora** que assinou (sempre) — versão dia (9h–0h) ou madrugada (0h–9h) |
 
 **3.1** — 📄 {nome}, enviamos o seu *contrato* para o e-mail *{email_mascarado}*. / Ele é o *último
 passo* para liberarmos a sua linha, e é rapidinho: você confirma com uma foto do documento e uma
@@ -104,14 +104,14 @@ selfie, direto pelo celular. / ✅ É apenas o registro da sua compra / ✅ *Sem
 livre para cancelar quando quiser / Não encontrou? Confira a caixa de *spam* ou *promoções*. —
 **[Já assinei] [Não recebi o e-mail]** ("Não recebi" → Não lidas)
 
-**3.2 dia · eSIM** — ✅ *Tudo certo, {nome}! Você concluiu todos os passos.* / Agora é com a gente:
+**3.4 dia · eSIM** — ✅ *Tudo certo, {nome}! Você concluiu todos os passos.* / Agora é com a gente:
 seu pedido já foi enviado para ativação na *Vivo*. Em até *2 horas* você recebe aqui mesmo o *QR code
 do seu eSIM* para instalar a linha. 📲 / Fique de olho nesta conversa! 💙
 
-**3.2 dia · chip físico** — (igual) ... Em até *2 horas* liberamos a sua linha e avisamos aqui para
+**3.4 dia · chip físico** — (igual) ... Em até *2 horas* liberamos a sua linha e avisamos aqui para
 você *colocar o chip no celular*. 📲 / Fique de olho nesta conversa! 💙
 
-**3.2 madrugada (0h–9h)** — ✅ *Tudo certo, {nome}! Você concluiu todos os passos.* / Seu pedido já
+**3.4 madrugada (0h–9h)** — ✅ *Tudo certo, {nome}! Você concluiu todos os passos.* / Seu pedido já
 está na *fila de ativação da Vivo*. Nossa equipe começa às *9h* e até as *11h da manhã* você recebe
 aqui mesmo o *QR code do seu eSIM* 📲 *(chip físico: "avisamos aqui para você colocar o chip no
 celular")* / Pode descansar, a gente cuida do resto! 💙

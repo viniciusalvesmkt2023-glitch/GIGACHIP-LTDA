@@ -80,6 +80,13 @@ createServer(async (req, res) => {
     return send(res, 200, { id });
   }
   if (req.method === "GET" && /^\/\d+\/message_templates$/.test(path)) return send(res, 200, { data: templates });
+  if (req.method === "POST" && /^\/\d+\/message_templates$/.test(path)) {
+    // Criar modelo: no teste já sai aprovado (na Meta de verdade fica "em análise")
+    if (!/^[a-z0-9_]+$/.test(body.name ?? "") || !body.components?.some((c) => c.type === "BODY")) return send(res, 400, { error: { code: 100, message: "Invalid parameter" } });
+    if (templates.some((t) => t.name === body.name)) return send(res, 400, { error: { code: 100, message: "Template name already exists" } });
+    templates.push({ name: body.name, language: body.language, status: "APPROVED", category: body.category, components: body.components });
+    return send(res, 200, { id: String(Date.now()), status: "APPROVED", category: body.category });
+  }
   if (req.method === "POST" && path === `/${PHONE_ID}/messages`) {
     if (body.status === "read") return send(res, 200, { success: true });
     const mediaRef = body[body.type]?.id;

@@ -1,0 +1,27 @@
+/* Painel → Funis (D51). Usa as variáveis e peças da Conversas (.gc-wc). */
+.pn-main:has(.fn-page) { max-width: 1320px; }
+.gc-wc .fn-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.gc-wc .fn-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+@media (min-width: 900px) { .gc-wc .fn-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.gc-wc .fn-kpis small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+.gc-wc .fn-kpis b { display: block; font-family: var(--disp); font-size: 26px; color: var(--navy); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.gc-wc .fn-kpis em { font-style: normal; font-size: 12px; color: var(--muted); }
+.gc-wc .fn-kpis .win b { color: var(--good); }
+.gc-wc .fn-col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.gc-wc .fn-funnel h3 { margin-bottom: 2px; }
+.gc-wc .fn-desc { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+.gc-wc .fn-pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+.gc-wc .fn-pill.ok { background: rgba(22,163,74,.14); color: #15803d; }
+.gc-wc .fn-pill.wait { background: rgba(59,130,246,.14); color: #1d4ed8; }
+.gc-wc .fn-pill.late { background: rgba(217,119,6,.16); color: #b45309; }
+.gc-wc .fn-pill.off { background: rgba(220,38,38,.12); color: #b91c1c; }
+.gc-wc .fn-pill.gray { background: var(--hover); color: var(--muted); }
+.gc-wc .fn-prev { margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--wa-bg); display: grid; gap: 2px; }
+.gc-wc .fn-prev .wc-bub { white-space: pre-wrap; }
+.gc-wc .fn-empty { margin: 0; color: var(--muted); font-size: 13px; }
+.gc-wc .fn-stuck { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gc-wc .fn-stuck a { display: grid; gap: 1px; padding: 9px 11px; border-radius: 12px; background: var(--hover); color: inherit; text-decoration: none; }
+.gc-wc .fn-stuck a:hover { background: rgba(10,130,199,.09); }
+.gc-wc .fn-stuck b { font-size: 13px; } .gc-wc .fn-stuck small { font-size: 12px; color: var(--muted); }
+.gc-wc .fn-how ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.45; color: var(--fg); }
+.gc-wc .ad-card h3 { display: flex; align-items: center; gap: 6px; }
