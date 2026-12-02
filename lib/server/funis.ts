@@ -14,6 +14,7 @@ import { env } from "./env";
 import { decryptBytes, encryptBytes } from "./crypto";
 import { applyDiscount, offerDiscount, redoOrderWithCoupon, revertExpiredDiscounts } from "./descontos";
 import { ensureReferralCode, processReferralRewards, referralLink } from "./indicacao";
+import { overdueStats, resolveOverdueLink, runOverdueFunnel } from "./inadimplencia-funil";
 import { autoReply, customerRepliedSince, MAX_OUTBOUND_BYTES, sendFunnelMessage, sendQrCodeMessage } from "./whatsapp";
 import type { Staff } from "./staff-auth";
 
@@ -126,7 +127,7 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
   let budget = limit;
   for (const row of enabled) {
     const step = stepByKey(row.key);
-    if (!step || budget <= 0) continue;
+    if (!step || budget <= 0 || step.funnel === "inadimplencia") continue; // inadimplência tem rotina própria (por fatura)
     if (!canSendNow(step, now)) continue; // fora do horário: espera
     for (const c of await candidates(step, row.enabled_at, budget)) {
       budget--;
@@ -177,6 +178,13 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
       }
     }
   }
+  // Inadimplência (D55): por fatura vencida
+  const inad = await runOverdueFunnel(enabled).catch((e) => {
+    console.error(`[inadimplência] ${e instanceof Error ? e.message : String(e)}`);
+    return { enviadas: 0, puladas: 0 };
+  });
+  out.enviadas += inad.enviadas;
+  out.puladas += inad.puladas;
   return out;
 }
 
@@ -187,7 +195,7 @@ export async function resolveFunnelLink(token: string): Promise<string | null> {
     update public.wa_funnel_sends set clicks = clicks + 1, clicked_at = coalesce(clicked_at, now())
     where link_token_hash = ${hashToken(token)}
     returning order_id, step_key`;
-  if (!s) return null;
+  if (!s) return resolveOverdueLink(hashToken(token)); // botões dos avisos de fatura em atraso
   // Acesso novo ao pedido, criado só na hora do clique (como o link do e-mail)
   const step = stepByKey(s.step_key);
   const target = s.step_key === "indicacao_ganhou" ? "compartilhar" : step ? messagesOfStep(step).find((m) => m.link)?.link?.target : "ativacao";
@@ -256,6 +264,7 @@ export async function funnelOverview() {
       templatesError = e instanceof Error ? e.message : String(e);
     }
   }
+  for (const o of await overdueStats().catch(() => [])) stats.push(o);
   const zero: StepStats = { enviadas: 0, entregues: 0, lidas: 0, cliques: 0, avancaram: 0, puladas: 0, falhas: 0 };
   return {
     templatesError,

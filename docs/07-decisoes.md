@@ -800,3 +800,17 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
 - Painel → pedido: card **"🤝 Indicação"** mostra quem indicou e se os 20% já entraram; dono/admin
   pode **vincular na mão** (código do link ou celular de quem indicou) quando o amigo comprou em outro
   aparelho. Ninguém indica a si mesmo. Migração **0024**.
+
+## D55 — Funil 6 · Inadimplência: avisos por fatura vencida e 20% no último dia (02/12/2026)
+
+- Por **fatura vencida** da tela Inadimplência (só cobranças de linha, com o valor mínimo configurado),
+  para **clientes que compraram pelo site** (celular e aceite de WhatsApp do cadastro). Clientes antigos
+  da planilha ficam de fora por enquanto (dá para incluir depois com o celular do Asaas).
+- **6.1** fatura vencida (1 dia: "pague hoje para não bloquear"), **6.2** linha bloqueada (quando o dono
+  clica "Bloqueei na Vivo"), **6.3** 3 dias (com botão "Preciso negociar"), **6.4** última chance com
+  **20% OFF só hoje** (5 dias; **1 vez a cada 12 meses** por cliente), **6.5** "Pagamento recebido, já
+  pedimos a liberação" (só para quem pagou estando bloqueado). Botões abrem a fatura no Asaas.
+- Cada aviso sai **no seu dia de atraso** (ou no seguinte, se o horário não deixou): ligar o funil não
+  dispara avisos de faturas antigas. Avisos das 8h às 22h; o cliente respondeu → param.
+- O 20% é aplicado **no toque** (muda o valor da fatura no Asaas e no sistema); fim do dia sem pagar →
+  volta ao valor normal. Registro por fatura em `wa_overdue_sends` (migração **0025**).

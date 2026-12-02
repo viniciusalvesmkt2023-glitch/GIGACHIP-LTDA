@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALL_MESSAGES, BTN, canSendNow, discountedCents, INVITE_REPLY, makeReferralCode, PIX_COUPON, REFERRAL, referralShareText, matchButton, QR_CAPTION, THANKS_REPLY, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
+  ALL_MESSAGES, BTN, canSendNow, daysOverdue, discountedCents, OVERDUE_DISCOUNT, overdueStepDue, INVITE_REPLY, makeReferralCode, PIX_COUPON, REFERRAL, referralShareText, matchButton, QR_CAPTION, THANKS_REPLY, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
 } from "@/lib/domain/funis";
 
 const at = (isoSp: string) => new Date(`${isoSp}-03:00`); // horário de Brasília
@@ -138,5 +138,18 @@ describe("funis (D51)", () => {
     expect(INVITE_REPLY("Ana", "https://x/i/ana7k2")).toContain("20% de desconto");
     expect(REFERRAL.percent).toBe(20);
     expect(STEPS.filter((s) => s.funnel === "indicacao").map((s) => s.key)).toEqual(["indicacao_convite", "indicacao_lembrete"]);
+  });
+
+  it("funil 6: dias de atraso pelo calendário e cada aviso só no seu dia (sem enxurrada atrasada)", () => {
+    expect(daysOverdue("2026-12-01", "2026-12-02")).toBe(1);
+    expect(daysOverdue("2026-11-28", "2026-12-03")).toBe(5);
+    expect(daysOverdue("2026-12-05", "2026-12-02")).toBe(-3);
+    expect(overdueStepDue(1, 1)).toBe(true);
+    expect(overdueStepDue(1, 2)).toBe(true); // se o horário não deixou no dia, sai no seguinte
+    expect(overdueStepDue(1, 9)).toBe(false); // ligar o funil não dispara aviso velho
+    expect(overdueStepDue(5, 5)).toBe(true);
+    expect(OVERDUE_DISCOUNT).toEqual({ percent: 20, onceEveryDays: 365 });
+    expect(STEPS.filter((s) => s.funnel === "inadimplencia").map((s) => s.code)).toEqual(["6.1", "6.2", "6.3", "6.4", "6.5"]);
+    expect(ALL_MESSAGES.find((m) => m.name === "funil_fatura_ultima_chance")!.category).toBe("MARKETING");
   });
 });

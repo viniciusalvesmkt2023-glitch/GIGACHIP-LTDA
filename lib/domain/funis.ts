@@ -7,11 +7,11 @@
  */
 
 
-export type FunnelKey = "pix" | "pedido" | "contrato" | "linha" | "indicacao";
+export type FunnelKey = "pix" | "pedido" | "contrato" | "linha" | "indicacao" | "inadimplencia";
 /** pagou · contrato enviado/assinado · QR do eSIM entregue · linha pronta (chip ativado ou eSIM instalado) · linha ativada no painel */
-export type BaseEvent = "pedido_criado" | "pedido_expirou" | "pagou" | "contrato_enviado" | "contrato_assinado" | "qr_entregue" | "linha_pronta" | "ativada";
-/** ativacao: formulário · area: Área do Cliente · pagar: página de pagamento · cupom: aplica o desconto e paga · refazer: novo pedido com desconto · compartilhar: WhatsApp com o link de indicação */
-export type LinkTarget = "ativacao" | "area" | "pagar" | "cupom" | "refazer" | "compartilhar";
+export type BaseEvent = "pedido_criado" | "pedido_expirou" | "pagou" | "contrato_enviado" | "contrato_assinado" | "qr_entregue" | "linha_pronta" | "ativada" | "atraso";
+/** ativacao: formulário · area: Área do Cliente · pagar: página de pagamento · cupom: aplica o desconto e paga · refazer: novo pedido com desconto · compartilhar: WhatsApp com o link de indicação · fatura: fatura do Asaas (com ou sem o desconto do último dia) */
+export type LinkTarget = "ativacao" | "area" | "pagar" | "cupom" | "refazer" | "compartilhar" | "fatura" | "fatura_desconto";
 export type SimType = "esim" | "physical";
 
 /** Variáveis que o sistema preenche (na ordem {{1}}, {{2}}... de cada texto). */
@@ -25,6 +25,7 @@ export const VARS = {
   valor_desconto: "valor com o desconto (R$)",
   amigo: "primeiro nome do amigo indicado",
   indicacoes: "quantas indicações já ativaram",
+  vencimento: "data de vencimento da fatura",
 } as const;
 export type VarName = keyof typeof VARS;
 
@@ -263,6 +264,52 @@ export const MESSAGES = {
       "Oi, {nome}! Lembrete rápido: cada amigo que ativar uma linha Gigachip com o seu link vale *20% OFF* na sua mensalidade. 🎁",
     link: { text: "Compartilhar meu link", target: "compartilhar" },
   },
+  faturaAtrasada: {
+    name: "funil_fatura_atrasada",
+    label: "Fatura vencida",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}. Sua fatura da Gigachip de *{valor}*, com vencimento em *{vencimento}*, ainda está em aberto.\n\n" +
+      "Para sua linha *não ser bloqueada*, pague hoje pelo botão abaixo. Se já pagou, desconsidere. 💙",
+    link: { text: "Pagar fatura", target: "fatura" },
+  },
+  linhaBloqueada: {
+    name: "funil_linha_bloqueada",
+    label: "Linha bloqueada",
+    category: "UTILITY",
+    body:
+      "⚠️ {nome}, sua linha *{numero}* foi *bloqueada* por falta de pagamento da fatura de {valor}.\n\n" +
+      "Assim que o pagamento cair, liberamos sua linha em até *24 horas*.",
+    link: { text: "Pagar e liberar a linha", target: "fatura" },
+  },
+  fatura3dias: {
+    name: "funil_fatura_3dias",
+    label: "Fatura em aberto (3 dias)",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}. A fatura de {valor} da sua linha *{numero}* continua em aberto.\n\n" +
+      "Pague pelo botão abaixo ou fale com a gente se precisar de ajuda.",
+    link: { text: "Pagar fatura", target: "fatura" },
+    quick: ["Preciso negociar"],
+  },
+  faturaUltimaChance: {
+    name: "funil_fatura_ultima_chance",
+    label: "Última chance (20% OFF)",
+    category: "MARKETING",
+    body:
+      "🔥 *Última chance, {nome}.*\n\n" +
+      "Liberamos *20% de desconto* na sua fatura em atraso: de {valor} por *{valor_desconto}*, só *hoje*.\n\n" +
+      "Depois disso a linha pode ser *cancelada* e o número *{numero}* deixa de ser seu.",
+    link: { text: "Pagar com 20% OFF", target: "fatura_desconto" },
+  },
+  pagamentoRecebido: {
+    name: "funil_pagamento_recebido",
+    label: "Pagamento recebido (liberando a linha)",
+    category: "UTILITY",
+    body:
+      "✅ *Pagamento recebido, {nome}!* Obrigado. 💙\n\n" +
+      "Já pedimos a liberação da sua linha na Vivo. Em até *24 horas* ela volta a funcionar.",
+  },
   esimPronto: {
     name: "funil_esim_pronto",
     label: "eSIM pronto (pede para receber o QR)",
@@ -353,6 +400,19 @@ export function discountedCents(firstPaymentCents: number, planMonthlyCents: num
   return Math.max(100, firstPaymentCents - off);
 }
 
+/** Inadimplência: 20% no 5º dia de atraso, no máximo 1 vez a cada 12 meses por cliente. */
+export const OVERDUE_DISCOUNT = { percent: 20, onceEveryDays: 365 } as const;
+
+/** Dias de atraso (pelo calendário de Brasília). */
+export function daysOverdue(dueDate: string, today: string): number {
+  return Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${dueDate}T12:00:00Z`)) / 86_400_000);
+}
+
+/** Cada aviso de atraso sai só no seu dia (ou no seguinte, se o horário não deixou): nunca uma enxurrada atrasada. */
+export function overdueStepDue(stepDays: number, days: number): boolean {
+  return days === stepDays || days === stepDays + 1;
+}
+
 /** Madrugada: da meia-noite às 9h o dono está dormindo (ativação começa às 9h). */
 export const isMadrugada = (hour: number) => hour < 9;
 
@@ -422,6 +482,26 @@ export const STEPS: FunnelStep[] = [
     base: "ativada", delayMin: 30 * 24 * H, reminder: false, quiet: true, maxLateMin: 16 * H, pick: () => MESSAGES.indicacaoLembrete,
   },
   {
+    key: "inad_1d", funnel: "inadimplencia", code: "6.1", label: "Fatura vencida", when: "1 dia de atraso (antes do bloqueio)",
+    base: "atraso", delayMin: 1, reminder: true, quiet: true, maxLateMin: 0, pick: () => MESSAGES.faturaAtrasada,
+  },
+  {
+    key: "inad_bloqueada", funnel: "inadimplencia", code: "6.2", label: "Linha bloqueada", when: "Quando você clica \"Bloqueei na Vivo\"",
+    base: "atraso", delayMin: 0, reminder: false, quiet: true, maxLateMin: 0, pick: () => MESSAGES.linhaBloqueada,
+  },
+  {
+    key: "inad_3d", funnel: "inadimplencia", code: "6.3", label: "Fatura em aberto", when: "3 dias de atraso",
+    base: "atraso", delayMin: 3, reminder: true, quiet: true, maxLateMin: 0, pick: () => MESSAGES.fatura3dias,
+  },
+  {
+    key: "inad_5d", funnel: "inadimplencia", code: "6.4", label: "Última chance (20% OFF)", when: "5 dias de atraso · 1 vez por ano por cliente",
+    base: "atraso", delayMin: 5, reminder: true, quiet: true, maxLateMin: 0, pick: () => MESSAGES.faturaUltimaChance,
+  },
+  {
+    key: "inad_pago", funnel: "inadimplencia", code: "6.5", label: "Pagamento recebido", when: "Pagou estando bloqueado",
+    base: "atraso", delayMin: 0, reminder: false, quiet: false, maxLateMin: 0, pick: () => MESSAGES.pagamentoRecebido,
+  },
+  {
     key: "esim_conseguiu", funnel: "linha", code: "4.1", label: "Conseguiu instalar o eSIM?", when: "2 h depois do QR code, se não tocou em Instalei",
     base: "qr_entregue", delayMin: 2 * H, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.esimConseguiu,
   },
@@ -449,6 +529,10 @@ export const FUNNELS: { key: FunnelKey; title: string; description: string }[] =
   {
     key: "indicacao", title: "Indicação",
     description: "Link pessoal de cada cliente. Quando a linha do amigo é ativada, quem indicou ganha 20% na fatura em aberto (o amigo paga o valor cheio). O aviso \"Seu amigo ativou\" sai sozinho.",
+  },
+  {
+    key: "inadimplencia", title: "Inadimplência (recuperar)",
+    description: "Por fatura vencida (só cobranças de linha, valor mínimo da tela Inadimplência). Clientes que compraram pelo site. Desconto de 20% no último dia, 1 vez por ano.",
   },
 ];
 
@@ -479,22 +563,22 @@ export const isFunnelTemplate = (name: string) => name.startsWith("funil_");
 /** Variáveis do texto, na ordem em que aparecem (sem repetir). */
 export function varsOf(body: string): VarName[] {
   const out: VarName[] = [];
-  for (const m of body.matchAll(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
+  for (const m of body.matchAll(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes|vencimento)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
   return out;
 }
 
 /** "{nome}" → "{{1}}" (formato da Meta). */
 export function toMetaBody(body: string): string {
   const vars = varsOf(body);
-  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
+  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes|vencimento)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
 }
 
 /** Texto final com os valores (para guardar na Conversas e para a prévia). */
 export function fillBody(body: string, values: Partial<Record<VarName, string>>): string {
-  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes)\}/g, (_, v: VarName) => values[v] ?? "");
+  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes|vencimento)\}/g, (_, v: VarName) => values[v] ?? "");
 }
 
-export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com", numero: "(88) 99876-5432", valor: "R$ 99,90", valor_desconto: "R$ 89,91", amigo: "Carlos", indicacoes: "2" };
+export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com", numero: "(88) 99876-5432", valor: "R$ 99,90", valor_desconto: "R$ 89,91", amigo: "Carlos", indicacoes: "2", vencimento: "10/12" };
 
 /** Corpo do POST /{waba}/message_templates para criar o modelo na Meta. */
 export function metaTemplatePayload(m: FunnelMessage, appUrl: string) {

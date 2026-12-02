@@ -70,6 +70,14 @@ begin
     raise exception 'deveria recusar 2 recompensas pela mesma indicação';
   exception when unique_violation then null;
   end;
+  -- Inadimplência (0025): cada aviso 1 vez por fatura
+  insert into public.wa_overdue_sends (ref, step_key, status) values ('pay_teste', 'inad_1d', 'enviada');
+  begin
+    insert into public.wa_overdue_sends (ref, step_key, status) values ('pay_teste', 'inad_1d', 'enviada');
+    raise exception 'deveria recusar o mesmo aviso 2 vezes para a mesma fatura';
+  exception when unique_violation then null;
+  end;
+  insert into public.wa_overdue_sends (ref, step_key, status) values ('pay_teste', 'inad_3d', 'pulada');
 end $$;
 
 insert into public.wa_funnel_steps (key, enabled, enabled_at) values ('pedido_pago', true, now());
