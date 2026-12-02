@@ -86,6 +86,13 @@ createServer(async (req, res) => {
     payments.set(p.id, p);
     return send(res, 200, { customer: c, payment: p });
   }
+  if (req.method === "POST" && (m = path.match(/^\/payments\/([^/]+)$/))) {
+    const p = payments.get(m[1]);
+    if (!p) return send(res, 404, { errors: [{ code: "not_found" }] });
+    if (!["PENDING", "OVERDUE"].includes(p.status)) return send(res, 400, { errors: [{ code: "invalid_action", description: "Cobrança já paga" }] });
+    Object.assign(p, { value: body.value ?? p.value, dueDate: body.dueDate ?? p.dueDate });
+    return send(res, 200, p);
+  }
   if (req.method === "GET" && (m = path.match(/^\/payments\/([^/]+)\/pixQrCode$/))) {
     return send(res, 200, { encodedImage: PNG, payload: `00020126PIXFALSO${m[1]}`, expirationDate: "2099-01-01 23:59:59" });
   }

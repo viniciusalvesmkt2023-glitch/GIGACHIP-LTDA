@@ -133,6 +133,11 @@ export const asaas = {
     return request<AsaasPayment>("GET", `/payments/${encodeURIComponent(id)}`);
   },
 
+  /** Muda o valor de uma cobrança em aberto (cupom dos funis — D53). O QR do PIX passa a ter o valor novo. */
+  updatePaymentValue(id: string, input: { value: number; dueDate: string; billingType: AsaasBillingType }) {
+    return request<AsaasPayment>("POST", `/payments/${encodeURIComponent(id)}`, input);
+  },
+
   getPixQrCode(paymentId: string) {
     return request<AsaasPixQrCode>("GET", `/payments/${encodeURIComponent(paymentId)}/pixQrCode`);
   },

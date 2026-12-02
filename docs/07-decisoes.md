@@ -768,3 +768,19 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   Não lidas.
 - Os botões são reconhecidos **pelo celular** (não por um cliente só): a mesma pessoa pode ter
   comprado linhas para a família.
+
+## D53 — Funil 1 · PIX não pago com cupom de 10% por link (02/12/2026)
+
+- Passos (Painel → Funis, seção "PIX não pago"): **1.1** "Seu PIX está pronto" (10 min, utilidade);
+  **1.2** cupom de **10% OFF só na 1ª mensalidade** (1 h, vale 24 h, marketing); **1.3** "cupom acaba
+  em 4 horas"; **1.4** pedido expirou (48 h) com o cupom **guardado por 3 dias**; **1.5** "O que
+  faltou?" com botões O preço / Dúvida sobre a Vivo / Vou comprar depois (a resposta cai em Não lidas).
+- **Sem código de cupom**: o botão "Pagar com 10% OFF" aplica o desconto na hora do toque — o sistema
+  troca o valor **só da 1ª cobrança** no Asaas (a assinatura dos meses seguintes continua cheia) e em
+  `payments.amount_cents` (o aviso do Asaas confere o valor pago). O desconto é sobre o **plano** (a
+  Watch TV continua cheia). A página de pagamento mostra "🎁 Cupom de 10% OFF aplicado". Cupom vencido
+  sem pagamento → o valor volta ao normal sozinho.
+- **"Refazer com 10% OFF"** (pedido expirado): cria um pedido novo com os **mesmos dados** (plano, tipo
+  de chip, Watch TV, PIX/cartão), já com o cupom, e abre o pagamento. Tocar de novo abre o mesmo pedido.
+- Para de mandar se o cliente pagou, fez outro pedido ou respondeu. Tabela `order_discounts`
+  (migração **0023**), que também vai servir para a indicação e a inadimplência.

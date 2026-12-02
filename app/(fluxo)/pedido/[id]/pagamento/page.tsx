@@ -199,6 +199,12 @@ async function Payment({ params }: { params: PageProps<"/pedido/[id]/pagamento">
       <div className="container-site ck-grid is-single">
         <div className="ck-card">
           <LinhaPedido texto={`Pedido ${view.orderCode} · ${gb ? `Plano ${gb} GB` : view.planName}${view.watchTvCents ? " + Watch TV" : ""} · Total hoje ${formatBRL(view.amountCents)}`} />
+          {view.cupom && view.status === "aguardando_pagamento" && (
+            <p className="ck-cupom" role="status">
+              🎁 Cupom de {view.cupom.percent}% OFF aplicado na 1ª mensalidade: de <s>{formatBRL(view.cupom.originalCents)}</s> por{" "}
+              <b>{formatBRL(view.amountCents)}</b>
+            </p>
+          )}
 
           {expired && (
             <>

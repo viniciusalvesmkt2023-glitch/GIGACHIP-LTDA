@@ -7,6 +7,7 @@ export async function GET(req: Request, ctx: RouteContext<"/acesso/[token]">) {
   const orderId = await orderIdFromToken(token);
   if (!orderId) redirect("/ativacao?link=invalido");
   await setAccessCookie(token);
-  // Botão "Área do Cliente" das mensagens do WhatsApp (D52)
-  redirect(new URL(req.url).searchParams.get("para") === "area" ? "/minha-area" : "/ativacao");
+  // Botões das mensagens do WhatsApp: Área do Cliente (D52) e pagamento do pedido (D53)
+  const para = new URL(req.url).searchParams.get("para");
+  redirect(para === "area" ? "/minha-area" : para === "pagar" ? `/pedido/${orderId}/pagamento` : "/ativacao");
 }

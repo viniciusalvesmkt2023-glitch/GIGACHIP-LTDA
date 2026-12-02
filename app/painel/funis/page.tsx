@@ -27,7 +27,7 @@ const STATE: Record<TemplateState, [string, string]> = {
   NAO_CRIADO: ["gray", "Ainda não criado na Meta"],
   SEM_CONEXAO: ["gray", "Sem conexão com a Meta"],
 };
-const COLOR: Record<string, string> = { pedido: "ad-g-brand", contrato: "ad-g-purple" };
+const COLOR: Record<string, string> = { pix: "ad-g-amber", pedido: "ad-g-brand", contrato: "ad-g-purple", linha: "ad-g-green" };
 const dt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
 

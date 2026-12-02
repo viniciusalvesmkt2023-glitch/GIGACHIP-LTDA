@@ -2457,3 +2457,7 @@
 .gc-site .ck-summary-watch b {
   white-space: nowrap;
 }
+
+/* Cupom do funil do WhatsApp aplicado (D53) */
+.ck-cupom { margin: 10px 0 14px; padding: 10px 14px; border-radius: 14px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; font-size: 14px; line-height: 1.45; }
+.ck-cupom s { color: #64748b; }

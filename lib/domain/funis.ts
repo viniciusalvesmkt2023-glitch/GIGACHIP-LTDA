@@ -7,10 +7,11 @@
  */
 
 
-export type FunnelKey = "pedido" | "contrato" | "linha";
+export type FunnelKey = "pix" | "pedido" | "contrato" | "linha";
 /** pagou · contrato enviado/assinado · QR do eSIM entregue · linha pronta (chip ativado ou eSIM instalado) · linha ativada no painel */
-export type BaseEvent = "pagou" | "contrato_enviado" | "contrato_assinado" | "qr_entregue" | "linha_pronta" | "ativada";
-export type LinkTarget = "ativacao" | "area";
+export type BaseEvent = "pedido_criado" | "pedido_expirou" | "pagou" | "contrato_enviado" | "contrato_assinado" | "qr_entregue" | "linha_pronta" | "ativada";
+/** ativacao: formulário · area: Área do Cliente · pagar: página de pagamento · cupom: aplica o desconto e paga · refazer: novo pedido com desconto */
+export type LinkTarget = "ativacao" | "area" | "pagar" | "cupom" | "refazer";
 export type SimType = "esim" | "physical";
 
 /** Variáveis que o sistema preenche (na ordem {{1}}, {{2}}... de cada texto). */
@@ -20,6 +21,8 @@ export const VARS = {
   pedido: "número do pedido",
   email: "e-mail mascarado (jo•••@gmail.com)",
   numero: "número da linha",
+  valor: "valor da 1ª mensalidade (R$)",
+  valor_desconto: "valor com o desconto (R$)",
 } as const;
 export type VarName = keyof typeof VARS;
 
@@ -183,6 +186,54 @@ export const MESSAGES = {
       "Seu pedido já está na *fila de ativação da Vivo*. Nossa equipe começa às *9h* e até as *11h da manhã* avisamos aqui para você *colocar o chip no celular*. 📲\n\n" +
       "Pode descansar, a gente cuida do resto! 💙",
   },
+  pixPronto: {
+    name: "funil_pix_pronto",
+    label: "Seu PIX está pronto",
+    category: "UTILITY",
+    body:
+      "Oi, {nome}! Seu PIX do *{plano}* está prontinho. 💙\n\n" +
+      "É só tocar no botão abaixo para pagar. Assim que o pagamento cair, você já recebe aqui o próximo passo da ativação.\n\n" +
+      "Ficou alguma dúvida? Me responde aqui.",
+    link: { text: "Pagar agora", target: "pagar" },
+  },
+  pixCupom: {
+    name: "funil_pix_cupom",
+    label: "Cupom de 10% OFF",
+    category: "MARKETING",
+    body:
+      "🎁 *{nome}, liberei um presente para você!*\n\n" +
+      "Um *cupom exclusivo de 10% OFF* na 1ª mensalidade do *{plano}*: de {valor} por *{valor_desconto}*.\n\n" +
+      "Vale só por *24 horas*. Toque abaixo, o desconto já vem aplicado.",
+    link: { text: "Pagar com 10% OFF", target: "cupom" },
+  },
+  pixCupomAcabando: {
+    name: "funil_pix_cupom_acabando",
+    label: "Cupom acabando",
+    category: "MARKETING",
+    body:
+      "⏰ {nome}, seu cupom de *10% OFF* acaba em *4 horas*.\n\n" +
+      "Depois disso o *{plano}* volta para {valor}. Aproveite!",
+    link: { text: "Usar meu cupom", target: "cupom" },
+  },
+  pixExpirou: {
+    name: "funil_pix_expirou",
+    label: "Pedido expirou (cupom guardado)",
+    category: "MARKETING",
+    body:
+      "Oi, {nome}! Seu pedido *{pedido}* expirou porque o pagamento não foi feito.\n\n" +
+      "Mas fica tranquilo(a): *guardei o seu cupom de 10%* 🎁\n" +
+      "Toque abaixo e refaça seu pedido com os mesmos dados, em 1 toque.",
+    link: { text: "Refazer com 10% OFF", target: "refazer" },
+  },
+  pixPesquisa: {
+    name: "funil_pix_pesquisa",
+    label: "O que faltou?",
+    category: "MARKETING",
+    body:
+      "Oi, {nome}! Vi que você não finalizou sua linha Gigachip.\n\n" +
+      "Posso te perguntar o que faltou? Sua resposta me ajuda muito 🙏",
+    quick: ["O preço", "Dúvida sobre a Vivo", "Vou comprar depois"],
+  },
   esimPronto: {
     name: "funil_esim_pronto",
     label: "eSIM pronto (pede para receber o QR)",
@@ -239,11 +290,40 @@ export function matchButton(text: string | null | undefined, label: string): boo
   return Boolean(text) && norm(text!) === norm(label);
 }
 
+/** Cupom do funil 1: 10% só na 1ª mensalidade (do plano, sem a Watch TV), por 24 h; guardado 3 dias depois de expirar. */
+export const PIX_COUPON = { percent: 10, hours: 24, keepDaysAfterExpiry: 3 } as const;
+
+/** Valor da 1ª cobrança com o desconto (o desconto vale sobre o plano; a Watch TV continua cheia). */
+export function discountedCents(firstPaymentCents: number, planMonthlyCents: number, percent: number): number {
+  const off = Math.round((planMonthlyCents * percent) / 100);
+  return Math.max(100, firstPaymentCents - off);
+}
+
 /** Madrugada: da meia-noite às 9h o dono está dormindo (ativação começa às 9h). */
 export const isMadrugada = (hour: number) => hour < 9;
 
 const H = 60;
 export const STEPS: FunnelStep[] = [
+  {
+    key: "pix_10min", funnel: "pix", code: "1.1", label: "Seu PIX está pronto", when: "10 min sem pagar",
+    base: "pedido_criado", delayMin: 10, reminder: true, maxLateMin: 3 * H, pick: () => MESSAGES.pixPronto,
+  },
+  {
+    key: "pix_cupom", funnel: "pix", code: "1.2", label: "Cupom de 10% OFF", when: "1 h sem pagar · vale 24 h",
+    base: "pedido_criado", delayMin: H, reminder: true, maxLateMin: 10 * H, pick: () => MESSAGES.pixCupom,
+  },
+  {
+    key: "pix_cupom_acabando", funnel: "pix", code: "1.3", label: "Cupom acabando", when: "4 h antes de o cupom acabar",
+    base: "pedido_criado", delayMin: 21 * H, reminder: true, maxLateMin: 3 * H, pick: () => MESSAGES.pixCupomAcabando,
+  },
+  {
+    key: "pix_expirou", funnel: "pix", code: "1.4", label: "Pedido expirou", when: "48 h sem pagar · cupom guardado por 3 dias",
+    base: "pedido_expirou", delayMin: 5, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.pixExpirou,
+  },
+  {
+    key: "pix_pesquisa", funnel: "pix", code: "1.5", label: "O que faltou?", when: "3 dias depois do pedido",
+    base: "pedido_expirou", delayMin: 24 * H, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.pixPesquisa,
+  },
   {
     key: "pedido_pago", funnel: "pedido", code: "2.1", label: "Pagamento confirmado", when: "Na hora que paga",
     base: "pagou", delayMin: 0, reminder: false, maxLateMin: 12 * H, pick: () => MESSAGES.pago,
@@ -294,6 +374,10 @@ export const STEPS: FunnelStep[] = [
 ];
 
 export const FUNNELS: { key: FunnelKey; title: string; description: string }[] = [
+  {
+    key: "pix", title: "PIX não pago (venda + remarketing)",
+    description: "Pedido gerado e não pago. Cupom de 10% só na 1ª mensalidade, por link (já aplicado). O pedido expira em 48 h.",
+  },
   { key: "pedido", title: "Acompanhamento do pedido", description: "Do pagamento até o cliente enviar os dados de ativação." },
   { key: "contrato", title: "Contrato", description: "Do envio do contrato até a assinatura (último passo do cliente)." },
   {
@@ -329,22 +413,22 @@ export const isFunnelTemplate = (name: string) => name.startsWith("funil_");
 /** Variáveis do texto, na ordem em que aparecem (sem repetir). */
 export function varsOf(body: string): VarName[] {
   const out: VarName[] = [];
-  for (const m of body.matchAll(/\{(nome|plano|pedido|email|numero)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
+  for (const m of body.matchAll(/\{(nome|plano|pedido|email|numero|valor_desconto|valor)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
   return out;
 }
 
 /** "{nome}" → "{{1}}" (formato da Meta). */
 export function toMetaBody(body: string): string {
   const vars = varsOf(body);
-  return body.replace(/\{(nome|plano|pedido|email|numero)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
+  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
 }
 
 /** Texto final com os valores (para guardar na Conversas e para a prévia). */
 export function fillBody(body: string, values: Partial<Record<VarName, string>>): string {
-  return body.replace(/\{(nome|plano|pedido|email|numero)\}/g, (_, v: VarName) => values[v] ?? "");
+  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor)\}/g, (_, v: VarName) => values[v] ?? "");
 }
 
-export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com", numero: "(88) 99876-5432" };
+export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com", numero: "(88) 99876-5432", valor: "R$ 99,90", valor_desconto: "R$ 89,91" };
 
 /** Corpo do POST /{waba}/message_templates para criar o modelo na Meta. */
 export function metaTemplatePayload(m: FunnelMessage, appUrl: string) {

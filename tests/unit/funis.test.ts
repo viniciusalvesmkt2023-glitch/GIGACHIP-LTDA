@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALL_MESSAGES, BTN, canSendNow, matchButton, QR_CAPTION, THANKS_REPLY, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
+  ALL_MESSAGES, BTN, canSendNow, discountedCents, PIX_COUPON, matchButton, QR_CAPTION, THANKS_REPLY, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
 } from "@/lib/domain/funis";
 
 const at = (isoSp: string) => new Date(`${isoSp}-03:00`); // horário de Brasília
@@ -112,5 +112,18 @@ describe("funis (D51)", () => {
     const tresDias = stepByKey("linha_3dias")!;
     expect(canSendNow(tresDias, at("2026-12-02T23:30:00"))).toBe(false);
     expect(canSendNow(tresDias, at("2026-12-02T10:00:00"))).toBe(true);
+  });
+
+  it("funil 1: cupom de 10% só sobre o plano (Watch TV cheia) e passos na ordem certa", () => {
+    expect(PIX_COUPON.percent).toBe(10);
+    expect(discountedCents(9990, 9990, 10)).toBe(8991); // R$ 99,90 → R$ 89,91
+    expect(discountedCents(14990, 9990, 10)).toBe(13991); // plano + Watch TV: desconto só no plano
+    expect(discountedCents(150, 1000, 100)).toBe(100); // nunca abaixo de R$ 1,00
+    const keys = STEPS.filter((s) => s.funnel === "pix").map((s) => s.key);
+    expect(keys).toEqual(["pix_10min", "pix_cupom", "pix_cupom_acabando", "pix_expirou", "pix_pesquisa"]);
+    // o "acaba em 4 horas" sai 4 h antes do fim do cupom (oferecido em 1 h, vale 24 h)
+    expect(stepByKey("pix_cupom")!.delayMin + PIX_COUPON.hours * 60 - stepByKey("pix_cupom_acabando")!.delayMin).toBe(4 * 60);
+    expect(ALL_MESSAGES.find((m) => m.name === "funil_pix_cupom")!.category).toBe("MARKETING");
+    expect(ALL_MESSAGES.find((m) => m.name === "funil_pix_pronto")!.category).toBe("UTILITY");
   });
 });

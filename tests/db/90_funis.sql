@@ -40,6 +40,18 @@ begin
     raise exception 'deveria recusar QR que não é PDF nem imagem';
   exception when check_violation then null;
   end;
+  -- Descontos (0023): um por tipo e pedido; percentual dentro do limite
+  insert into public.order_discounts (order_id, kind, percent, valid_until) values (oid, 'cupom_pix', 10, now() + interval '24 hours');
+  begin
+    insert into public.order_discounts (order_id, kind, percent, valid_until) values (oid, 'cupom_pix', 10, now());
+    raise exception 'deveria recusar 2 cupons iguais no mesmo pedido';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.order_discounts (order_id, kind, percent, valid_until) values (oid, 'cupom_refazer', 0, now());
+    raise exception 'deveria recusar desconto de 0%%';
+  exception when check_violation then null;
+  end;
 end $$;
 
 insert into public.wa_funnel_steps (key, enabled, enabled_at) values ('pedido_pago', true, now());

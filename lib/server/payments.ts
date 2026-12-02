@@ -122,6 +122,8 @@ export type PaymentView = {
   invoiceUrl: string | null;
   expiresAt: Date | null;
   simType: "esim" | "physical";
+  /** Cupom aplicado na 1ª mensalidade pelo funil do WhatsApp (D53): percentual e valor sem desconto. */
+  cupom: { percent: number; originalCents: number } | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -143,11 +145,15 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
       invoice_url: string | null;
       expires_at: Date | null;
       sim_type: "esim" | "physical";
+      cupom_percent: number | null;
+      cupom_original: number | null;
     }[]
   >`
     select o.code, o.status, o.payment_status, o.plan_snapshot->>'name' as plan_name, o.sim_type::text as sim_type,
-           o.monthly_price_cents, o.watch_tv_cents, p.amount_cents as first_amount_cents, p.billing_type, p.provider_payment_id, p.invoice_url, o.expires_at
+           o.monthly_price_cents, o.watch_tv_cents, p.amount_cents as first_amount_cents, p.billing_type, p.provider_payment_id, p.invoice_url, o.expires_at,
+           d.percent as cupom_percent, d.original_cents as cupom_original
     from public.orders o
+    left join public.order_discounts d on d.order_id = o.id and d.kind = 'cupom_pix' and d.applied_at is not null and d.reverted_at is null
     left join public.payments p on p.order_id = o.id and p.is_first_payment
     where o.id = ${orderId}
     order by p.created_at desc nulls last
@@ -166,6 +172,7 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
     invoiceUrl: row.invoice_url,
     expiresAt: row.expires_at,
     simType: row.sim_type,
+    cupom: row.cupom_percent && row.cupom_original ? { percent: row.cupom_percent, originalCents: row.cupom_original } : null,
   };
 }
 

@@ -1,16 +1,18 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import {
-  ALL_MESSAGES, BTN, canSendNow, matchButton, MESSAGES, QR_CAPTION, THANKS_REPLY, fillBody, firstName, hourInSaoPaulo, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey,
+  ALL_MESSAGES, BTN, canSendNow, discountedCents, PIX_COUPON, matchButton, MESSAGES, QR_CAPTION, THANKS_REPLY, fillBody, firstName, hourInSaoPaulo, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey,
   type FunnelStep, type VarName,
 } from "@/lib/domain/funis";
 import { shortOrderNumber } from "@/lib/domain/money";
 import { formatMsisdn } from "@/lib/domain/lines";
+import { formatBRL } from "@/lib/domain/money";
 import { whatsapp, whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { issueAccessToken } from "./customer-access";
 import { sql } from "./db";
 import { env } from "./env";
 import { decryptBytes, encryptBytes } from "./crypto";
+import { applyDiscount, offerDiscount, redoOrderWithCoupon, revertExpiredDiscounts } from "./descontos";
 import { autoReply, customerRepliedSince, MAX_OUTBOUND_BYTES, sendFunnelMessage, sendQrCodeMessage } from "./whatsapp";
 import type { Staff } from "./staff-auth";
 
@@ -38,6 +40,10 @@ type Candidate = {
   opt_in: boolean;
   msisdn: string | null;
   installed_at: Date | null;
+  first_amount: number | null;
+  monthly: number;
+  offer_valid: boolean;
+  newer_order: boolean;
 };
 
 /** Pedidos que chegaram na hora do passo e ainda não passaram por ele. */
@@ -47,6 +53,8 @@ async function candidates(step: FunnelStep, enabledAt: Date, limit: number): Pro
       select o.id as order_id, o.customer_id, o.code, o.plan_snapshot->>'name' as plan_name, o.sim_type::text as sim_type,
              o.status::text as status, o.device_status::text as device_status, ct.status::text as contract_status,
              case ${step.base}::text
+               when 'pedido_criado' then (select p.created_at from public.payments p where p.order_id = o.id and p.is_first_payment)
+               when 'pedido_expirou' then case when o.status = 'expirado' then o.expires_at end
                when 'pagou' then o.paid_at
                when 'contrato_enviado' then ct.sent_at
                when 'contrato_assinado' then ct.signed_at
@@ -55,7 +63,11 @@ async function candidates(step: FunnelStep, enabledAt: Date, limit: number): Pro
                when 'ativada' then l.activated_at
              end as base_at,
              c.full_name, c.email::text as email, c.phone_e164, (c.whatsapp_opt_in_at is not null) as opt_in,
-             l.msisdn, q.installed_at
+             l.msisdn, q.installed_at, o.monthly_price_cents as monthly,
+             (select p.amount_cents from public.payments p where p.order_id = o.id and p.is_first_payment) as first_amount,
+             exists (select 1 from public.order_discounts d where d.order_id = o.id and d.kind = 'cupom_pix' and d.valid_until > now()) as offer_valid,
+             exists (select 1 from public.orders o2 where o2.customer_id = o.customer_id and o2.created_at > o.created_at
+                     and o2.status not in ('rascunho', 'expirado', 'cancelado', 'cancelado_reembolso')) as newer_order
       from public.orders o
       join public.customers c on c.id = o.customer_id
       left join public.contracts ct on ct.order_id = o.id
@@ -72,6 +84,13 @@ async function candidates(step: FunnelStep, enabledAt: Date, limit: number): Pro
 
 /** O cliente ainda está parado na etapa deste passo? (se não, o passo é pulado) */
 function stillStuck(step: FunnelStep, c: Candidate): string | null {
+  if (step.funnel === "pix") {
+    if (step.base === "pedido_criado" && c.status !== "aguardando_pagamento") return c.status === "expirado" ? "pedido expirou" : "já pagou";
+    if (step.base === "pedido_expirou" && c.status !== "expirado") return "pedido não está expirado";
+    if (c.newer_order) return "já fez outro pedido";
+    if (step.key === "pix_cupom_acabando" && !c.offer_valid) return "sem cupom valendo";
+    return null;
+  }
   if (["cancelado", "cancelado_reembolso", "expirado"].includes(c.status)) return "pedido cancelado";
   if (step.base === "pagou" && step.key !== "pedido_pago" && !["pending", "invalid"].includes(c.device_status)) return "já enviou os dados";
   if (step.base === "contrato_enviado" && c.contract_status !== "sent") return "já assinou o contrato";
@@ -98,6 +117,7 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
     select key, enabled_at from public.wa_funnel_steps where enabled and enabled_at is not null`;
   const now = new Date();
   await purgeOldQrCodes().catch(() => 0);
+  await revertExpiredDiscounts().catch(() => 0);
   let budget = limit;
   for (const row of enabled) {
     const step = stepByKey(row.key);
@@ -120,7 +140,12 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
       const values: Record<VarName, string> = {
         nome: firstName(c.full_name), plano: c.plan_name, pedido: shortOrderNumber(c.code), email: maskEmail(c.email),
         numero: c.msisdn ? formatMsisdn(c.msisdn) : "",
+        valor: formatBRL(c.first_amount ?? c.monthly),
+        valor_desconto: formatBRL(discountedCents(c.first_amount ?? c.monthly, c.monthly, PIX_COUPON.percent)),
       };
+      // Cupom: a oferta é registrada antes do envio (vale 24 h; guardado 3 dias quando o pedido expira)
+      if (step.key === "pix_cupom") await offerDiscount(c.order_id, "cupom_pix", PIX_COUPON.percent, PIX_COUPON.hours);
+      if (step.key === "pix_expirou") await offerDiscount(c.order_id, "cupom_refazer", PIX_COUPON.percent, PIX_COUPON.keepDaysAfterExpiry * 24);
       const token = msg.link ? randomBytes(32).toString("base64url") : null;
       const linkUrl = token ? `${env().APP_URL.replace(/\/$/, "")}/f/${token}` : null;
       const text = fillBody(msg.body, values);
@@ -161,8 +186,21 @@ export async function resolveFunnelLink(token: string): Promise<string | null> {
   // Acesso novo ao pedido, criado só na hora do clique (como o link do e-mail)
   const step = stepByKey(s.step_key);
   const target = step ? messagesOfStep(step).find((m) => m.link)?.link?.target : "ativacao";
+  if (target === "refazer") {
+    // Pedido expirado: refaz com os mesmos dados e o cupom já aplicado (ou abre o que ele já refez)
+    const novo = await redoOrderWithCoupon(s.order_id);
+    if (novo) return `/acesso/${novo.accessToken}?para=pagar`;
+    const [aberto] = await sql()<{ id: string }[]>`
+      select o2.id from public.orders o2 join public.orders o on o.customer_id = o2.customer_id
+      where o.id = ${s.order_id} and o2.created_at > o.created_at and o2.status = 'aguardando_pagamento'
+      order by o2.created_at desc limit 1`;
+    if (!aberto) return "/#planos";
+    const t = await sql().begin((tx) => issueAccessToken(tx, aberto.id, "whatsapp"));
+    return `/acesso/${t}?para=pagar`;
+  }
+  if (target === "cupom") await applyDiscount(s.order_id, "cupom_pix");
   const access = await sql().begin((tx) => issueAccessToken(tx, s.order_id, "whatsapp"));
-  return target === "area" ? `/acesso/${access}?para=area` : `/acesso/${access}`;
+  return target === "area" ? `/acesso/${access}?para=area` : target === "pagar" || target === "cupom" ? `/acesso/${access}?para=pagar` : `/acesso/${access}`;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -184,7 +222,9 @@ export async function funnelOverview() {
              count(*) filter (where s.status = 'enviada' and (
                (s.step_key like 'ativacao%' and o.device_status in ('submitted', 'confirmed')) or
                (s.step_key in ('contrato_10min', 'contrato_2h', 'contrato_24h') and ct.status = 'signed') or
-               (s.step_key = 'esim_conseguiu' and q.installed_at is not null)))::int as avancaram,
+               (s.step_key = 'esim_conseguiu' and q.installed_at is not null) or
+               (s.step_key like 'pix%' and (o.paid_at is not null or exists (
+                 select 1 from public.orders o2 where o2.customer_id = o.customer_id and o2.created_at > o.created_at and o2.paid_at is not null)))))::int as avancaram,
              count(*) filter (where s.status = 'pulada')::int as puladas,
              count(*) filter (where s.status = 'falhou')::int as falhas
       from public.wa_funnel_sends s
