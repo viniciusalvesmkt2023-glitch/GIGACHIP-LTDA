@@ -36,8 +36,8 @@ begin
   exception when unique_violation then null;
   end;
   begin
-    update public.esim_qr_codes set mime = 'application/pdf' where order_id = oid;
-    raise exception 'deveria recusar QR que não é imagem';
+    update public.esim_qr_codes set mime = 'text/plain' where order_id = oid;
+    raise exception 'deveria recusar QR que não é PDF nem imagem';
   exception when check_violation then null;
   end;
 end $$;

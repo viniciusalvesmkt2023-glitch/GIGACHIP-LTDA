@@ -296,7 +296,7 @@ async function deliverQr(orderId: string): Promise<{ ok: boolean; message: strin
     phone: o.phone_e164,
     bytes: decryptBytes(o.file, env().FIELD_ENCRYPTION_KEY),
     mime: o.mime,
-    caption: QR_CAPTION(firstName(o.full_name)),
+    caption: QR_CAPTION(firstName(o.full_name), o.mime === "application/pdf"),
     buttons: [{ id: "esim_instalei", title: BTN.instalei }, { id: "esim_ajuda", title: BTN.ajuda }],
     dedupeKey: `esim_qr:${orderId}:${Date.now()}`,
   });
@@ -313,8 +313,8 @@ async function deliverQr(orderId: string): Promise<{ ok: boolean; message: strin
  */
 export async function sendEsimQr(staff: Staff, orderId: string, file: { bytes: Uint8Array; mime: string }): Promise<{ ok: boolean; message: string }> {
   const mime = file.mime.split(";")[0]!.trim().toLowerCase();
-  if (!["image/png", "image/jpeg"].includes(mime)) return { ok: false, message: "Envie a imagem do QR code em PNG ou JPG." };
-  if (file.bytes.byteLength === 0 || file.bytes.byteLength > MAX_OUTBOUND_BYTES) return { ok: false, message: "Imagem vazia ou maior que 3,5 MB." };
+  if (!["application/pdf", "image/png", "image/jpeg"].includes(mime)) return { ok: false, message: "Envie o PDF da Vivo com o QR code (ou uma imagem PNG/JPG)." };
+  if (file.bytes.byteLength === 0 || file.bytes.byteLength > MAX_OUTBOUND_BYTES) return { ok: false, message: "Arquivo vazio ou maior que 3,5 MB." };
   const [o] = await sql()<{ sim_type: string; status: string; customer_id: string; full_name: string; phone_e164: string; plan_name: string; code: string }[]>`
     select o.sim_type::text, o.status::text, o.customer_id, c.full_name, c.phone_e164, o.plan_snapshot->>'name' as plan_name, o.code
     from public.orders o join public.customers c on c.id = o.customer_id where o.id = ${orderId}`;

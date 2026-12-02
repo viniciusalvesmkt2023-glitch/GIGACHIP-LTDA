@@ -153,7 +153,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
           <div className="space-y-3 text-sm">
             {!qr ? (
               <p className="text-muted">
-                Suba aqui o QR code do eSIM. Ele vai pelo WhatsApp oficial com o passo a passo de instalação e os botões
+                Suba aqui o PDF que a Vivo gera com o QR code do eSIM. Ele vai pelo WhatsApp oficial com o passo a passo de instalação e os botões
                 “Instalei” e “Preciso de ajuda”. Quando o cliente tocar em “Instalei”, sai a mensagem “Sua linha está ativa”.
               </p>
             ) : (

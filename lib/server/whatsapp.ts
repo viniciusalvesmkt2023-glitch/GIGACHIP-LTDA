@@ -440,7 +440,7 @@ export async function sendFunnelMessage(p: {
 }
 
 /**
- * QR code do eSIM (funil 4): imagem + passo a passo + botões "Instalei" / "Preciso de ajuda".
+ * QR code do eSIM (funil 4): PDF da Vivo (ou imagem) + passo a passo + botões "Instalei" / "Preciso de ajuda".
  * Só dentro da janela de 24 h (mensagem interativa); fora dela devolve windowClosed.
  */
 export async function sendQrCodeMessage(p: {
@@ -459,21 +459,22 @@ export async function sendQrCodeMessage(p: {
   await sql()`update public.wa_contacts set customer_id = ${p.customerId} where id = ${contactId} and customer_id is null`;
   const [v] = await sql()<{ window_expires_at: Date | null }[]>`select window_expires_at from public.wa_conversations where id = ${conversationId}`;
   if (windowState(v?.window_expires_at ?? null) === "fechada") return { ok: false, message: "janela fechada", windowClosed: true };
-  const filename = p.mime === "image/png" ? "qrcode-esim.png" : "qrcode-esim.jpg";
+  const kind = p.mime === "application/pdf" ? "document" : "image";
+  const filename = kind === "document" ? "eSIM-Gigachip.pdf" : p.mime === "image/png" ? "qrcode-esim.png" : "qrcode-esim.jpg";
   return recordOutbound(
     null,
     conversationId,
     {
       text: p.caption,
-      type: "image",
+      type: kind,
       dedupeKey: p.dedupeKey,
       funnelStep: "esim_qr",
-      media: { kind: "image", mime: p.mime, filename: null, caption: p.caption, voice: false, download: "ok", size: p.bytes.byteLength },
+      media: { kind, mime: p.mime, filename: kind === "document" ? filename : null, caption: p.caption, voice: false, download: "ok", size: p.bytes.byteLength },
       file: { bytes: p.bytes, mime: p.mime, filename },
     },
     async (to) => {
       const mediaId = await whatsapp.uploadMedia(p.bytes, p.mime, filename);
-      return whatsapp.sendImageButtons(to, mediaId, p.caption, p.buttons);
+      return whatsapp.sendMediaButtons(to, { kind, id: mediaId, filename }, p.caption, p.buttons);
     },
   );
 }

@@ -194,7 +194,7 @@ export async function activateLineAction(_p: FormState, fd: FormData): Promise<F
 export async function sendEsimQrAction(_p: FormState, fd: FormData): Promise<FormState> {
   const me = await requireStaff(["owner", "admin", "ativador"]);
   const f = fd.get("qr");
-  if (!(f instanceof File) || f.size === 0) return { message: "Escolha a imagem do QR code." };
+  if (!(f instanceof File) || f.size === 0) return { message: "Escolha o PDF da Vivo com o QR code." };
   const r = await sendEsimQr(me, str(fd, "orderId"), { bytes: new Uint8Array(await f.arrayBuffer()), mime: f.type });
   refresh();
   return { ok: r.ok, message: r.message };

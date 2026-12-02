@@ -108,13 +108,22 @@ export const whatsapp = {
     return idOf(r);
   },
 
-  /** Imagem com texto e até 3 botões de resposta (só dentro da janela de 24 h). */
-  async sendImageButtons(to: string, mediaId: string, body: string, buttons: { id: string; title: string }[]): Promise<string> {
+  /** Imagem ou PDF com texto e até 3 botões de resposta (só dentro da janela de 24 h). */
+  async sendMediaButtons(
+    to: string,
+    media: { kind: "image" | "document"; id: string; filename?: string },
+    body: string,
+    buttons: { id: string; title: string }[],
+  ): Promise<string> {
+    const header =
+      media.kind === "document"
+        ? { type: "document", document: { id: media.id, filename: media.filename ?? "arquivo.pdf" } }
+        : { type: "image", image: { id: media.id } };
     const r = await graph<SendResult>("POST", `/${env().WHATSAPP_PHONE_NUMBER_ID}/messages`, {
       messaging_product: "whatsapp", recipient_type: "individual", to, type: "interactive",
       interactive: {
         type: "button",
-        header: { type: "image", image: { id: mediaId } },
+        header,
         body: { text: body.slice(0, 1024) },
         action: { buttons: buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: b.title.slice(0, 20) } })) },
       },

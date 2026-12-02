@@ -224,9 +224,9 @@ export const MESSAGES = {
   },
 } satisfies Record<string, FunnelMessage>;
 
-/** Texto que acompanha a imagem do QR code (mensagem com botões Instalei / Preciso de ajuda). */
-export const QR_CAPTION = (nome: string) =>
-  `📲 *${nome}, seu eSIM está pronto!* O QR code está acima.\n\n` +
+/** Texto que acompanha o PDF da Vivo (ou a imagem) do QR code (mensagem com botões Instalei / Preciso de ajuda). */
+export const QR_CAPTION = (nome: string, pdf = false) =>
+  `📲 *${nome}, seu eSIM está pronto!* ${pdf ? "O QR code está no PDF acima." : "O QR code está acima."}\n\n` +
   "*iPhone:* Ajustes › Celular › Adicionar eSIM › Usar QR Code\n" +
   "*Android:* Configurações › Conexões › Gerenciador de SIM › Adicionar eSIM\n\n" +
   "Depois de instalar, toque em *Instalei* que eu confirmo sua linha. ✅";

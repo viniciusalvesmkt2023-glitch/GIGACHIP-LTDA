@@ -381,15 +381,15 @@ export function ManualSignForm({ action, orderId }: { action: Action; orderId: s
   );
 }
 
-/** Funil 4 (D52): envia a imagem do QR code do eSIM para o WhatsApp do cliente. */
+/** Funil 4 (D52): envia o PDF da Vivo (ou imagem) com o QR code do eSIM para o WhatsApp do cliente. */
 export function EsimQrForm({ action, orderId, resend }: { action: Action; orderId: string; resend: boolean }) {
   const [s, a, pending] = useActionState(action, {});
   return (
     <form action={a} className="space-y-3 text-sm">
       <input type="hidden" name="orderId" value={orderId} />
       <label className="block font-medium">
-        {resend ? "Trocar e reenviar o QR code" : "Imagem do QR code do eSIM (print do portal da Vivo)"}
-        <input name="qr" type="file" required accept="image/png,image/jpeg" className="mt-1 block w-full text-sm" />
+        {resend ? "Trocar e reenviar o QR code" : "PDF da Vivo com o QR code do eSIM (ou uma imagem)"}
+        <input name="qr" type="file" required accept="application/pdf,image/png,image/jpeg" className="mt-1 block w-full text-sm" />
       </label>
       <button disabled={pending} className={`${resend ? buttonStyles.secondary : buttonStyles.primary} py-2`}>
         {pending ? "Enviando..." : resend ? "Reenviar QR code" : "Enviar QR code no WhatsApp"}
