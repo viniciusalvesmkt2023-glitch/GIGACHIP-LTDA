@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import {
-  ALL_MESSAGES, BTN, canSendNow, discountedCents, PIX_COUPON, matchButton, MESSAGES, QR_CAPTION, THANKS_REPLY, fillBody, firstName, hourInSaoPaulo, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey,
+  ALL_MESSAGES, BTN, canSendNow, discountedCents, INVITE_REPLY, PIX_COUPON, referralShareText, matchButton, MESSAGES, QR_CAPTION, THANKS_REPLY, fillBody, firstName, hourInSaoPaulo, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey,
   type FunnelStep, type VarName,
 } from "@/lib/domain/funis";
 import { shortOrderNumber } from "@/lib/domain/money";
@@ -13,6 +13,7 @@ import { sql } from "./db";
 import { env } from "./env";
 import { decryptBytes, encryptBytes } from "./crypto";
 import { applyDiscount, offerDiscount, redoOrderWithCoupon, revertExpiredDiscounts } from "./descontos";
+import { ensureReferralCode, processReferralRewards, referralLink } from "./indicacao";
 import { autoReply, customerRepliedSince, MAX_OUTBOUND_BYTES, sendFunnelMessage, sendQrCodeMessage } from "./whatsapp";
 import type { Staff } from "./staff-auth";
 
@@ -95,7 +96,7 @@ function stillStuck(step: FunnelStep, c: Candidate): string | null {
   if (step.base === "pagou" && step.key !== "pedido_pago" && !["pending", "invalid"].includes(c.device_status)) return "já enviou os dados";
   if (step.base === "contrato_enviado" && c.contract_status !== "sent") return "já assinou o contrato";
   if (step.key === "contrato_assinado" && c.status === "ativado") return "linha já ativada";
-  if (step.funnel === "linha" && c.status !== "ativado") return "linha não está ativa";
+  if ((step.funnel === "linha" || step.funnel === "indicacao") && c.status !== "ativado") return "linha não está ativa";
   if (step.key === "esim_conseguiu" && c.installed_at) return "já instalou o eSIM";
   return null;
 }
@@ -118,6 +119,10 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
   const now = new Date();
   await purgeOldQrCodes().catch(() => 0);
   await revertExpiredDiscounts().catch(() => 0);
+  // Indicação: linha do amigo ativada → 20% na fatura de quem indicou (+ aviso, se o funil estiver ligado)
+  await processReferralRewards(enabled.some((e) => e.key === "indicacao_convite")).catch((e) =>
+    console.error(`[indicação] ${e instanceof Error ? e.message : String(e)}`),
+  );
   let budget = limit;
   for (const row of enabled) {
     const step = stepByKey(row.key);
@@ -137,7 +142,7 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
         out.puladas++;
         continue;
       }
-      const values: Record<VarName, string> = {
+      const values: Partial<Record<VarName, string>> = {
         nome: firstName(c.full_name), plano: c.plan_name, pedido: shortOrderNumber(c.code), email: maskEmail(c.email),
         numero: c.msisdn ? formatMsisdn(c.msisdn) : "",
         valor: formatBRL(c.first_amount ?? c.monthly),
@@ -185,7 +190,7 @@ export async function resolveFunnelLink(token: string): Promise<string | null> {
   if (!s) return null;
   // Acesso novo ao pedido, criado só na hora do clique (como o link do e-mail)
   const step = stepByKey(s.step_key);
-  const target = step ? messagesOfStep(step).find((m) => m.link)?.link?.target : "ativacao";
+  const target = s.step_key === "indicacao_ganhou" ? "compartilhar" : step ? messagesOfStep(step).find((m) => m.link)?.link?.target : "ativacao";
   if (target === "refazer") {
     // Pedido expirado: refaz com os mesmos dados e o cupom já aplicado (ou abre o que ele já refez)
     const novo = await redoOrderWithCoupon(s.order_id);
@@ -197,6 +202,13 @@ export async function resolveFunnelLink(token: string): Promise<string | null> {
     if (!aberto) return "/#planos";
     const t = await sql().begin((tx) => issueAccessToken(tx, aberto.id, "whatsapp"));
     return `/acesso/${t}?para=pagar`;
+  }
+  if (target === "compartilhar") {
+    // Abre o WhatsApp do cliente com a mensagem pronta e o link pessoal de indicação
+    const [o] = await sql()<{ customer_id: string; referred_by: string | null }[]>`select customer_id, referred_by from public.orders where id = ${s.order_id}`;
+    const who = s.step_key === "indicacao_ganhou" ? o?.referred_by : o?.customer_id;
+    const code = who ? await ensureReferralCode(who) : null;
+    return code ? `https://wa.me/?text=${encodeURIComponent(referralShareText(referralLink(code)))}` : "/";
   }
   if (target === "cupom") await applyDiscount(s.order_id, "cupom_pix");
   const access = await sql().begin((tx) => issueAccessToken(tx, s.order_id, "whatsapp"));
@@ -415,12 +427,21 @@ export async function handleFunnelReply(contactId: string, conversationId: strin
                         order by q.delivered_at desc limit 1)`;
     return;
   }
-  // "Tudo ótimo" depois do "Tudo funcionando?"
-  const [o] = await sql()<{ full_name: string }[]>`
-    select c.full_name from public.wa_funnel_sends s join public.orders o on o.id = s.order_id join public.customers c on c.id = o.customer_id
+  // "Tudo ótimo" depois do "Tudo funcionando?": agradece e já convida para indicar (de graça, na janela)
+  const [o] = await sql()<{ full_name: string; order_id: string; customer_id: string }[]>`
+    select c.full_name, o.id as order_id, o.customer_id from public.wa_funnel_sends s join public.orders o on o.id = s.order_id join public.customers c on c.id = o.customer_id
     where c.phone_e164 = any(${phones}) and s.step_key = 'linha_3dias' and s.status = 'enviada'
     order by s.created_at desc limit 1`;
-  if (o) await autoReply(conversationId, THANKS_REPLY(firstName(o.full_name)), "linha_3dias_ok", true);
+  if (!o) return;
+  const nome = firstName(o.full_name);
+  const [conv] = await sql()<{ on: boolean }[]>`select enabled as on from public.wa_funnel_steps where key = 'indicacao_convite'`;
+  const code = conv?.on ? await ensureReferralCode(o.customer_id) : null;
+  if (code) {
+    const r = await autoReply(conversationId, INVITE_REPLY(nome, referralLink(code)), "indicacao_convite", true);
+    if (r.ok) await record(o.order_id, "indicacao_convite", "enviada", "convite na resposta ao \"Tudo ótimo\"", { messageId: r.messageId });
+  } else {
+    await autoReply(conversationId, THANKS_REPLY(nome), "linha_3dias_ok", true);
+  }
 }
 
 /** Apaga as imagens de QR entregues há mais de 30 dias (o histórico fica). */

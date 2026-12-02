@@ -52,6 +52,24 @@ begin
     raise exception 'deveria recusar desconto de 0%%';
   exception when check_violation then null;
   end;
+  -- Indicação (0024): ninguém indica a si mesmo; código só com letras minúsculas/números
+  begin
+    update public.orders set referred_by = customer_id where id = oid;
+    raise exception 'deveria recusar a pessoa indicando ela mesma';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.referral_codes (customer_id, code) values ('10000000-0000-0000-0000-0000000000f1', 'Ana 7');
+    raise exception 'deveria recusar código fora do formato';
+  exception when check_violation then null;
+  end;
+  insert into public.referral_codes (customer_id, code) values ('10000000-0000-0000-0000-0000000000f1', 'clientef1');
+  insert into public.referral_rewards (referrer_id, referred_order_id) values ('10000000-0000-0000-0000-0000000000f1', oid);
+  begin
+    insert into public.referral_rewards (referrer_id, referred_order_id) values ('10000000-0000-0000-0000-0000000000f1', oid);
+    raise exception 'deveria recusar 2 recompensas pela mesma indicação';
+  exception when unique_violation then null;
+  end;
 end $$;
 
 insert into public.wa_funnel_steps (key, enabled, enabled_at) values ('pedido_pago', true, now());

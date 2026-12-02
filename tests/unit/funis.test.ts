@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALL_MESSAGES, BTN, canSendNow, discountedCents, PIX_COUPON, matchButton, QR_CAPTION, THANKS_REPLY, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
+  ALL_MESSAGES, BTN, canSendNow, discountedCents, INVITE_REPLY, makeReferralCode, PIX_COUPON, REFERRAL, referralShareText, matchButton, QR_CAPTION, THANKS_REPLY, fillBody, isFunnelTemplate, isMadrugada, maskEmail, messagesOfStep, metaTemplatePayload, sendComponents, STEPS, stepByKey, toMetaBody, varsOf,
 } from "@/lib/domain/funis";
 
 const at = (isoSp: string) => new Date(`${isoSp}-03:00`); // horário de Brasília
@@ -125,5 +125,18 @@ describe("funis (D51)", () => {
     expect(stepByKey("pix_cupom")!.delayMin + PIX_COUPON.hours * 60 - stepByKey("pix_cupom_acabando")!.delayMin).toBe(4 * 60);
     expect(ALL_MESSAGES.find((m) => m.name === "funil_pix_cupom")!.category).toBe("MARKETING");
     expect(ALL_MESSAGES.find((m) => m.name === "funil_pix_pronto")!.category).toBe("UTILITY");
+  });
+
+  it("funil 5: código do link pessoal, texto de compartilhar (sem desconto para o amigo) e convite", () => {
+    expect(makeReferralCode("Ânderson Souza", "AB9z")).toBe("andersonab9");
+    expect(makeReferralCode("Maria", "x")).toBe("mariax00");
+    expect(makeReferralCode("123", "k7q")).toBe("gigak7q");
+    expect(makeReferralCode("Maximiliano Silva", "a1b2")).toMatch(/^[a-z0-9]{4,20}$/);
+    const t = referralShareText("https://www.gigachip.com.br/i/ana7k2");
+    expect(t).toContain("https://www.gigachip.com.br/i/ana7k2");
+    expect(t).not.toMatch(/desconto|%/);
+    expect(INVITE_REPLY("Ana", "https://x/i/ana7k2")).toContain("20% de desconto");
+    expect(REFERRAL.percent).toBe(20);
+    expect(STEPS.filter((s) => s.funnel === "indicacao").map((s) => s.key)).toEqual(["indicacao_convite", "indicacao_lembrete"]);
   });
 });

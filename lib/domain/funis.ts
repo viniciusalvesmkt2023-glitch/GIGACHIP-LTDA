@@ -7,11 +7,11 @@
  */
 
 
-export type FunnelKey = "pix" | "pedido" | "contrato" | "linha";
+export type FunnelKey = "pix" | "pedido" | "contrato" | "linha" | "indicacao";
 /** pagou · contrato enviado/assinado · QR do eSIM entregue · linha pronta (chip ativado ou eSIM instalado) · linha ativada no painel */
 export type BaseEvent = "pedido_criado" | "pedido_expirou" | "pagou" | "contrato_enviado" | "contrato_assinado" | "qr_entregue" | "linha_pronta" | "ativada";
-/** ativacao: formulário · area: Área do Cliente · pagar: página de pagamento · cupom: aplica o desconto e paga · refazer: novo pedido com desconto */
-export type LinkTarget = "ativacao" | "area" | "pagar" | "cupom" | "refazer";
+/** ativacao: formulário · area: Área do Cliente · pagar: página de pagamento · cupom: aplica o desconto e paga · refazer: novo pedido com desconto · compartilhar: WhatsApp com o link de indicação */
+export type LinkTarget = "ativacao" | "area" | "pagar" | "cupom" | "refazer" | "compartilhar";
 export type SimType = "esim" | "physical";
 
 /** Variáveis que o sistema preenche (na ordem {{1}}, {{2}}... de cada texto). */
@@ -23,6 +23,8 @@ export const VARS = {
   numero: "número da linha",
   valor: "valor da 1ª mensalidade (R$)",
   valor_desconto: "valor com o desconto (R$)",
+  amigo: "primeiro nome do amigo indicado",
+  indicacoes: "quantas indicações já ativaram",
 } as const;
 export type VarName = keyof typeof VARS;
 
@@ -234,6 +236,33 @@ export const MESSAGES = {
       "Posso te perguntar o que faltou? Sua resposta me ajuda muito 🙏",
     quick: ["O preço", "Dúvida sobre a Vivo", "Vou comprar depois"],
   },
+  indicacaoConvite: {
+    name: "funil_indicacao_convite",
+    label: "Indique e ganhe",
+    category: "MARKETING",
+    body:
+      "💙 *{nome}, quer pagar menos na sua mensalidade?*\n\n" +
+      "Indique a Gigachip para amigos e família: a cada amigo que *ativar a linha* pelo seu link, você ganha *20% de desconto* na sua mensalidade. 🎉\n\n" +
+      "É só tocar no botão abaixo e mandar o seu link.",
+    link: { text: "Compartilhar meu link", target: "compartilhar" },
+  },
+  indicacaoGanhou: {
+    name: "funil_indicacao_ganhou",
+    label: "Seu amigo ativou (ganhou 20%)",
+    category: "UTILITY",
+    body:
+      "🎉 {nome}, seu amigo *{amigo}* ativou a linha com o seu link!\n\n" +
+      "Você ganhou *20% de desconto* na sua mensalidade. Já são *{indicacoes}* indicações. Continue indicando! 💙",
+    link: { text: "Compartilhar de novo", target: "compartilhar" },
+  },
+  indicacaoLembrete: {
+    name: "funil_indicacao_lembrete",
+    label: "Lembrete da indicação",
+    category: "MARKETING",
+    body:
+      "Oi, {nome}! Lembrete rápido: cada amigo que ativar uma linha Gigachip com o seu link vale *20% OFF* na sua mensalidade. 🎁",
+    link: { text: "Compartilhar meu link", target: "compartilhar" },
+  },
   esimPronto: {
     name: "funil_esim_pronto",
     label: "eSIM pronto (pede para receber o QR)",
@@ -281,7 +310,32 @@ export const QR_CAPTION = (nome: string, pdf = false) =>
   "*Android:* Configurações › Conexões › Gerenciador de SIM › Adicionar eSIM\n\n" +
   "Depois de instalar, toque em *Instalei* que eu confirmo sua linha. ✅";
 
-/** Resposta automática ao "Tudo ótimo" (até o funil de indicação existir). */
+/** Indicação (D54): 20% na fatura em aberto de quem indicou, quando a linha do amigo é ativada. */
+export const REFERRAL = { percent: 20, cookieDays: 30, cookie: "gc_ind" } as const;
+
+/** Código do link pessoal: primeiro nome (sem acento, até 8 letras) + 3 letras/números. */
+export function makeReferralCode(fullName: string, random: string): string {
+  const nome = (fullName.trim().split(/\s+/)[0] ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+    .slice(0, 8);
+  const sufixo = random.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 3).padEnd(3, "0");
+  return `${nome || "giga"}${sufixo}`;
+}
+
+/** Texto que o cliente manda para os amigos (sem desconto para o amigo: ele paga o valor cheio). */
+export const referralShareText = (link: string) =>
+  `Estou usando a Gigachip, linha Vivo com ótimo preço e atendimento pelo WhatsApp. Contrata pelo meu link: ${link}`;
+
+/** Resposta automática ao "Tudo ótimo": agradece e já convida para indicar (dentro da janela, de graça). */
+export const INVITE_REPLY = (nome: string, link: string) =>
+  `Que ótimo${nome ? `, ${nome}` : ""}! 💙\n\n` +
+  "Quer pagar menos na mensalidade? A cada amigo que *ativar a linha* pelo seu link, você ganha *20% de desconto* na sua mensalidade. 🎉\n\n" +
+  `Seu link: ${link}`;
+
+/** Resposta automática ao "Tudo ótimo" (quando o convite de indicação está desligado). */
 export const THANKS_REPLY = (nome: string) => `Que ótimo${nome ? `, ${nome}` : ""}! 💙 Qualquer coisa, é só chamar aqui.`;
 
 /** O cliente tocou (ou escreveu) exatamente o texto de um botão? */
@@ -360,6 +414,14 @@ export const STEPS: FunnelStep[] = [
       isMadrugada(hour) ? (simType === "esim" ? MESSAGES.assinadoNoiteEsim : MESSAGES.assinadoNoiteChip) : simType === "esim" ? MESSAGES.assinadoEsim : MESSAGES.assinadoChip,
   },
   {
+    key: "indicacao_convite", funnel: "indicacao", code: "5.1", label: "Indique e ganhe", when: "7 dias depois de ativar (ou na hora do \"Tudo ótimo\")",
+    base: "ativada", delayMin: 7 * 24 * H, reminder: false, quiet: true, maxLateMin: 16 * H, pick: () => MESSAGES.indicacaoConvite,
+  },
+  {
+    key: "indicacao_lembrete", funnel: "indicacao", code: "5.3", label: "Lembrete da indicação", when: "30 dias depois de ativar",
+    base: "ativada", delayMin: 30 * 24 * H, reminder: false, quiet: true, maxLateMin: 16 * H, pick: () => MESSAGES.indicacaoLembrete,
+  },
+  {
     key: "esim_conseguiu", funnel: "linha", code: "4.1", label: "Conseguiu instalar o eSIM?", when: "2 h depois do QR code, se não tocou em Instalei",
     base: "qr_entregue", delayMin: 2 * H, reminder: true, maxLateMin: 16 * H, pick: () => MESSAGES.esimConseguiu,
   },
@@ -384,11 +446,15 @@ export const FUNNELS: { key: FunnelKey; title: string; description: string }[] =
     key: "linha", title: "Linha ativa (pós-venda)",
     description: "eSIM: o QR code sai pelo botão no pedido (\"Enviar QR code\"); \"Instalei\" libera a mensagem de linha ativa. Chip físico: sai ao ativar.",
   },
+  {
+    key: "indicacao", title: "Indicação",
+    description: "Link pessoal de cada cliente. Quando a linha do amigo é ativada, quem indicou ganha 20% na fatura em aberto (o amigo paga o valor cheio). O aviso \"Seu amigo ativou\" sai sozinho.",
+  },
 ];
 
 export const stepByKey = (key: string) => STEPS.find((s) => s.key === key);
 
-const EXTRA_LABELS: Record<string, string> = { esim_qr: "QR code do eSIM", esim_pronto: "eSIM pronto", linha_3dias_ok: "Resposta automática" };
+const EXTRA_LABELS: Record<string, string> = { esim_qr: "QR code do eSIM", esim_pronto: "eSIM pronto", linha_3dias_ok: "Resposta automática", indicacao_ganhou: "Seu amigo ativou" };
 /** Nome do passo para a etiqueta da Conversas. */
 export const funnelLabel = (key: string) => stepByKey(key)?.label ?? EXTRA_LABELS[key] ?? key;
 
@@ -413,22 +479,22 @@ export const isFunnelTemplate = (name: string) => name.startsWith("funil_");
 /** Variáveis do texto, na ordem em que aparecem (sem repetir). */
 export function varsOf(body: string): VarName[] {
   const out: VarName[] = [];
-  for (const m of body.matchAll(/\{(nome|plano|pedido|email|numero|valor_desconto|valor)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
+  for (const m of body.matchAll(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes)\}/g)) if (!out.includes(m[1] as VarName)) out.push(m[1] as VarName);
   return out;
 }
 
 /** "{nome}" → "{{1}}" (formato da Meta). */
 export function toMetaBody(body: string): string {
   const vars = varsOf(body);
-  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
+  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes)\}/g, (_, v: VarName) => `{{${vars.indexOf(v) + 1}}}`);
 }
 
 /** Texto final com os valores (para guardar na Conversas e para a prévia). */
 export function fillBody(body: string, values: Partial<Record<VarName, string>>): string {
-  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor)\}/g, (_, v: VarName) => values[v] ?? "");
+  return body.replace(/\{(nome|plano|pedido|email|numero|valor_desconto|valor|amigo|indicacoes)\}/g, (_, v: VarName) => values[v] ?? "");
 }
 
-export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com", numero: "(88) 99876-5432", valor: "R$ 99,90", valor_desconto: "R$ 89,91" };
+export const EXAMPLE: Record<VarName, string> = { nome: "Mariana", plano: "Plano Vivo 50GB", pedido: "#12", email: "ma•••@gmail.com", numero: "(88) 99876-5432", valor: "R$ 99,90", valor_desconto: "R$ 89,91", amigo: "Carlos", indicacoes: "2" };
 
 /** Corpo do POST /{waba}/message_templates para criar o modelo na Meta. */
 export function metaTemplatePayload(m: FunnelMessage, appUrl: string) {

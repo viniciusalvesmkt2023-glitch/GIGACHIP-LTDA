@@ -12,14 +12,15 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { identityMode } from "@/lib/server/identity-mode";
 import { sheetEnabled } from "@/lib/server/planilha";
 import { requireStaff } from "@/lib/server/staff-auth";
-import { activateLineAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, revealAction, syncContractAction } from "../../actions";
-import { ActionButton, ActivateLineForm, EsimQrForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
+import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, revealAction, syncContractAction } from "../../actions";
+import { ActionButton, ActivateLineForm, EsimQrForm, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
 import { Card, PanelShell, PanelLoading } from "../../shell";
 import { StatusBadge } from "../../status-badge";
 import { openOrderConversationAction } from "../../conversas/actions";
 import { WATCH_TV_STATUS, totalMensalCents } from "@/lib/domain/watch-tv";
 import { esimQrState } from "@/lib/server/funis";
+import { referralForOrder } from "@/lib/server/indicacao";
 
 export const metadata: Metadata = { title: "Pedido" };
 
@@ -60,6 +61,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
     ["em_andamento", "pendencia"].includes(o.status);
   const line = ["ativado", "pronto_para_ativacao", "em_ativacao"].includes(o.status) ? await lineForOrder(id) : null;
   const qr = o.sim_type === "esim" && o.status === "ativado" ? await esimQrState(id).catch(() => null) : null;
+  const ind = await referralForOrder(id).catch(() => null);
   const sheetOn = canActivate || line ? await sheetEnabled() : false;
 
   return (
@@ -171,6 +173,23 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
             )}
             {canSee && <EsimQrForm action={sendEsimQrAction} orderId={o.id} resend={Boolean(qr)} />}
           </div>
+        </Card>
+      )}
+
+      {(ind || ["owner", "admin"].includes(staff.role)) && !["expirado", "cancelado", "cancelado_reembolso"].includes(o.status) && (
+        <Card title="🤝 Indicação" className="mt-6">
+          {ind ? (
+            <p className="text-sm">
+              Indicado por <strong>{ind.name}</strong> ({ind.via === "manual" ? "vinculado no painel" : "pelo link"}).{" "}
+              {ind.reward_status === "aplicado"
+                ? "✓ Os 20% já foram aplicados na fatura de quem indicou."
+                : ind.reward_status === "pendente"
+                  ? "Os 20% vão para a próxima fatura em aberto de quem indicou."
+                  : "Quando a linha for ativada, quem indicou ganha 20% na fatura em aberto."}
+            </p>
+          ) : (
+            <ReferralForm action={linkReferralAction} orderId={o.id} />
+          )}
         </Card>
       )}
 

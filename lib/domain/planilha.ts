@@ -393,6 +393,7 @@ export const EXPECTED_SCHEMA: { file: string; objects: string[] }[] = [
   { file: "20261202000021_funis.sql", objects: ["wa_funnel_steps", "wa_funnel_sends", "wa_messages.funnel_step"] },
   { file: "20261202000022_esim_qr.sql", objects: ["esim_qr_codes"] },
   { file: "20261202000023_descontos.sql", objects: ["order_discounts"] },
+  { file: "20261202000024_indicacao.sql", objects: ["referral_codes", "referral_rewards", "orders.referred_by"] },
 ];
 
 /**

@@ -2461,3 +2461,16 @@
 /* Cupom do funil do WhatsApp aplicado (D53) */
 .ck-cupom { margin: 10px 0 14px; padding: 10px 14px; border-radius: 14px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; font-size: 14px; line-height: 1.45; }
 .ck-cupom s { color: #64748b; }
+
+/* Área do Cliente · Indique e ganhe (D54) */
+.cl-indique { margin-top: 22px; padding: 18px; border-radius: 20px; background: linear-gradient(145deg, #ecfeff, #eff6ff); border: 1px solid #bae6fd; }
+.cl-indique-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; font-size: 17px; color: #075985; }
+.cl-indique-text { margin: 6px 0 12px; font-size: 14px; line-height: 1.5; color: #334155; }
+.cl-indique-link { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; }
+.cl-indique-link span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, monospace; font-size: 13px; color: #0f172a; }
+.cl-indique-link button { display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: #e0f2fe; color: #075985; font-weight: 700; font-size: 13px; cursor: pointer; }
+.cl-indique-share { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #25d366, #128c7e); color: #fff; font-weight: 800; text-decoration: none; }
+.cl-indique-amigos { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+.cl-indique-amigos li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.7); }
+.cl-indique-amigos span { color: #64748b; font-size: 12.5px; } .cl-indique-amigos span.ok { color: #15803d; font-weight: 700; }
+.cl-indique-total { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: #075985; }

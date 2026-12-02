@@ -23,6 +23,9 @@ import {
 import { whatsappOficialLink } from "@/components/whatsapp";
 import { formatMsisdn } from "@/lib/domain/lines";
 import { currentOrderId } from "@/lib/server/customer-access";
+import { referralForCustomerOfOrder } from "@/lib/server/indicacao";
+import { referralShareText } from "@/lib/domain/funis";
+import { Indique } from "./indique";
 import { getAreaView, getClientDashboard, type AreaView } from "@/lib/server/customer-area";
 import { formatBRL } from "@/lib/domain/money";
 import { sairAction, trocarPedidoAction } from "./actions";
@@ -118,6 +121,7 @@ async function Area() {
   }
 
   const d = await getClientDashboard(orderId);
+  const ind = await referralForCustomerOfOrder(orderId).catch(() => null);
   const linha = d?.msisdn ? d : null;
   const paid = v.paymentStatus === "confirmed" || v.paymentStatus === "received";
   const ativado = v.status === "ativado";
@@ -240,6 +244,16 @@ async function Area() {
             </Link>
           )}
         </>
+      )}
+
+      {ind && (
+        <Indique
+          link={ind.link}
+          shareUrl={`https://wa.me/?text=${encodeURIComponent(referralShareText(ind.link))}`}
+          ativadas={ind.ativadas}
+          economizado={ind.economizado ? formatBRL(ind.economizado) : null}
+          amigos={ind.amigos.map((a) => ({ nome: a.nome, ativada: a.ativada }))}
+        />
       )}
 
       <p className="ac-how-title mt-6">

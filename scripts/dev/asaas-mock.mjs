@@ -100,6 +100,17 @@ createServer(async (req, res) => {
     const p = payments.get(m[1]);
     return p ? send(res, 200, p) : send(res, 404, { errors: [{ code: "not_found" }] });
   }
+  // Atalho de teste: POST /_test/subscriptions/:id/next → gera a próxima mensalidade (PENDING)
+  if (req.method === "POST" && (m = path.match(/^\/_test\/subscriptions\/([^/]+)\/next$/))) {
+    const s = subscriptions.get(m[1]);
+    if (!s) return send(res, 404, {});
+    const p = {
+      id: `pay_${randomUUID().slice(0, 8)}`, customer: s.customer, subscription: s.id, status: "PENDING",
+      billingType: s.billingType, value: s.value, dueDate: body.dueDate ?? "2027-01-02", invoiceUrl: `http://localhost:${port}/fatura`,
+    };
+    payments.set(p.id, p);
+    return send(res, 200, p);
+  }
   // Atalho de teste: POST /_test/payments/:id/status {status}
   if (req.method === "POST" && (m = path.match(/^\/_test\/payments\/([^/]+)\/status$/))) {
     const p = payments.get(m[1]);

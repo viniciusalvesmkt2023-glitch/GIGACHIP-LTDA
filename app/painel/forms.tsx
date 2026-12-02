@@ -398,3 +398,23 @@ export function EsimQrForm({ action, orderId, resend }: { action: Action; orderI
     </form>
   );
 }
+
+/** Indicação (D54): vincular na mão quem indicou (código do link ou celular). */
+export function ReferralForm({ action, orderId }: { action: Action; orderId: string }) {
+  const [s, a, pending] = useActionState(action, {});
+  if (s.ok) return <Msg s={s} />;
+  return (
+    <details className="rounded-xl border border-border p-3 text-sm">
+      <summary className="cursor-pointer font-medium text-brand">Veio por indicação? Vincular quem indicou</summary>
+      <form action={a} className="mt-3 space-y-3">
+        <input type="hidden" name="orderId" value={orderId} />
+        <label className="block font-medium">
+          Código do link (ex.: ana7k2) ou celular de quem indicou
+          <input name="quem" required className={input} placeholder="ana7k2 ou (88) 99999-0000" />
+        </label>
+        <button disabled={pending} className={`${buttonStyles.primary} py-2`}>{pending ? "Salvando..." : "Vincular indicação"}</button>
+        <Msg s={s} />
+      </form>
+    </details>
+  );
+}

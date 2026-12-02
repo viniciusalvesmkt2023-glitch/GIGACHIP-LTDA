@@ -1,10 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseCheckoutForm, type FieldErrors } from "@/lib/domain/checkout-input";
 import { createCheckout } from "@/lib/server/checkout";
 import { setAccessCookie } from "@/lib/server/customer-access";
+import { REFERRAL } from "@/lib/domain/funis";
+import { attachReferral, customerForCode } from "@/lib/server/indicacao";
 
 export type CheckoutFormState = { errors: FieldErrors; values: Record<string, string> };
 
@@ -40,6 +42,12 @@ export async function submitCheckout(_prev: CheckoutFormState, formData: FormDat
   const result = await createCheckout(parsed.value, { ip, userAgent: h.get("user-agent") });
 
   if (!result.ok) return { errors: { form: MESSAGES[result.code] }, values };
+  // Veio pelo link de indicação de um cliente (D54): marca no pedido quem indicou
+  const ref = (await cookies()).get(REFERRAL.cookie)?.value;
+  if (ref) {
+    const referrer = await customerForCode(ref).catch(() => null);
+    if (referrer) await attachReferral(result.orderId, referrer, "link").catch(() => false);
+  }
   await setAccessCookie(result.accessToken);
   redirect(`/pedido/${result.orderId}/pagamento`);
 }

@@ -784,3 +784,19 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   de chip, Watch TV, PIX/cartão), já com o cupom, e abre o pagamento. Tocar de novo abre o mesmo pedido.
 - Para de mandar se o cliente pagou, fez outro pedido ou respondeu. Tabela `order_discounts`
   (migração **0023**), que também vai servir para a indicação e a inadimplência.
+
+## D54 — Funil 5 · Indicação por link pessoal (02/12/2026)
+
+- Cada cliente com linha ativa tem um **link pessoal** (`gigachip.com.br/i/<código>`, ex.: `ana7k2`),
+  na **Área do Cliente** (card "Indique e ganhe 20%": copiar e mandar no WhatsApp, amigos e desconto
+  ganho) e nas mensagens. Quem abre o link fica marcado por **30 dias** naquele aparelho; na compra, o
+  pedido guarda quem indicou (`orders.referred_by`). **Sem cupom: o amigo paga o valor cheio.**
+- Quando a linha do amigo é **ativada**, quem indicou ganha **20% na fatura em aberto** (a próxima
+  mensalidade pendente no Asaas; uma fatura por indicação). Sem fatura em aberto ainda, o desconto
+  fica guardado e entra na próxima. Sai sozinho o aviso **"Seu amigo ativou! Você ganhou 20%"**.
+- Mensagens: **5.1** "Indique e ganhe" 7 dias depois de ativar — ou **na hora**, de graça, como resposta
+  ao "Tudo ótimo" do "Tudo funcionando?"; **5.3** lembrete aos 30 dias. Botão "Compartilhar meu link"
+  abre o WhatsApp do cliente com a mensagem pronta.
+- Painel → pedido: card **"🤝 Indicação"** mostra quem indicou e se os 20% já entraram; dono/admin
+  pode **vincular na mão** (código do link ou celular de quem indicou) quando o amigo comprou em outro
+  aparelho. Ninguém indica a si mesmo. Migração **0024**.

@@ -25,6 +25,7 @@ import { parseColumnNames, SHEET_FIELDS, spreadsheetIdFromUrl, WRITABLE_FIELDS }
 import { parseTemplates } from "@/lib/domain/planilha-modelos";
 import { cancelWatchTv, markWatchTvActive } from "@/lib/server/watch-tv";
 import { sendEsimQr } from "@/lib/server/funis";
+import { linkReferralManually } from "@/lib/server/indicacao";
 
 export type FormState = { message?: string; ok?: boolean; value?: string; email?: string };
 
@@ -188,6 +189,14 @@ export async function activateLineAction(_p: FormState, fd: FormData): Promise<F
   if (r.ok) after(() => processEmails(3).then(() => undefined).catch((e) => console.error(`[e-mails] ${e instanceof Error ? e.message : e}`)));
   after(() => pushPendingToSheet().catch((e) => console.error(`[planilha] ${e instanceof Error ? e.message : e}`)));
   return { ok: r.ok, message: r.message };
+}
+
+/** Indicação (D54): vincular na mão quem indicou o pedido. */
+export async function linkReferralAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireStaff(["owner", "admin"]);
+  const r = await linkReferralManually(me, str(fd, "orderId"), str(fd, "quem"));
+  refresh();
+  return r;
 }
 
 /** Funil 4 (D52): QR code do eSIM pelo WhatsApp oficial. */
