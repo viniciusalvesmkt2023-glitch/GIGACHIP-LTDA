@@ -62,7 +62,8 @@ export const MESSAGES = {
     body:
       "🎉 *Pagamento confirmado, {nome}!*\n\nSeja muito bem-vindo(a) à *Gigachip Ltda*. 💙\n\n" +
       "Você acabou de garantir o *{plano}* na rede da *Vivo*, a maior cobertura do Brasil: internet e ligações para usar o *mês inteiro*, sem susto e sem complicação. 📶\n\n" +
-      "Agora só falta *1 passo rápido* da sua parte: a *ativação*. Leva uns 2 minutinhos.\n\nPedido: *{pedido}*",
+      "Pedido: *{pedido}*\n\n" +
+      "Agora só falta *1 passo rápido* da sua parte: a *ativação*. Leva uns 2 minutinhos.",
     link: { text: "Fazer minha ativação", target: "ativacao" },
   },
   ajudaEsim: {

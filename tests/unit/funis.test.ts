@@ -20,8 +20,10 @@ describe("funis (D51)", () => {
       expect(names.has(m.name)).toBe(false);
       names.add(m.name);
       expect(toMetaBody(m.body).length).toBeLessThanOrEqual(1024);
-      expect(m.body.trim().startsWith("{")).toBe(false); // a Meta não aceita começar/terminar com variável
-      expect(m.body.trim().endsWith("}")).toBe(false);
+      // a Meta não aceita começar/terminar com variável (nem com negrito em volta)
+      const semMarcas = m.body.replace(/[*_~.!?\s]+$/u, "").replace(/^[*_~\s]+/u, "");
+      expect(semMarcas.startsWith("{")).toBe(false);
+      expect(semMarcas.endsWith("}")).toBe(false);
       for (const q of m.quick ?? []) expect(q.length).toBeLessThanOrEqual(25);
       if (m.link) expect(m.link.text.length).toBeLessThanOrEqual(25);
       // nunca dados sensíveis no texto

@@ -30,10 +30,13 @@ async function graph<T>(method: "GET" | "POST", path: string, body?: unknown): P
     cache: "no-store",
     signal: AbortSignal.timeout(20_000),
   });
-  const json = (await res.json().catch(() => ({}))) as { error?: { code?: number; message?: string; error_data?: { details?: string } } };
+  const json = (await res.json().catch(() => ({}))) as {
+    error?: { code?: number; message?: string; error_data?: { details?: string }; error_user_title?: string; error_user_msg?: string };
+  };
   if (!res.ok || json.error) {
     const err = json.error ?? {};
-    const detail = semSegredos([err.code, err.message, err.error_data?.details].filter(Boolean).join(" ")).slice(0, 300);
+    // error_user_msg traz o motivo em linguagem simples (ex.: regra do texto do modelo)
+    const detail = semSegredos([err.code, err.message, err.error_data?.details, err.error_user_title, err.error_user_msg].filter(Boolean).join(" · ")).slice(0, 400);
     throw new WhatsAppError(`Meta ${method} → ${res.status}: ${detail}`, err.code ?? null);
   }
   return json as T;
