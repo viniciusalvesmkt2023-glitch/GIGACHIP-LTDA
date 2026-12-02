@@ -20,7 +20,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { whatsappLink } from "@/components/whatsapp";
+import { whatsappOficialLink } from "@/components/whatsapp";
 import { formatBRL } from "@/lib/domain/money";
 import { asaas, AsaasError } from "@/lib/integrations/asaas/client";
 import { getPaymentView, type PaymentView } from "@/lib/server/payments";
@@ -188,7 +188,7 @@ async function Payment({ params }: { params: PageProps<"/pedido/[id]/pagamento">
   const view = await getPaymentView(id);
   if (!view) notFound();
 
-  const wa = whatsappLink(`Olá! Tenho uma dúvida sobre o pagamento do pedido ${view.orderCode}.`);
+  const wa = whatsappOficialLink(`Olá! Tenho uma dúvida sobre o pagamento do pedido ${view.orderCode}.`);
   const waiting = view.status === "aguardando_pagamento";
   const expired = view.status === "expirado" || view.status === "cancelado";
   const cartao = view.billingType === "credit_card";

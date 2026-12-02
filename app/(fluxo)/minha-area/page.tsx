@@ -20,7 +20,7 @@ import {
   Tv,
   type LucideIcon,
 } from "lucide-react";
-import { whatsappLink } from "@/components/whatsapp";
+import { whatsappOficialLink } from "@/components/whatsapp";
 import { formatMsisdn } from "@/lib/domain/lines";
 import { currentOrderId } from "@/lib/server/customer-access";
 import { getAreaView, getClientDashboard, type AreaView } from "@/lib/server/customer-area";
@@ -124,7 +124,7 @@ async function Area() {
   const faltaAtivacao = paid && !["ativado", "pronto_para_ativacao", "em_ativacao", "cancelado", "expirado"].includes(v.status);
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const abertas = (d?.faturas ?? []).filter((f) => f.status === "overdue" || (f.status === "pending" && f.dueDate < hoje));
-  const suporte = whatsappLink(`Olá! Sou cliente da Gigachip (pedido ${v.code}) e preciso de ajuda.`);
+  const suporte = whatsappOficialLink(`Olá! Sou cliente da Gigachip (pedido ${v.code}) e preciso de ajuda.`);
   const ls = linha?.lineStatus ? LINHA[linha.lineStatus] : null;
   const cartao = d?.billingType === "credit_card";
 

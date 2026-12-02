@@ -133,24 +133,6 @@ export async function saveDevice(
   });
 }
 
-/**
- * Dados do aparelho do PRÓPRIO cliente (link/cookie dele), para montar a mensagem do WhatsApp
- * que ele mesmo envia à equipe pedindo a ativação (D28). Não inclui CPF nem documentos.
- */
-export async function deviceForWhatsapp(orderId: string) {
-  const [d] = await sql()<{ imei: Uint8Array | null; eid: Uint8Array | null; iccid: Uint8Array | null }[]>`
-    select imei_encrypted as imei, eid_encrypted as eid, iccid_encrypted as iccid
-    from public.device_info where order_id = ${orderId}`;
-  if (!d) return null;
-  const key = env().FIELD_ENCRYPTION_KEY;
-  const { decryptField } = await import("./crypto");
-  return {
-    imei: d.imei ? decryptField(d.imei, key) : null,
-    eid: d.eid ? decryptField(d.eid, key) : null,
-    iccid: d.iccid ? decryptField(d.iccid, key) : null,
-  };
-}
-
 /* ------------------------------------------------------------------ */
 /* Área do Cliente: plano, linha e faturas (D42)                       */
 /* ------------------------------------------------------------------ */

@@ -712,3 +712,15 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   aceite do WhatsApp, SAIR). No celular o chat abre em tela cheia e a ficha sobe por baixo.
 - Modelos aprovados da Meta continuam: com a janela aberta pelo botão "Modelo aprovado"; fechada,
   é a única opção. A tela se atualiza sozinha a cada 8 s, mas não enquanto você escreve ou grava.
+
+## D50 — Funis automáticos no WhatsApp: estrutura aprovada e botões no número oficial (02/12/2026)
+
+- Estrutura completa dos 6 funis (PIX não pago com cupom de 10% na 1ª mensalidade, acompanhamento do
+  pedido, contrato, linha ativa, indicação e inadimplência), regras e textos aprovados em
+  **`docs/10-funis.md`**. Implementação nessa ordem: motor + painel, funis 2/3, 4, 1, 5, 6.
+- Indicação **por link pessoal** (sem cupom): o amigo paga o valor cheio; quem indicou ganha **20% na
+  fatura em aberto** quando a linha do amigo é **ativada**.
+- Botões do WhatsApp de **ativação, pagamento e Área do Cliente** passam para o **número oficial**
+  (88) 99238-6878 (cai em Painel → Conversas; variável opcional `NEXT_PUBLIC_WHATSAPP_OFICIAL`). O
+  site/página de vendas continua no número de atendimento de antes. A mensagem de ativação deixa de
+  levar IMEI/EID/ICCID (o texto fica guardado no painel; o pedido já tem esses dados).

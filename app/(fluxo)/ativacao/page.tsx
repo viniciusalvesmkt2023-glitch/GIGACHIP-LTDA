@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ArrowRight, Check, Clock, FileSignature, Lock, Mail, MessageCircle } from "lucide-react";
-import { whatsappLink } from "@/components/whatsapp";
+import { whatsappOficialLink } from "@/components/whatsapp";
 import { currentOrderId } from "@/lib/server/customer-access";
-import { deviceForWhatsapp, getAreaView, type AreaView } from "@/lib/server/customer-area";
+import { getAreaView, type AreaView } from "@/lib/server/customer-area";
 import { getIdentityReview } from "@/lib/server/identity";
 import { identityMode } from "@/lib/server/identity-mode";
 import { LinhaPedido } from "../linha-pedido";
@@ -171,23 +171,20 @@ async function Content({ searchParams }: { searchParams: PageProps<"/ativacao">[
   const nomes = manualIdentity ? ["Registro do chip", "Documento", "Contrato", "Ativação"] : ["Registro do chip", "Contrato", "Ativação"];
   const etapa = !deviceDone ? 1 : manualIdentity && !identityDone ? 2 : !signed ? nomes.length - 1 : nomes.length;
 
-  const readyForWhatsapp = deviceDone && signed && (manualIdentity ? identityDone : true);
-  const device = readyForWhatsapp ? await deviceForWhatsapp(orderId) : null;
-  const wa = whatsappLink(
+  const wa = whatsappOficialLink(
     [
       "Olá! Quero ativar minha linha Gigachip.",
       `Pedido: ${v.code}`,
       `Nome: ${v.fullName}`,
       `Plano: ${v.planName} (${v.simType === "esim" ? "eSIM" : "chip físico"})`,
-      device?.imei ? `IMEI: ${device.imei}` : null,
-      device?.eid ? `EID: ${device.eid}` : null,
-      device?.iccid ? `ICCID: ${device.iccid}` : null,
+      // IMEI/EID/ICCID não vão na mensagem: o número oficial guarda o texto no painel, e o pedido já tem esses dados
+      "Dados do aparelho enviados pelo formulário ✅",
       "Contrato assinado ✅",
     ]
       .filter(Boolean)
       .join("\n"),
   );
-  const ajuda = whatsappLink(`Olá! Preciso de ajuda para enviar o registro do eSIM. Pedido ${v.code}.`);
+  const ajuda = whatsappOficialLink(`Olá! Preciso de ajuda para enviar o registro do eSIM. Pedido ${v.code}.`);
   const review = manualIdentity && v.identityStatus === "retry_required" ? await getIdentityReview(orderId) : null;
 
   return (
