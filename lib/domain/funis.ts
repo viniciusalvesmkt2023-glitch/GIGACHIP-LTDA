@@ -6,7 +6,6 @@
  * Na hora, o sistema confere se o cliente ainda está parado naquela etapa; se avançou, não manda.
  */
 
-import { COMMUNITY_URL } from "@/lib/site";
 
 export type FunnelKey = "pedido" | "contrato" | "linha";
 /** pagou · contrato enviado/assinado · QR do eSIM entregue · linha pronta (chip ativado ou eSIM instalado) · linha ativada no painel */
@@ -35,7 +34,7 @@ export type FunnelMessage = {
   body: string;
   /** Botão de link (passa por /f/<token> para contar o clique). Sempre o 1º botão. */
   link?: { text: string; target: LinkTarget };
-  /** Botões de link fixos (ex.: Comunidade), depois do botão de link rastreado. */
+  /** Botões de link fixos no site (caminho, ex.: "/comunidade"), depois do botão de link rastreado. A Meta não aceita link direto do WhatsApp. */
   staticLinks?: { text: string; url: string }[];
   /** Botões de resposta rápida (a resposta cai em Não lidas). */
   quick?: string[];
@@ -67,7 +66,7 @@ export const BTN = {
   receberQr: "Receber QR code",
   instalei: "Instalei",
   ajuda: "Preciso de ajuda",
-  tudoOtimo: "Tudo ótimo 👍",
+  tudoOtimo: "Tudo ótimo",
   problema: "Tive um problema",
 } as const;
 
@@ -211,7 +210,7 @@ export const MESSAGES = {
       "Tudo pelo celular, na *Área do Cliente*:\n📄 ver seu plano e faturas\n💳 pagar com PIX ou cartão\n🔁 2ª via a qualquer hora\n\n" +
       "📢 Entre também na *Comunidade Gigachip*: é um grupo *fechado, só de avisos*. Ninguém manda mensagem, só a Gigachip, quando tiver algo importante.",
     link: { text: "Área do Cliente", target: "area" },
-    staticLinks: [{ text: "Entrar na Comunidade", url: COMMUNITY_URL }],
+    staticLinks: [{ text: "Entrar na Comunidade", url: "/comunidade" }],
   },
   linha3dias: {
     name: "funil_linha_tudo_certo",
@@ -231,7 +230,7 @@ export const QR_CAPTION = (nome: string, pdf = false) =>
   "*Android:* Configurações › Conexões › Gerenciador de SIM › Adicionar eSIM\n\n" +
   "Depois de instalar, toque em *Instalei* que eu confirmo sua linha. ✅";
 
-/** Resposta automática ao "Tudo ótimo 👍" (até o funil de indicação existir). */
+/** Resposta automática ao "Tudo ótimo" (até o funil de indicação existir). */
 export const THANKS_REPLY = (nome: string) => `Que ótimo${nome ? `, ${nome}` : ""}! 💙 Qualquer coisa, é só chamar aqui.`;
 
 /** O cliente tocou (ou escreveu) exatamente o texto de um botão? */
@@ -353,7 +352,7 @@ export function metaTemplatePayload(m: FunnelMessage, appUrl: string) {
   const base = appUrl.replace(/\/$/, "");
   const buttons: Record<string, unknown>[] = [];
   if (m.link) buttons.push({ type: "URL", text: m.link.text, url: `${base}/f/{{1}}`, example: [`${base}/f/exemplo123`] });
-  for (const l of m.staticLinks ?? []) buttons.push({ type: "URL", text: l.text, url: l.url });
+  for (const l of m.staticLinks ?? []) buttons.push({ type: "URL", text: l.text, url: `${base}${l.url}` });
   for (const q of m.quick ?? []) buttons.push({ type: "QUICK_REPLY", text: q });
   return {
     name: m.name,

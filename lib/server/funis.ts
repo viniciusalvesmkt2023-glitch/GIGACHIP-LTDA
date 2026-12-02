@@ -375,7 +375,7 @@ export async function handleFunnelReply(contactId: string, conversationId: strin
                         order by q.delivered_at desc limit 1)`;
     return;
   }
-  // "Tudo ótimo 👍" depois do "Tudo funcionando?"
+  // "Tudo ótimo" depois do "Tudo funcionando?"
   const [o] = await sql()<{ full_name: string }[]>`
     select c.full_name from public.wa_funnel_sends s join public.orders o on o.id = s.order_id join public.customers c on c.id = o.customer_id
     where c.phone_e164 = any(${phones}) and s.step_key = 'linha_3dias' and s.status = 'enviada'

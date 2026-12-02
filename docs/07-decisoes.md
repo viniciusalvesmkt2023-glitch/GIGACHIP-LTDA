@@ -762,8 +762,8 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
 - **4.1** "Conseguiu instalar?" 2 h depois do QR, se não tocou em "Instalei".
 - **4.2** "Sua linha está ativa": chip físico ao clicar "Ativar linha"; eSIM quando o cliente toca em
   "Instalei". Botões **Área do Cliente** (link rastreado que já entra na área do pedido) e **Entrar na
-  Comunidade** (grupo só de avisos).
-- **4.3** "Tudo funcionando?" 3 dias depois de ativar (8h–22h). "Tudo ótimo 👍" → resposta automática e
+  Comunidade** (grupo só de avisos; o botão aponta para gigachip.com.br/comunidade, que redireciona — a Meta não aceita link do WhatsApp em botão).
+- **4.3** "Tudo funcionando?" 3 dias depois de ativar (8h–22h). "Tudo ótimo" → resposta automática e
   a conversa vai para Resolvidas (o convite de indicação entra aqui no funil 5); "Tive um problema" →
   Não lidas.
 - Os botões são reconhecidos **pelo celular** (não por um cliente só): a mesma pessoa pode ter

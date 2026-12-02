@@ -25,6 +25,9 @@ describe("funis (D51)", () => {
       expect(semMarcas.startsWith("{")).toBe(false);
       expect(semMarcas.endsWith("}")).toBe(false);
       for (const q of m.quick ?? []) expect(q.length).toBeLessThanOrEqual(25);
+      // botões sem emoji/formatação e sem link direto do WhatsApp (a Meta recusa)
+      for (const t of [...(m.quick ?? []), m.link?.text ?? "", ...(m.staticLinks ?? []).map((l) => l.text)]) expect(t).not.toMatch(/[\p{Extended_Pictographic}*_~]/u);
+      for (const l of m.staticLinks ?? []) expect(l.url).toMatch(/^\/[a-z-]+$/);
       if (m.link) expect(m.link.text.length).toBeLessThanOrEqual(25);
       // nunca dados sensíveis no texto
       expect(m.body).not.toMatch(/cpf|imei|eid|iccid/i);
@@ -92,6 +95,7 @@ describe("funis (D51)", () => {
     expect(matchButton("Instalei", BTN.instalei)).toBe(true);
     expect(matchButton("instalei ", BTN.instalei)).toBe(true);
     expect(matchButton("Tudo otimo", BTN.tudoOtimo)).toBe(true);
+    expect(matchButton("Tudo ótimo 👍", BTN.tudoOtimo)).toBe(true);
     expect(matchButton("Instalei sim, mas o sinal caiu", BTN.instalei)).toBe(false);
     expect(matchButton(null, BTN.instalei)).toBe(false);
     expect(QR_CAPTION("Ana").length).toBeLessThanOrEqual(1024);
@@ -104,7 +108,7 @@ describe("funis (D51)", () => {
     const p = metaTemplatePayload(m, "https://www.gigachip.com.br");
     const buttons = (p.components[1] as unknown as { buttons: { type: string; url?: string }[] }).buttons;
     expect(buttons.map((b) => b.type)).toEqual(["URL", "URL"]);
-    expect(buttons[1].url).toContain("chat.whatsapp.com");
+    expect(buttons[1].url).toBe("https://www.gigachip.com.br/comunidade");
     const tresDias = stepByKey("linha_3dias")!;
     expect(canSendNow(tresDias, at("2026-12-02T23:30:00"))).toBe(false);
     expect(canSendNow(tresDias, at("2026-12-02T10:00:00"))).toBe(true);

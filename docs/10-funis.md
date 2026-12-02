@@ -134,7 +134,7 @@ mensagem, só a Gigachip, quando tiver algo importante. — **[Área do Cliente]
 (link: https://chat.whatsapp.com/La05SV04hId4jwQw0D5fsN — editável no painel)
 
 **4.3 (3 dias)** — Oi, {nome}! Já faz uns dias que sua linha está ativa. / Está tudo funcionando bem?
-Sinal, internet e ligações? 📶 — **[Tudo ótimo 👍] [Tive um problema]** ("Tudo ótimo" → 5.1 na hora;
+Sinal, internet e ligações? 📶 — **[Tudo ótimo] [Tive um problema]** ("Tudo ótimo" → 5.1 na hora;
 "Tive um problema" → Não lidas)
 
 ## Funil 5 · Indicação (captar clientes novos)
