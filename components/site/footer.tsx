@@ -3,10 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
 import Link from "next/link";
 import { ArrowUp, Mail, MapPin, MessageCircle } from "lucide-react";
-import { CONTACT_EMAIL } from "@/lib/site";
+import { CONTACT_EMAIL, RECLAME_AQUI_URL as RECLAME_AQUI } from "@/lib/site";
 import { SelosConfianca } from "./selos";
-
-const RECLAME_AQUI = "https://www.reclameaqui.com.br/empresa/gigachip-ltda/";
 
 /** Rodapé escuro (desenhado no Lovable): marca + Reclame Aqui, links legais, contato e avisos. */
 export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {

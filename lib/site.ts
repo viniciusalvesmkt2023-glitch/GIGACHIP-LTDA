@@ -8,3 +8,6 @@ export const CONTACT_EMAIL = "contato@gigachip.com.br";
 
 /** Comunidade Gigachip no WhatsApp (grupo fechado, só de avisos) — D50. */
 export const COMMUNITY_URL = "https://chat.whatsapp.com/La05SV04hId4jwQw0D5fsN";
+
+/** Página da Gigachip no Reclame Aqui (rodapé do site e link da bio). */
+export const RECLAME_AQUI_URL = "https://www.reclameaqui.com.br/empresa/gigachip-ltda/";

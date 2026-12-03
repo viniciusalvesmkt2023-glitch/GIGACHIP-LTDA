@@ -1,0 +1,130 @@
+/*
+ * Link da bio (gigachip.com.br/links): fundo escuro com o azul da logo, pensado para celular.
+ * Tudo fica dentro de .gc-links para não afetar o site nem o painel.
+ */
+.gc-links {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 48px 20px 32px;
+  font-family: var(--font-body), system-ui, sans-serif;
+  color: #f8fafc;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgb(1 186 254 / 0.28), transparent 60%),
+    radial-gradient(80% 40% at 100% 100%, rgb(52 251 166 / 0.1), transparent 70%),
+    var(--ink, #04070d);
+}
+.gc-links-card {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.gc-links-logo img {
+  width: 220px;
+  height: auto;
+  filter: drop-shadow(0 6px 24px rgb(1 186 254 / 0.35));
+}
+.gc-links-tagline {
+  margin: 14px 0 28px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #b8c2d3;
+}
+.gc-links-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gc-links-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.05);
+  color: #f8fafc;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.gc-links-btn:hover {
+  transform: translateY(-2px);
+  background: rgb(255 255 255 / 0.09);
+  border-color: rgb(1 186 254 / 0.5);
+}
+.gc-links-btn:active {
+  transform: scale(0.98);
+}
+.gc-links-btn:focus-visible {
+  outline: 3px solid var(--logo-blue, #01bafe);
+  outline-offset: 3px;
+}
+.gc-links-btn--destaque {
+  border-color: transparent;
+  background: linear-gradient(135deg, #0284c7, #01bafe);
+  box-shadow: 0 10px 30px rgb(1 186 254 / 0.3);
+}
+.gc-links-btn--destaque:hover {
+  background: linear-gradient(135deg, #0284c7, #01bafe);
+  border-color: transparent;
+}
+.gc-links-btn--whatsapp {
+  border-color: transparent;
+  background: #128c4a;
+}
+.gc-links-btn--whatsapp:hover {
+  background: #15a057;
+  border-color: transparent;
+}
+.gc-links-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.12);
+}
+.gc-links-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gc-links-label {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.gc-links-hint {
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgb(255 255 255 / 0.72);
+  overflow-wrap: anywhere;
+}
+.gc-links-chevron {
+  flex: none;
+  opacity: 0.6;
+}
+.gc-links-footer {
+  margin-top: 36px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #7d889b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-links-btn {
+    transition: none;
+  }
+  .gc-links-btn:hover,
+  .gc-links-btn:active {
+    transform: none;
+  }
+}
