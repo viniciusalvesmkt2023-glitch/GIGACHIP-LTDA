@@ -79,7 +79,7 @@ export function SalesChart({ points, porHora }: { points: SalesPoint[]; porHora:
       </div>
       <div className="sc-axis" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {points.map((pt, i) => (
-          <span key={pt.bucket}>{i % cadaQuantos === 0 || i === n - 1 ? rotulo(pt.bucket, porHora) : ""}</span>
+          <span key={pt.bucket}>{(i % cadaQuantos === 0 && n - 1 - i >= cadaQuantos / 2) || i === n - 1 ? rotulo(pt.bucket, porHora) : ""}</span>
         ))}
       </div>
       {/* tabela para leitores de tela */}

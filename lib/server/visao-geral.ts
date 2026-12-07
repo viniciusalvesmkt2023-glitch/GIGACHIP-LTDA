@@ -1,0 +1,66 @@
+import "server-only";
+import { sql } from "./db";
+import { MIN_OVERDUE_KEY } from "./inadimplencia";
+
+/**
+ * Números da Visão geral (D57). Tudo no horário de Brasília. `de`/`ate` são datas (YYYY-MM-DD,
+ * inclusive); o período anterior tem o mesmo tamanho, logo antes.
+ */
+export async function overviewNumbers(de: string, ate: string) {
+  const [k] = await sql()<{
+    receita: number; receita_ant: number; vendas: number; vendas_ant: number; pagamentos: number;
+    ativadas: number; ativadas_ant: number; mrr: number; linhas_ativas: number; linhas_disp: number; linhas_bloq: number;
+    nao_lidas: number;
+    em_aberto_cents: number; inadimplentes: number; bloqueios: number;
+  }[]>`
+    with j as (
+      select (${de}::date)::timestamp at time zone 'America/Sao_Paulo' as ini,
+             (${ate}::date + 1)::timestamp at time zone 'America/Sao_Paulo' as fim
+    ), a as (
+      select ini - (fim - ini) as ini, ini as fim from j
+
+    )
+    select
+      (select coalesce(sum(p.amount_cents), 0)::int from public.payments p, j
+        where p.status in ('confirmed', 'received') and p.paid_at >= j.ini and p.paid_at < j.fim) as receita,
+      (select coalesce(sum(p.amount_cents), 0)::int from public.payments p, a
+        where p.status in ('confirmed', 'received') and p.paid_at >= a.ini and p.paid_at < a.fim) as receita_ant,
+      (select count(*)::int from public.payments p, j
+        where p.status in ('confirmed', 'received') and p.is_first_payment and p.paid_at >= j.ini and p.paid_at < j.fim) as vendas,
+      (select count(*)::int from public.payments p, a
+        where p.status in ('confirmed', 'received') and p.is_first_payment and p.paid_at >= a.ini and p.paid_at < a.fim) as vendas_ant,
+      (select count(*)::int from public.payments p, j
+        where p.status in ('confirmed', 'received') and p.paid_at >= j.ini and p.paid_at < j.fim) as pagamentos,
+      (select count(*)::int from public.orders o, j where o.activated_at >= j.ini and o.activated_at < j.fim) as ativadas,
+      (select count(*)::int from public.orders o, a where o.activated_at >= a.ini and o.activated_at < a.fim) as ativadas_ant,
+      -- receita mensal recorrente: preço de venda de todas as linhas ativas (inclui as da planilha)
+      (select coalesce(sum(sale_price_cents), 0)::int from public.lines where status = 'ativa') as mrr,
+      (select count(*)::int from public.lines where status = 'ativa') as linhas_ativas,
+      (select count(*)::int from public.lines where status = 'disponivel') as linhas_disp,
+      (select count(*)::int from public.lines where status = 'suspensa') as linhas_bloq,
+      -- WhatsApp
+      (select count(*)::int from public.wa_conversations where status = 'nova' or (status = 'aberta' and unread_count > 0)) as nao_lidas,
+      -- inadimplência (só cobranças de linha)
+      (select coalesce(sum(value_cents), 0)::int from public.overdue_payments
+        where status = 'em_aberto' and value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000)) as em_aberto_cents,
+      (select count(distinct provider_customer_id)::int from public.overdue_payments
+        where status = 'em_aberto' and value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000)) as inadimplentes,
+      (select count(*)::int from public.line_blocks where unblocked_at is null) as bloqueios`;
+
+  const [ultimas] = await Promise.all([
+    sql()<{ id: string; code: string; nome: string; plano: string; valor: number; paid_at: Date; status: string; sim: string; watch: boolean }[]>`
+      select o.id, o.code, c.full_name as nome, o.plan_snapshot->>'name' as plano, p.amount_cents as valor, o.paid_at,
+             o.status::text as status, o.sim_type::text as sim, o.watch_tv_cents is not null as watch
+      from public.orders o join public.customers c on c.id = o.customer_id
+      join public.payments p on p.order_id = o.id and p.is_first_payment
+      where o.paid_at is not null
+      order by o.paid_at desc limit 6`,
+  ]);
+  return { ...k, ultimas };
+}
+
+export type OverviewNumbers = Awaited<ReturnType<typeof overviewNumbers>>;
+
+/** Variação em % (null quando não há base para comparar). */
+export const variacao = (atual: number, anterior: number): number | null =>
+  anterior > 0 ? Math.round(((atual - anterior) / anterior) * 100) : atual > 0 ? null : 0;

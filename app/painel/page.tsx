@@ -2,30 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
-  BadgeCheck,
-  Ban,
-  CalendarCheck,
-  CircleDollarSign,
-  ClipboardList,
-  IdCard,
-  Smartphone,
-  TriangleAlert,
-  Unlock,
-  Zap,
-  type LucideIcon,
+  ArrowDownRight, ArrowRight, ArrowUpRight, Ban, CircleDollarSign, IdCard, MessageCircle, Repeat, ShoppingBag,
+  Smartphone, Sparkles, TriangleAlert, Unlock, Wallet, Zap, type LucideIcon,
 } from "lucide-react";
-import { formatBRL } from "@/lib/domain/money";
+import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
 import { dashboardCounts, salesSeries } from "@/lib/server/admin";
 import { parsePeriodo } from "@/lib/domain/periodo";
 import { PeriodoPersonalizado, SalesChart } from "./sales-chart";
 import { overdueCounts } from "@/lib/server/inadimplencia";
-import { lineCounts } from "@/lib/server/lines";
+import { overviewNumbers, variacao, type OverviewNumbers } from "@/lib/server/visao-geral";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { PanelShell, PanelLoading } from "./shell";
+import { StatusBadge } from "./status-badge";
+import "./visao-geral.css";
 
 export const metadata: Metadata = { title: "Visão geral" };
-
-type Todo = { label: string; hint: string; value: number; href: string; icon: LucideIcon; tone?: "red" | "green" };
 
 const PRESETS = [
   { chave: "hoje", label: "Hoje" },
@@ -33,11 +24,80 @@ const PRESETS = [
   { chave: "30", label: "30 dias" },
 ] as const;
 
+const TZ = "America/Sao_Paulo";
+const saudacao = () => {
+  const h = Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone: TZ }).format(new Date()));
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+};
+const hojeLongo = () =>
+  new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(new Date());
+const haQuanto = (d: Date) => {
+  const min = Math.max(0, Math.round((Date.now() - d.getTime()) / 60_000));
+  if (min < 60) return `há ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const dias = Math.round(h / 24);
+  return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
+};
+
+/** Linha fina com os valores do período (mesma série do gráfico). */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const max = Math.max(1, ...values);
+  const w = 120;
+  const h = 34;
+  const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - 2 - (v / max) * (h - 6)).toFixed(1)}`);
+  return (
+    <svg className="vg-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={`0,${h} ${pts.join(" ")} ${w},${h}`} className="vg-spark-fill" />
+      <polyline points={pts.join(" ")} className="vg-spark-line" />
+    </svg>
+  );
+}
+
+function Delta({ v }: { v: number | null }) {
+  if (v === null) return <span className="vg-delta is-new">novo</span>;
+  if (v === 0) return <span className="vg-delta">= período anterior</span>;
+  const up = v > 0;
+  return (
+    <span className={`vg-delta ${up ? "is-up" : "is-down"}`}>
+      {up ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+      {Math.abs(v)}% vs período anterior
+    </span>
+  );
+}
+
+type Kpi = { label: string; value: string; icon: LucideIcon; tone: string; delta?: number | null; sub?: string; spark?: number[]; href?: string; hero?: boolean };
+
+function KpiCard({ k }: { k: Kpi }) {
+  const Icon = k.icon;
+  const body = (
+    <>
+      <div className="vg-kpi-top">
+        <span className={`vg-ic ${k.tone}`}>
+          <Icon size={18} />
+        </span>
+        <span className="vg-kpi-label">{k.label}</span>
+      </div>
+      <strong className="vg-kpi-value">{k.value}</strong>
+      {k.delta !== undefined ? <Delta v={k.delta} /> : <span className="vg-delta">{k.sub}</span>}
+      {k.spark && <Sparkline values={k.spark} />}
+    </>
+  );
+  return k.href ? (
+    <Link href={k.href} className={`vg-card vg-kpi ${k.hero ? "is-hero" : ""}`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={`vg-card vg-kpi ${k.hero ? "is-hero" : ""}`}>{body}</div>
+  );
+}
+
 async function Content({ searchParams }: { searchParams: PageProps<"/painel">["searchParams"] }) {
   const staff = await requireStaff();
   const sp = await searchParams;
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
-  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
   const periodo = parsePeriodo({ periodo: str(sp.periodo), de: str(sp.de), ate: str(sp.ate) }, hoje);
   // Cada parte se vira sozinha: se uma consulta falhar ou demorar, o resto da tela aparece
   const seguro = <T,>(nome: string, p: Promise<T>, vazio: T): Promise<T> =>
@@ -45,51 +105,52 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
       console.error(`[visao-geral] ${nome}: ${e instanceof Error ? e.message : String(e)}`);
       return vazio;
     });
-  const [c, overdue, lines, serie] = await Promise.all([
+  const [c, overdue, serie, nums] = await Promise.all([
     seguro("contagens", dashboardCounts(staff), {
       byStatus: {} as Record<string, number>, identity_review: 0, revenue_cents: 0, paid: 0, revenue_month_cents: 0, activated_month: 0, new_orders_today: 0,
     }),
     seguro("inadimplencia", overdueCounts(), { bloquear: 0, desbloquear: 0 }),
-    seguro("linhas", lineCounts(), {} as Record<string, number>),
     seguro("grafico", salesSeries(staff, periodo.de, periodo.ate, periodo.agrupar), [] as Awaited<ReturnType<typeof salesSeries>>),
+    seguro("numeros", overviewNumbers(periodo.de, periodo.ate), null as OverviewNumbers | null),
   ]);
-  const totalCents = serie.reduce((a, p) => a + p.receitaCents, 0);
-  const totalVendas = serie.reduce((a, p) => a + p.vendas, 0);
   const n = (s: string) => c.byStatus[s] ?? 0;
+  const N = nums;
 
-  // O que precisa de alguém da equipe agora (acende quando tem algo)
-  const todo: Todo[] = [
-    { label: "Prontos para ativar", hint: "Ativar na Vivo e registrar", value: n("pronto_para_ativacao"), href: "/painel/pedidos?status=pronto_para_ativacao", icon: Zap },
-    { label: "Bloquear — sem pagamento", hint: "Bloquear na Vivo", value: overdue.bloquear, href: "/painel/inadimplencia", icon: Ban, tone: "red" },
-    { label: "Desbloquear — pagou", hint: "Desbloquear na Vivo", value: overdue.desbloquear, href: "/painel/inadimplencia", icon: Unlock, tone: "green" },
-    { label: "Identidades para analisar", hint: "Conferir documento", value: c.identity_review, href: "/painel/pedidos?identidade=1", icon: IdCard },
-    { label: "Pendências", hint: "Pedidos com problema", value: n("pendencia"), href: "/painel/pedidos?status=pendencia", icon: TriangleAlert, tone: "red" },
+  // O que precisa de alguém da equipe agora
+  const todo = [
+    { label: "Prontos para ativar", hint: "Ativar na Vivo e registrar", value: n("pronto_para_ativacao"), href: "/painel/pedidos?status=pronto_para_ativacao", icon: Zap, tone: "vg-g-brand" },
+    { label: "Bloquear — sem pagamento", hint: "Bloquear na Vivo", value: overdue.bloquear, href: "/painel/inadimplencia", icon: Ban, tone: "vg-g-red" },
+    { label: "Desbloquear — pagou", hint: "Desbloquear na Vivo", value: overdue.desbloquear, href: "/painel/inadimplencia", icon: Unlock, tone: "vg-g-green" },
+    { label: "Identidades para analisar", hint: "Conferir documento", value: c.identity_review, href: "/painel/pedidos?identidade=1", icon: IdCard, tone: "vg-g-purple" },
+    { label: "Pendências", hint: "Pedidos com problema", value: n("pendencia"), href: "/painel/pedidos?status=pendencia", icon: TriangleAlert, tone: "vg-g-amber" },
+    { label: "Conversas não lidas", hint: "Responder no WhatsApp", value: N?.nao_lidas ?? 0, href: "/painel/conversas?t=novas", icon: MessageCircle, tone: "vg-g-wa" },
   ];
-  const pending = todo.filter((t) => t.value > 0).length;
+  const tarefas = todo.filter((t) => t.value > 0);
 
-  // Caminho do cliente (do pagamento à linha ativa)
-  const funnel = [
-    { label: "Aguardando pagamento", value: n("aguardando_pagamento"), href: "/painel/pedidos?status=aguardando_pagamento" },
-    { label: "Cliente concluindo", value: n("em_andamento"), href: "/painel/pedidos?status=em_andamento" },
-    { label: "Prontos para ativar", value: n("pronto_para_ativacao"), href: "/painel/pedidos?status=pronto_para_ativacao" },
-    { label: "Linhas ativadas", value: n("ativado"), href: "/painel/pedidos?status=ativado" },
+  const kpis: Kpi[] = [
+    { label: "Faturamento", hero: true, value: formatBRL(N?.receita ?? 0), icon: CircleDollarSign, tone: "vg-g-glass", delta: N ? variacao(N.receita, N.receita_ant) : 0, spark: serie.map((p) => p.receitaCents) },
+    { label: "Vendas novas", value: String(N?.vendas ?? 0), icon: ShoppingBag, tone: "vg-g-green", delta: N ? variacao(N.vendas, N.vendas_ant) : 0, spark: serie.map((p) => p.vendas) },
+    { label: "Receita mensal recorrente", value: formatBRL(N?.mrr ?? 0), icon: Repeat, tone: "vg-g-purple", sub: "Soma das mensalidades das linhas ativas" },
+    { label: "Linhas ativas", value: String(N?.linhas_ativas ?? 0), icon: Smartphone, tone: "vg-g-teal", sub: `+${N?.ativadas ?? 0} ativadas no período`, href: "/painel/linhas" },
   ];
-  const maxFunnel = Math.max(1, ...funnel.map((f) => f.value));
+
 
   return (
     <PanelShell staff={staff}>
-      <div className="pn-head">
-        <h1>Olá, {staff.name.split(" ")[0]}! 👋</h1>
-        <p>{pending ? `Você tem ${pending} ${pending === 1 ? "tipo de tarefa" : "tipos de tarefa"} esperando.` : "Tudo em dia por aqui."}</p>
-      </div>
-
-      <section className="pn-card sc-card">
-        <div className="sc-head">
+      <div className="vg">
+        <header className="vg-head">
           <div>
-            <h2 className="sc-title">Vendas</h2>
-            <p className="sc-sub">{periodo.rotulo}</p>
+            <p className="vg-date">{hojeLongo()}</p>
+            <h1>
+              {saudacao()}, {staff.name.split(" ")[0]}! 👋
+            </h1>
+            <p className="vg-sub">
+              {tarefas.length
+                ? `${tarefas.reduce((a, t) => a + t.value, 0)} ${tarefas.length === 1 ? "coisa" : "coisas"} esperando por você.`
+                : "Tudo em dia por aqui. ✨"}
+            </p>
           </div>
-          <div className="sc-filters" role="group" aria-label="Período">
+          <div className="vg-period" role="group" aria-label="Período">
             {PRESETS.map((pr) => (
               <Link key={pr.chave} href={`/painel?periodo=${pr.chave}`} className={`sc-chip ${periodo.chave === pr.chave ? "is-on" : ""}`} scroll={false}>
                 {pr.label}
@@ -97,84 +158,133 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
             ))}
             <PeriodoPersonalizado de={periodo.de} ate={periodo.ate} hoje={hoje} aberto={periodo.chave === "personalizado"} />
           </div>
-        </div>
-        <div className="sc-kpis">
-          <div>
-            <span>Recebido</span>
-            <strong>{formatBRL(totalCents)}</strong>
-          </div>
-          <div>
-            <span>Vendas novas</span>
-            <strong>{totalVendas}</strong>
-          </div>
-          <div>
-            <span>{periodo.agrupar === "hora" ? "Melhor horário" : "Média por dia"}</span>
-            <strong>
-              {periodo.agrupar === "hora"
-                ? totalCents
-                  ? `${serie.reduce((m, p) => (p.receitaCents > m.receitaCents ? p : m), serie[0]!).bucket.slice(11)}h`
-                  : "—"
-                : formatBRL(Math.round(totalCents / Math.max(1, serie.length)))}
-            </strong>
-          </div>
-        </div>
-        <SalesChart points={serie} porHora={periodo.agrupar === "hora"} />
-      </section>
+        </header>
 
-      <h2 className="pn-section-title">Para fazer agora</h2>
-      <div className="pn-todo">
-        {todo.map((t) => {
-          const Icon = t.icon;
-          return (
-            <Link key={t.label} href={t.href} className={`pn-todo-item ${t.value > 0 ? `is-on ${t.tone ? `is-${t.tone}` : ""}` : ""}`}>
-              <span className="pn-todo-icon">
-                <Icon size={20} />
-              </span>
-              <strong>{t.value}</strong>
-              <span>{t.label}</span>
-              <small>{t.hint}</small>
-            </Link>
-          );
-        })}
-      </div>
+        <div className="vg-kpis">
+          {kpis.map((k) => (
+            <KpiCard key={k.label} k={k} />
+          ))}
+        </div>
 
-      <h2 className="pn-section-title">Este mês</h2>
-      <div className="pn-stats">
-        <div className="pn-stat">
-          <span><CircleDollarSign size={16} /> Recebido no mês</span>
-          <strong>{formatBRL(c.revenue_month_cents)}</strong>
-          <small>Total desde o início: {formatBRL(c.revenue_cents)}</small>
-        </div>
-        <div className="pn-stat">
-          <span><BadgeCheck size={16} /> Linhas ativadas no mês</span>
-          <strong>{c.activated_month}</strong>
-          <small>{lines.ativa ?? 0} linhas ativas hoje</small>
-        </div>
-        <div className="pn-stat">
-          <span><ClipboardList size={16} /> Pedidos novos hoje</span>
-          <strong>{c.new_orders_today}</strong>
-          <small>{c.paid} pagamentos confirmados no total</small>
-        </div>
-        <Link href="/painel/linhas?status=disponivel" className="pn-stat">
-          <span><Smartphone size={16} /> Números disponíveis</span>
-          <strong>{lines.disponivel ?? 0}</strong>
-          <small>{lines.ativa ?? 0} ativas · {lines.suspensa ?? 0} bloqueadas</small>
-        </Link>
-      </div>
+        <div className="vg-row vg-row-main">
+          <section className="vg-card vg-chart">
+            <div className="vg-card-head">
+              <div>
+                <h2>Receita</h2>
+                <p>{periodo.rotulo} · {N?.pagamentos ?? 0} pagamentos recebidos</p>
+              </div>
+              <span className="vg-big">{formatBRL(N?.receita ?? 0)}</span>
+            </div>
+            <SalesChart points={serie} porHora={periodo.agrupar === "hora"} />
+          </section>
 
-      <h2 className="pn-section-title">
-        <CalendarCheck size={14} className="mr-1 inline" /> Caminho do cliente
-      </h2>
-      <div className="pn-funnel">
-        {funnel.map((f) => (
-          <Link key={f.label} href={f.href}>
-            <strong>{f.value}</strong>
-            <span>{f.label}</span>
-            <i>
-              <b style={{ width: `${(f.value / maxFunnel) * 100}%` }} />
-            </i>
-          </Link>
-        ))}
+          <section className="vg-card vg-todo">
+            <div className="vg-card-head">
+              <div>
+                <h2>Para fazer agora</h2>
+                <p>{tarefas.length ? "Toque para resolver" : "Nada pendente"}</p>
+              </div>
+            </div>
+            {tarefas.length === 0 ? (
+              <div className="vg-empty">
+                <Sparkles size={22} />
+                <b>Tudo em dia!</b>
+                <span>Quando chegar algo para ativar, bloquear ou responder, aparece aqui.</span>
+              </div>
+            ) : (
+              <ul>
+                {tarefas.map((t) => {
+                  const Icon = t.icon;
+                  return (
+                    <li key={t.label}>
+                      <Link href={t.href}>
+                        <span className={`vg-ic ${t.tone}`}>
+                          <Icon size={17} />
+                        </span>
+                        <span className="vg-todo-t">
+                          <b>{t.label}</b>
+                          <small>{t.hint}</small>
+                        </span>
+                        <em>{t.value}</em>
+                        <ArrowRight size={16} className="vg-go" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div className="vg-row vg-row-bottom">
+          <section className="vg-card">
+            <div className="vg-card-head">
+              <div>
+                <h2>Últimas vendas</h2>
+                <p>Pagamentos confirmados</p>
+              </div>
+              <Link href="/painel/pedidos" className="vg-link">
+                Ver pedidos <ArrowRight size={13} />
+              </Link>
+            </div>
+            {(N?.ultimas.length ?? 0) === 0 ? (
+              <p className="vg-muted">Nenhuma venda ainda.</p>
+            ) : (
+              <ul className="vg-feed">
+                {N!.ultimas.map((v) => (
+                  <li key={v.id}>
+                    <Link href={`/painel/pedidos/${v.id}`}>
+                      <span className="vg-av">{v.nome.charAt(0).toUpperCase()}</span>
+                      <span className="vg-feed-t">
+                        <b>{v.nome.split(/\s+/).slice(0, 2).join(" ")}</b>
+                        <small>
+                          Pedido {shortOrderNumber(v.code)} · {v.plano.replace(/^Plano\s+/i, "")} · {v.sim === "esim" ? "eSIM" : "Chip"}
+                          {v.watch ? " · 📺 Watch" : ""}
+                        </small>
+                      </span>
+                      <span className="vg-feed-when">{haQuanto(v.paid_at)}</span>
+                      <span className="vg-feed-r">
+                        <b>{formatBRL(v.valor)}</b>
+                        <StatusBadge status={v.status} />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="vg-card">
+            <div className="vg-card-head">
+              <div>
+                <h2>Resumo</h2>
+                <p>Agora</p>
+              </div>
+            </div>
+            <div className="vg-minis">
+              <Link href="/painel/inadimplencia" className={`vg-mini ${(N?.em_aberto_cents ?? 0) > 0 ? "is-alert" : ""}`}>
+                <span className="vg-ic vg-g-red"><Wallet size={16} /></span>
+                <b>{formatBRL(N?.em_aberto_cents ?? 0)}</b>
+                <small>em atraso · {N?.inadimplentes ?? 0} {N?.inadimplentes === 1 ? "cliente" : "clientes"}</small>
+              </Link>
+              <Link href="/painel/inadimplencia" className="vg-mini">
+                <span className="vg-ic vg-g-amber"><Ban size={16} /></span>
+                <b>{N?.bloqueios ?? 0}</b>
+                <small>linhas bloqueadas</small>
+              </Link>
+              <Link href="/painel/linhas?status=disponivel" className={`vg-mini ${(N?.linhas_disp ?? 0) < 3 ? "is-warn" : ""}`}>
+                <span className="vg-ic vg-g-teal"><Smartphone size={16} /></span>
+                <b>{N?.linhas_disp ?? 0}</b>
+                <small>números disponíveis{(N?.linhas_disp ?? 0) < 3 ? " · repor" : ""}</small>
+              </Link>
+              <div className="vg-mini">
+                <span className="vg-ic vg-g-green"><CircleDollarSign size={16} /></span>
+                <b>{formatBRL(c.revenue_cents)}</b>
+                <small>recebido desde o início</small>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </PanelShell>
   );
