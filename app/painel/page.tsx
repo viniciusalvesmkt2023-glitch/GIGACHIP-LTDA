@@ -7,8 +7,9 @@ import {
 } from "lucide-react";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
 import { dashboardCounts, salesSeries } from "@/lib/server/admin";
-import { parsePeriodo } from "@/lib/domain/periodo";
-import { PeriodoPersonalizado, SalesChart } from "./sales-chart";
+import { diasEntre, parsePeriodo } from "@/lib/domain/periodo";
+import { PeriodoPersonalizado } from "./sales-chart";
+import { RevenueChart } from "./revenue-chart";
 import { overdueCounts } from "@/lib/server/inadimplencia";
 import { overviewNumbers, variacao, type OverviewNumbers } from "@/lib/server/visao-geral";
 import { requireStaff } from "@/lib/server/staff-auth";
@@ -25,6 +26,11 @@ const PRESETS = [
 ] as const;
 
 const TZ = "America/Sao_Paulo";
+const somaDias = (iso: string, n: number) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 const saudacao = () => {
   const h = Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone: TZ }).format(new Date()));
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
@@ -98,19 +104,25 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
   const sp = await searchParams;
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
-  const periodo = parsePeriodo({ periodo: str(sp.periodo), de: str(sp.de), ate: str(sp.ate) }, hoje);
+  // Ao abrir, mostra o dia de hoje (D57)
+  const periodo = parsePeriodo({ periodo: str(sp.periodo) ?? "hoje", de: str(sp.de), ate: str(sp.ate) }, hoje);
+  // Período anterior do mesmo tamanho (hoje → ontem), para o gráfico comparar
+  const dias = diasEntre(periodo.de, periodo.ate);
+  const antDe = somaDias(periodo.de, -dias);
+  const antAte = somaDias(periodo.ate, -dias);
   // Cada parte se vira sozinha: se uma consulta falhar ou demorar, o resto da tela aparece
   const seguro = <T,>(nome: string, p: Promise<T>, vazio: T): Promise<T> =>
     p.catch((e: unknown) => {
       console.error(`[visao-geral] ${nome}: ${e instanceof Error ? e.message : String(e)}`);
       return vazio;
     });
-  const [c, overdue, serie, nums] = await Promise.all([
+  const [c, overdue, serie, serieAnt, nums] = await Promise.all([
     seguro("contagens", dashboardCounts(staff), {
       byStatus: {} as Record<string, number>, identity_review: 0, revenue_cents: 0, paid: 0, revenue_month_cents: 0, activated_month: 0, new_orders_today: 0,
     }),
     seguro("inadimplencia", overdueCounts(), { bloquear: 0, desbloquear: 0 }),
     seguro("grafico", salesSeries(staff, periodo.de, periodo.ate, periodo.agrupar), [] as Awaited<ReturnType<typeof salesSeries>>),
+    seguro("grafico-anterior", salesSeries(staff, antDe, antAte, periodo.agrupar), [] as Awaited<ReturnType<typeof salesSeries>>),
     seguro("numeros", overviewNumbers(periodo.de, periodo.ate), null as OverviewNumbers | null),
   ]);
   const n = (s: string) => c.byStatus[s] ?? 0;
@@ -171,11 +183,23 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
             <div className="vg-card-head">
               <div>
                 <h2>Receita</h2>
-                <p>{periodo.rotulo} · {N?.pagamentos ?? 0} pagamentos recebidos</p>
+                <p>{periodo.rotulo} · {N?.pagamentos ?? 0} {N?.pagamentos === 1 ? "pagamento recebido" : "pagamentos recebidos"}</p>
               </div>
               <span className="vg-big">{formatBRL(N?.receita ?? 0)}</span>
             </div>
-            <SalesChart points={serie} porHora={periodo.agrupar === "hora"} />
+            <RevenueChart
+              atual={serie}
+              anterior={serieAnt}
+              porHora={periodo.agrupar === "hora"}
+              acumulado={periodo.agrupar === "hora"}
+              ateIndice={
+                periodo.agrupar === "hora" && periodo.ate === hoje
+                  ? Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone: TZ }).format(new Date()))
+                  : serie.length - 1
+              }
+              rotuloAtual={periodo.chave === "hoje" ? "Hoje" : "Este período"}
+              rotuloAnterior={periodo.chave === "hoje" ? "Ontem" : "Período anterior"}
+            />
           </section>
 
           <section className="vg-card vg-todo">

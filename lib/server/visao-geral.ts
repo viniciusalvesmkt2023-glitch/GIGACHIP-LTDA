@@ -17,7 +17,8 @@ export async function overviewNumbers(de: string, ate: string) {
       select (${de}::date)::timestamp at time zone 'America/Sao_Paulo' as ini,
              (${ate}::date + 1)::timestamp at time zone 'America/Sao_Paulo' as fim
     ), a as (
-      select ini - (fim - ini) as ini, ini as fim from j
+      -- período anterior do mesmo tamanho, até o mesmo ponto (hoje às 15h compara com ontem até as 15h)
+      select ini - (fim - ini) as ini, ini - (fim - ini) + (least(now(), fim) - ini) as fim from j
 
     )
     select
