@@ -831,7 +831,7 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   30 dias, Personalizado) vale para a tela toda.
 - **4 cartões**: Faturamento (em destaque, colorido), Vendas novas — os dois com mini gráfico e "↑/↓ %
   vs período anterior" (comparação justa: hoje até agora × ontem até a mesma hora) —, Receita mensal
-  recorrente (soma do preço de venda das linhas ativas, inclusive as da planilha) e Linhas ativas.
+  recorrente (só as linhas vendidas pelo painel: mensalidade do pedido + Watch TV ativa; as da planilha ficam de fora) e Linhas ativas.
 - **Gráfico de receita** em área com linha suave: "Hoje" acumulado hora a hora × ontem (tracejado);
   períodos maiores dia a dia × período anterior. Detalhe ao passar o mouse/tocar; tabela para leitores
   de tela.

@@ -9,7 +9,7 @@ import { MIN_OVERDUE_KEY } from "./inadimplencia";
 export async function overviewNumbers(de: string, ate: string) {
   const [k] = await sql()<{
     receita: number; receita_ant: number; vendas: number; vendas_ant: number; pagamentos: number;
-    ativadas: number; ativadas_ant: number; mrr: number; linhas_ativas: number; linhas_disp: number; linhas_bloq: number;
+    ativadas: number; ativadas_ant: number; mrr: number; mrr_linhas: number; linhas_ativas: number; linhas_disp: number; linhas_bloq: number;
     nao_lidas: number;
     em_aberto_cents: number; inadimplentes: number; bloqueios: number;
   }[]>`
@@ -34,8 +34,13 @@ export async function overviewNumbers(de: string, ate: string) {
         where p.status in ('confirmed', 'received') and p.paid_at >= j.ini and p.paid_at < j.fim) as pagamentos,
       (select count(*)::int from public.orders o, j where o.activated_at >= j.ini and o.activated_at < j.fim) as ativadas,
       (select count(*)::int from public.orders o, a where o.activated_at >= a.ini and o.activated_at < a.fim) as ativadas_ant,
-      -- receita mensal recorrente: preço de venda de todas as linhas ativas (inclui as da planilha)
-      (select coalesce(sum(sale_price_cents), 0)::int from public.lines where status = 'ativa') as mrr,
+      -- receita mensal recorrente: só as linhas vendidas pelo painel (pedido ativado, linha ativa);
+      -- mensalidade do pedido + Watch TV quando ativa. As linhas antigas da planilha ficam de fora.
+      (select coalesce(sum(o.monthly_price_cents + case when o.watch_tv_status = 'ativo' then coalesce(o.watch_tv_cents, 0) else 0 end), 0)::int
+         from public.orders o join public.lines l on l.order_id = o.id
+         where o.status = 'ativado' and l.status = 'ativa') as mrr,
+      (select count(*)::int from public.orders o join public.lines l on l.order_id = o.id
+         where o.status = 'ativado' and l.status = 'ativa') as mrr_linhas,
       (select count(*)::int from public.lines where status = 'ativa') as linhas_ativas,
       (select count(*)::int from public.lines where status = 'disponivel') as linhas_disp,
       (select count(*)::int from public.lines where status = 'suspensa') as linhas_bloq,

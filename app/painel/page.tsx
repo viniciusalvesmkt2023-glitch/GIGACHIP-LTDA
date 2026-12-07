@@ -142,7 +142,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
   const kpis: Kpi[] = [
     { label: "Faturamento", hero: true, value: formatBRL(N?.receita ?? 0), icon: CircleDollarSign, tone: "vg-g-glass", delta: N ? variacao(N.receita, N.receita_ant) : 0, spark: serie.map((p) => p.receitaCents) },
     { label: "Vendas novas", value: String(N?.vendas ?? 0), icon: ShoppingBag, tone: "vg-g-green", delta: N ? variacao(N.vendas, N.vendas_ant) : 0, spark: serie.map((p) => p.vendas) },
-    { label: "Receita mensal recorrente", value: formatBRL(N?.mrr ?? 0), icon: Repeat, tone: "vg-g-purple", sub: "Soma das mensalidades das linhas ativas" },
+    { label: "Receita mensal recorrente", value: formatBRL(N?.mrr ?? 0), icon: Repeat, tone: "vg-g-purple", sub: `${N?.mrr_linhas ?? 0} ${N?.mrr_linhas === 1 ? "linha vendida" : "linhas vendidas"} pelo painel` },
     { label: "Linhas ativas", value: String(N?.linhas_ativas ?? 0), icon: Smartphone, tone: "vg-g-teal", sub: `+${N?.ativadas ?? 0} ativadas no período`, href: "/painel/linhas" },
   ];
 
