@@ -1,5 +1,5 @@
 /* Visão geral (D57): cartões com ícone colorido, mini gráfico e comparação com o período anterior. */
-.pn-main:has(.vg) { max-width: 1320px; }
+.pn-main:has(.vg) { max-width: none; }
 .vg { --vg-ink: #0b1b33; --vg-muted: #64748b; --vg-line: #e6ebf1; display: grid; gap: 16px; }
 
 .vg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
