@@ -824,3 +824,17 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   de 24 h. Nada é apagado, só sai da frente.
 - Filtros continuam (Prontos para ativar, Cliente concluindo, Aguardando pagamento (24 h), Pendência,
   Ativados — todos). A **busca** (número, nome ou e-mail) procura em **todos** os pedidos.
+
+## D57 — Visão geral nova (07/12/2026)
+
+- Abre em **Hoje**. Topo com saudação pela hora, data e quantas coisas esperam; período (Hoje, 7 dias,
+  30 dias, Personalizado) vale para a tela toda.
+- **4 cartões**: Faturamento (em destaque, colorido), Vendas novas — os dois com mini gráfico e "↑/↓ %
+  vs período anterior" (comparação justa: hoje até agora × ontem até a mesma hora) —, Receita mensal
+  recorrente (soma do preço de venda das linhas ativas, inclusive as da planilha) e Linhas ativas.
+- **Gráfico de receita** em área com linha suave: "Hoje" acumulado hora a hora × ontem (tracejado);
+  períodos maiores dia a dia × período anterior. Detalhe ao passar o mouse/tocar; tabela para leitores
+  de tela.
+- **Para fazer agora** (só o que está pendente, inclui conversas não lidas), **Últimas vendas** e
+  **Resumo** (em atraso, linhas bloqueadas, números disponíveis com aviso de repor, recebido desde o
+  início). Funil de vendas, "o que mais vende" e WhatsApp/funis ficaram de fora a pedido (mais simples).
