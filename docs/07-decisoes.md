@@ -814,3 +814,13 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   dispara avisos de faturas antigas. Avisos das 8h às 22h; o cliente respondeu → param.
 - O 20% é aplicado **no toque** (muda o valor da fatura no Asaas e no sistema); fim do dia sem pagar →
   volta ao valor normal. Registro por fatura em `wa_overdue_sends` (migração **0025**).
+
+## D56 — Tela Pedidos mais limpa: "Em aberto" por padrão e arquivo separado (07/12/2026)
+
+- Ao abrir **Pedidos**, aparece **"Em aberto"**: prontos para ativar, pendência, em ativação, cliente
+  concluindo, aguardando pagamento **só nas primeiras 24 h** e ativados **nos últimos 7 dias** — nessa
+  ordem (o que precisa do dono vem primeiro).
+- **Arquivo (expirados e cancelados)**: expirados, cancelados, rascunhos e aguardando pagamento há mais
+  de 24 h. Nada é apagado, só sai da frente.
+- Filtros continuam (Prontos para ativar, Cliente concluindo, Aguardando pagamento (24 h), Pendência,
+  Ativados — todos). A **busca** (número, nome ou e-mail) procura em **todos** os pedidos.

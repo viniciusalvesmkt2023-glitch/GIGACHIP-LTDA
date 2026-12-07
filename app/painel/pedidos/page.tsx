@@ -11,14 +11,13 @@ import { StatusBadge } from "../status-badge";
 
 export const metadata: Metadata = { title: "Pedidos" };
 
-/** Filtros rápidos (na ordem do dia a dia). */
+/** Filtros rápidos (na ordem do dia a dia). "Em aberto" é o padrão; o arquivo fica por último (D56). */
 const CHIPS: { status: string; label: string }[] = [
   { status: "pronto_para_ativacao", label: "Prontos para ativar" },
   { status: "em_andamento", label: "Cliente concluindo" },
-  { status: "aguardando_pagamento", label: "Aguardando pagamento" },
+  { status: "aguardando_pagamento", label: "Aguardando pagamento (24 h)" },
   { status: "pendencia", label: "Pendência" },
   { status: "ativado", label: "Ativados" },
-  { status: "expirado", label: "Expirados" },
 ];
 
 /** Etapa do cliente: ok / esperando / problema / ainda não. */
@@ -39,16 +38,19 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
   const status = typeof sp.status === "string" && STATUS_LABEL[sp.status] ? sp.status : undefined;
   const q = typeof sp.q === "string" ? sp.q : undefined;
   const identidade = sp.identidade === "1";
+  const arquivo = sp.ver === "arquivo";
+  // Padrão: "Em aberto". A busca (sem filtro escolhido) procura em todos os pedidos.
+  const view = status || identidade ? null : arquivo ? "arquivo" : q ? null : "abertos";
   const [orders, counts, tvs] = await Promise.all([
-    listOrders(staff, { status, q, identityReview: identidade }),
+    listOrders(staff, { status, q, identityReview: identidade, view }),
     orderStatusCounts(staff),
     pendingWatchTv().catch(() => []), // antes da migração 0016 a lista só fica vazia
   ]);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const href = (s?: string) => {
+  const total = counts.total ?? 0;
+  const href = (s?: string, ver?: string) => {
     const u = new URLSearchParams();
     if (s) u.set("status", s);
-    if (q) u.set("q", q);
+    if (ver) u.set("ver", ver);
     const t = u.toString();
     return `/painel/pedidos${t ? `?${t}` : ""}`;
   };
@@ -57,7 +59,13 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
     <PanelShell staff={staff}>
       <div className="pn-head">
         <h1>Pedidos</h1>
-        <p>{total} pedidos no total{identidade ? " · mostrando só identidades para analisar" : ""}</p>
+        <p>
+          {identidade
+            ? "Mostrando só identidades para analisar"
+            : q && !status
+              ? `Busca em todos os ${total} pedidos`
+              : `${counts.abertos ?? 0} em aberto · ${total} no total`}
+        </p>
       </div>
 
       {tvs.length > 0 && (
@@ -80,18 +88,22 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
         <Search size={18} aria-hidden="true" />
         <input name="q" defaultValue={q} placeholder="Buscar por número, nome ou e-mail" aria-label="Buscar pedidos" />
         {status && <input type="hidden" name="status" value={status} />}
+        {arquivo && <input type="hidden" name="ver" value="arquivo" />}
         <button>Buscar</button>
       </form>
 
       <div className="pd-chips" role="group" aria-label="Filtrar por status">
-        <Link href={href()} className={`sc-chip ${!status && !identidade ? "is-on" : ""}`}>
-          Todos <em>{total}</em>
+        <Link href={href()} className={`sc-chip ${view === "abertos" ? "is-on" : ""}`}>
+          Em aberto <em>{counts.abertos ?? 0}</em>
         </Link>
         {CHIPS.map((c) => (
           <Link key={c.status} href={href(c.status)} className={`sc-chip ${status === c.status ? "is-on" : ""} ${c.status === "pronto_para_ativacao" && counts[c.status] ? "is-hot" : ""}`}>
             {c.label} <em>{counts[c.status] ?? 0}</em>
           </Link>
         ))}
+        <Link href={href(undefined, "arquivo")} className={`sc-chip is-muted ${arquivo ? "is-on" : ""}`}>
+          Arquivo (expirados e cancelados) <em>{counts.arquivo ?? 0}</em>
+        </Link>
       </div>
 
       <div className="pd-list">
@@ -138,7 +150,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
             </Link>
           );
         })}
-        {orders.length === 0 && <p className="pd-empty">Nenhum pedido encontrado.</p>}
+        {orders.length === 0 && (
+          <p className="pd-empty">
+            {q ? "Nenhum pedido encontrado." : view === "abertos" ? "Nenhum pedido em aberto agora. 🎉" : "Nenhum pedido aqui."}
+          </p>
+        )}
       </div>
     </PanelShell>
   );

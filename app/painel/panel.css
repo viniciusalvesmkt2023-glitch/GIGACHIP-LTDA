@@ -2197,3 +2197,6 @@ a.in-kpi:hover {
   font-weight: 600;
   color: #c2410c;
 }
+
+/* Pedidos: chip do arquivo (expirados e cancelados) mais discreto — D56 */
+.pd-chips .sc-chip.is-muted:not(.is-on) { border-style: dashed; color: #64748b; background: transparent; }

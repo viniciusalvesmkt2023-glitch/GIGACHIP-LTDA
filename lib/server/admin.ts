@@ -57,9 +57,18 @@ export type OrderListItem = {
   watchTvStatus: string | null;
 };
 
-export async function listOrders(staff: Staff, filter: { status?: string; q?: string; identityReview?: boolean }) {
+/**
+ * Visões da tela Pedidos (D56). "abertos" (padrão): o que está andando + ativados nos últimos 7 dias;
+ * aguardando pagamento só nas primeiras 24 h. "arquivo": expirados, cancelados, rascunhos e
+ * aguardando pagamento há mais de 24 h. A busca procura em todos.
+ */
+export const ORDER_VIEWS = ["abertos", "arquivo"] as const;
+export type OrderView = (typeof ORDER_VIEWS)[number];
+
+export async function listOrders(staff: Staff, filter: { status?: string; q?: string; identityReview?: boolean; view?: OrderView | null }) {
   void staff;
   const status = filter.status && STATUS_LABEL[filter.status] ? filter.status : null;
+  const view = filter.view ?? null;
   const q = filter.q?.trim() || null;
   // "8" ou "#8" → só o pedido de número 8 (fim do código GC-AAAA-00008)
   const numero = q && /^#?\d{1,7}$/.test(q) ? String(Number(q.replace("#", ""))) : null;
@@ -74,12 +83,25 @@ export async function listOrders(staff: Staff, filter: { status?: string; q?: st
            o.identity_status::text, o.contract_status::text, o.device_status::text, o.created_at, o.watch_tv_status
     from public.orders o join public.customers c on c.id = o.customer_id
     where (${status}::text is null or o.status::text = ${status})
+      and (${status}::text is distinct from 'aguardando_pagamento' or o.created_at > now() - interval '24 hours')
+      and (${view}::text is distinct from 'abertos' or (
+            o.status in ('pronto_para_ativacao', 'em_ativacao', 'em_andamento', 'pendencia')
+            or (o.status = 'aguardando_pagamento' and o.created_at > now() - interval '24 hours')
+            or (o.status = 'ativado' and o.activated_at > now() - interval '7 days')))
+      and (${view}::text is distinct from 'arquivo' or (
+            o.status in ('expirado', 'cancelado', 'cancelado_reembolso', 'rascunho')
+            or (o.status = 'aguardando_pagamento' and o.created_at <= now() - interval '24 hours')))
       and (${filter.identityReview ?? false} = false or o.identity_status = 'in_review')
       and (${q}::text is null
            or (${numero}::text is not null and ltrim(split_part(o.code, '-', 3), '0') = ${numero})
            or (${numero}::text is null and (o.code ilike ${"%" + (q ?? "") + "%"} or c.full_name ilike ${"%" + (q ?? "") + "%"}
                or c.email::text ilike ${"%" + (q ?? "") + "%"})))
-    order by o.created_at desc
+    -- "Em aberto": primeiro o que precisa do dono, depois o que está com o cliente, por último os ativados
+    order by case when ${view}::text = 'abertos' then
+               case o.status::text when 'pronto_para_ativacao' then 0 when 'pendencia' then 1 when 'em_ativacao' then 2
+                                   when 'em_andamento' then 3 when 'aguardando_pagamento' then 4 else 5 end
+             else 0 end,
+             o.created_at desc
     limit 200`;
   return rows.map<OrderListItem>((r) => ({
     id: r.id,
@@ -178,6 +200,20 @@ export async function salesSeries(staff: Staff, de: string, ate: string, agrupar
 /** Quantos pedidos em cada status (filtros da lista de pedidos). */
 export async function orderStatusCounts(staff: Staff): Promise<Record<string, number>> {
   void staff;
-  const rows = await sql()<{ status: string; n: number }[]>`select status::text, count(*)::int as n from public.orders group by status`;
+  const rows = await sql()<{ status: string; n: number }[]>`
+    select status::text, count(*)::int as n from public.orders
+    where status <> 'aguardando_pagamento' or created_at > now() - interval '24 hours'
+    group by status
+    union all
+    select 'abertos', count(*)::int from public.orders o
+    where o.status in ('pronto_para_ativacao', 'em_ativacao', 'em_andamento', 'pendencia')
+       or (o.status = 'aguardando_pagamento' and o.created_at > now() - interval '24 hours')
+       or (o.status = 'ativado' and o.activated_at > now() - interval '7 days')
+    union all
+    select 'arquivo', count(*)::int from public.orders o
+    where o.status in ('expirado', 'cancelado', 'cancelado_reembolso', 'rascunho')
+       or (o.status = 'aguardando_pagamento' and o.created_at <= now() - interval '24 hours')
+    union all
+    select 'total', count(*)::int from public.orders`;
   return Object.fromEntries(rows.map((r) => [r.status, r.n]));
 }
