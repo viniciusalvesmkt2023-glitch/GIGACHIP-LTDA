@@ -14,7 +14,7 @@ html[data-tema="escuro"] .pn-side {
     background: #24282e
 }
 html[data-tema="escuro"] .pn-brand span {
-    background: #283034;
+    background: #2b2f35;
     color: var(--pn-blue)
 }
 html[data-tema="escuro"] .pn-group-title {
@@ -39,7 +39,7 @@ html[data-tema="escuro"] .pn-link:focus-visible {
     outline: 2px solid var(--pn-blue)
 }
 html[data-tema="escuro"] .pn-link.is-active {
-    background: #283035;
+    background: #2b2f35;
     color: #69a5db
 }
 html[data-tema="escuro"] .pn-link.is-active::before {
@@ -147,7 +147,7 @@ html[data-tema="escuro"] .pn-todo-item.is-on::after {
     color: rgb(255 255 255 / 0.9)
 }
 html[data-tema="escuro"] .pn-alldone {
-    background: #28312c;
+    background: #2a2f35;
     color: #76b385
 }
 html[data-tema="escuro"] .pn-stat {
@@ -180,7 +180,7 @@ html[data-tema="escuro"] .pn-funnel span {
     color: #8796aa
 }
 html[data-tema="escuro"] .pn-funnel i {
-    background: #2e3439
+    background: #2f343a
 }
 html[data-tema="escuro"] .pn-funnel i b {
     background: linear-gradient(90deg, #324b55, #1d74ad)
@@ -395,7 +395,7 @@ html[data-tema="escuro"] .od-track li {
     background: #24282e
 }
 html[data-tema="escuro"] .od-track li > span {
-    border: 2px solid #494f57;
+    border: 2px solid #4a4f55;
     color: #fff
 }
 html[data-tema="escuro"] .od-track li.is-ok > span {
@@ -423,10 +423,10 @@ html[data-tema="escuro"] .pn-card.od-activate .pn-card-title {
 }
 html[data-tema="escuro"] .pn-card.od-done {
     border: 2px solid #3d5544;
-    background: linear-gradient(180deg, #262d28, #24282e 60%)
+    background: linear-gradient(180deg, #272c31, #24282e 60%)
 }
 html[data-tema="escuro"] .od-timeline li {
-    border-left: 2px solid #3f464b
+    border-left: 2px solid #41454b
 }
 html[data-tema="escuro"] .od-timeline li::before {
     background: #24282e;
@@ -453,7 +453,7 @@ html[data-tema="escuro"] .ln-btn:hover {
 }
 html[data-tema="escuro"] .ln-sheet {
     border: 1px solid #354e3e;
-    background: linear-gradient(90deg, #262d28, #24282e 70%)
+    background: linear-gradient(90deg, #272c31, #24282e 70%)
 }
 html[data-tema="escuro"] .ln-sheet-icon {
     background: #203428;
@@ -561,7 +561,7 @@ html[data-tema="escuro"] .rp-field select:focus {
     border-color: #01a3ec
 }
 html[data-tema="escuro"] .rp-color i {
-    border: 1px solid #494f57
+    border: 1px solid #4a4f55
 }
 html[data-tema="escuro"] .rp-color i.is-none {
     background: repeating-linear-gradient(45deg, #24282e 0 3px, #32363c 3px 5px) !important
@@ -646,7 +646,7 @@ html[data-tema="escuro"] .in-kpi small {
     color: #8796aa
 }
 html[data-tema="escuro"] a.in-kpi:hover {
-    border-color: #494f57
+    border-color: #4a4f55
 }
 html[data-tema="escuro"] .in-kpi.is-red span {
     color: #ee6d61
@@ -663,7 +663,7 @@ html[data-tema="escuro"] .in-kpi.is-red.is-on {
 }
 html[data-tema="escuro"] .in-kpi.is-green.is-on {
     border-color: #354e3e;
-    background: linear-gradient(180deg, #262d28, #24282e)
+    background: linear-gradient(180deg, #272c31, #24282e)
 }
 html[data-tema="escuro"] .in-sec.is-red .in-sec-icon {
     background: #403030;
@@ -1034,7 +1034,7 @@ html[data-tema="escuro"] .vg-plans b {
     color: var(--vg-ink)
 }
 html[data-tema="escuro"] .vg-note {
-    background: #302b25;
+    background: #282c32;
     color: #df8367
 }
 html[data-tema="escuro"] .vg-mini {
@@ -1051,7 +1051,7 @@ html[data-tema="escuro"] .vg-mini small {
     color: var(--vg-muted)
 }
 html[data-tema="escuro"] .vg-mini.is-warn {
-    background: #302b25
+    background: #282c32
 }
 html[data-tema="escuro"] .vg-mini.is-warn small {
     color: #df8367
@@ -1116,7 +1116,7 @@ html[data-tema="escuro"] .rc-line-p {
     stroke: #64748b
 }
 html[data-tema="escuro"] .rc-cross {
-    border-left: 1px solid #494f57
+    border-left: 1px solid #4a4f55
 }
 html[data-tema="escuro"] .rc-dot {
     background: #1d74ad;
@@ -1140,7 +1140,7 @@ html[data-tema="escuro"] .rc-tip i {
     border-top-color: #38bdf8
 }
 html[data-tema="escuro"] .rc-tip i.is-p {
-    border-top-color: #494f57
+    border-top-color: #4a4f55
 }
 html[data-tema="escuro"] .rc-axis span {
     color: #758293
@@ -1269,7 +1269,7 @@ html[data-tema="escuro"] .od2-hot {
 }
 html[data-tema="escuro"] .od2-ok {
     border-color: #354e3e;
-    background: linear-gradient(180deg, #262d28, #24282e 70%)
+    background: linear-gradient(180deg, #272c31, #24282e 70%)
 }
 html[data-tema="escuro"] .pl2 {
     --ink: #afc1dd
@@ -1342,7 +1342,7 @@ html[data-tema="escuro"] .pl2-go {
 html[data-tema="escuro"] .pl2-empty {
     color: var(--muted);
     background: #24282e;
-    border: 1px dashed #434950
+    border: 1px dashed #44494f
 }
 html[data-tema="escuro"] .om-btn {
     border: 0;
@@ -1407,7 +1407,7 @@ html[data-tema="escuro"] .om-card label {
     color: #9fadc1
 }
 html[data-tema="escuro"] .om-card textarea {
-    border: 1.5px solid #434950
+    border: 1.5px solid #44494f
 }
 html[data-tema="escuro"] .om-card textarea:focus {
     outline: none;
@@ -1420,7 +1420,7 @@ html[data-tema="escuro"] .om-x {
 }
 html[data-tema="escuro"] .om-actions button,
 html[data-tema="escuro"] .om-card > .om-primary {
-    border: 1px solid #434950;
+    border: 1px solid #44494f;
     background: #24282e
 }
 html[data-tema="escuro"] .om-actions .om-danger {
@@ -1435,7 +1435,7 @@ html[data-tema="escuro"] .om-card > .om-primary {
     color: #fff
 }
 html[data-tema="escuro"] .om-ok {
-    background: #262d28;
+    background: #272c31;
     color: #76b385 !important
 }
 html[data-tema="escuro"] .om-err {
@@ -1509,7 +1509,7 @@ html[data-tema="escuro"] .od2-muted {
     color: #8796aa
 }
 html[data-tema="escuro"] .od2-warn {
-    background: #2d2a21;
+    background: #262b30;
     color: #d58965
 }
 html[data-tema="escuro"] .od2-hist summary b {
@@ -1522,7 +1522,7 @@ html[data-tema="escuro"] .od2-hist summary::after {
     color: #758293
 }
 html[data-tema="escuro"] .od2-btn {
-    border: 1px solid #434950;
+    border: 1px solid #44494f;
     background: #24282e;
     color: #afc1dd
 }
@@ -1538,7 +1538,7 @@ html[data-tema="escuro"] .od2 details:not(.od2-hist) {
     border: 0 !important
 }
 html[data-tema="escuro"] .od2 details:not(.od2-hist) > summary {
-    border: 1px solid #434950;
+    border: 1px solid #44494f;
     background: #24282e;
     color: #afc1dd
 }
@@ -1601,7 +1601,7 @@ html[data-tema="escuro"] .qu-drop.is-over {
 }
 html[data-tema="escuro"] .qu-drop.has-file {
     border-color: #354e3e;
-    background: #262d28
+    background: #272c31
 }
 html[data-tema="escuro"] .qu-cloud {
     background: #24282e;
@@ -1634,11 +1634,11 @@ html[data-tema="escuro"] .qu-send {
     color: #fff
 }
 html[data-tema="escuro"] .qu-cancel {
-    border: 1px solid #434950;
+    border: 1px solid #44494f;
     background: #24282e
 }
 html[data-tema="escuro"] .qu-ok {
-    background: #262d28;
+    background: #272c31;
     color: #76b385
 }
 html[data-tema="escuro"] .qu-err {
@@ -1668,7 +1668,7 @@ html[data-tema="escuro"] .af-grid small {
 }
 html[data-tema="escuro"] .af select,
 html[data-tema="escuro"] .af input {
-    border: 1.5px solid #434950;
+    border: 1.5px solid #44494f;
     background: #24282e;
     color: #afc1dd
 }
@@ -1696,7 +1696,7 @@ html[data-tema="escuro"] .af-go {
     color: #fff
 }
 html[data-tema="escuro"] .af-ok {
-    background: #262d28;
+    background: #272c31;
     color: #76b385
 }
 html[data-tema="escuro"] .af-err {
@@ -1742,14 +1742,14 @@ html[data-tema="escuro"] .af-np-nada {
 }
 html[data-tema="escuro"] .af-np-sel {
     border: 1px solid #3d5544;
-    background: #262d28;
+    background: #272c31;
     color: #76b385
 }
 html[data-tema="escuro"] .af-np-sel strong {
     color: #afc1dd
 }
 html[data-tema="escuro"] .af-np-sel button {
-    border: 1px solid #494f57;
+    border: 1px solid #4a4f55;
     background: #24282e;
     color: #afc1dd
 }
@@ -1764,7 +1764,7 @@ html[data-tema="escuro"] .om-pop .is-warn svg {
     color: #c06f22
 }
 html[data-tema="escuro"] .om-pop .is-warn:hover {
-    background: #2d2a21
+    background: #262b30
 }
 html[data-tema="escuro"] .lm-list {
     color: #9fadc1
@@ -1893,7 +1893,7 @@ html[data-tema="escuro"] .ln2-more {
 
 /* ---- inadimplencia/inadimplencia.css ---- */
 html[data-tema="escuro"] .in2 .in-sec .in-act .in-baixa-btn {
-    border: 1px solid #434950;
+    border: 1px solid #44494f;
     background: #24282e;
     color: #96a4b7
 }
@@ -1929,7 +1929,7 @@ html[data-tema="escuro"] .in-baixa-check small {
     color: #8796aa
 }
 html[data-tema="escuro"] .om-card .in-baixa-dica {
-    background: #2d2a21;
+    background: #262b30;
     color: #d58965
 }
 html[data-tema="escuro"] .in2-baixados {
@@ -1964,7 +1964,7 @@ html[data-tema="escuro"] .in-avatar.is-gray {
     color: #8796aa
 }
 html[data-tema="escuro"] .in-undo {
-    border: 1px solid #434950;
+    border: 1px solid #44494f;
     background: #24282e;
     color: #afc1dd
 }
@@ -1979,11 +1979,11 @@ html[data-tema="escuro"] .ig2-sum {
     border: 1px solid #41464c
 }
 html[data-tema="escuro"] .ig2-sum.is-ok {
-    background: linear-gradient(90deg, #262d28, #24282e 55%);
+    background: linear-gradient(90deg, #272c31, #24282e 55%);
     border-color: #354e3e
 }
 html[data-tema="escuro"] .ig2-sum.is-bad {
-    background: linear-gradient(90deg, #302b25, #24282e 55%);
+    background: linear-gradient(90deg, #282c32, #24282e 55%);
     border-color: #584732
 }
 html[data-tema="escuro"] .ig2-sum-ic {
@@ -2103,7 +2103,7 @@ html[data-tema="escuro"] .gc-wc {
     --tick: rgb(222 222 222 / 0.45);
     --ok-bg: #272b31;
     --ok-fg: #76b385;
-    --warn-bg: #302b25
+    --warn-bg: #282c32
 }
 html[data-tema="escuro"] .gc-wc .ad-card {
     background: var(--card);
@@ -2802,42 +2802,42 @@ html[data-tema="escuro"] .gc-wc .fn-how ul {
 /* ---- ajustes feitos à mão (fundo da página, Tailwind e campos) ---- */
 html[data-tema="escuro"] {
   color-scheme: dark;
-  --background: #23282f;
-  --foreground: #d3d8de;
-  --muted: #9099a5;
-  --surface: #1a1e25;
-  --border: #3b4047;
-  --brand-soft: #242f3d;
+  --background: #24282e;
+  --foreground: #d2d8df;
+  --muted: #9199a4;
+  --surface: #1a1e24;
+  --border: #3c4046;
+  --brand-soft: #1e323f;
 }
 html[data-tema="escuro"] body {
-  background: #1a1e25;
+  background: #1a1e24;
 }
 html[data-tema="escuro"] .pn-root {
   background:
     radial-gradient(60% 40% at 70% 0%, rgb(1 186 254 / 0.04), transparent 70%),
-    #1a1e25;
+    #1a1e24;
 }
 html[data-tema="escuro"] .pn-main .bg-white,
 html[data-tema="escuro"] .bg-white {
-  background-color: #23282f;
+  background-color: #24282e;
 }
 html[data-tema="escuro"] .text-foreground,
 html[data-tema="escuro"] .text-ink {
-  color: #d3d8de;
+  color: #d2d8df;
 }
 html[data-tema="escuro"] .border-border {
-  border-color: #3b4047;
+  border-color: #3c4046;
 }
 html[data-tema="escuro"] .bg-surface {
-  background-color: #1a1e25;
+  background-color: #1a1e24;
 }
 html[data-tema="escuro"] .hover\:bg-surface:hover {
-  background-color: #2c3137;
+  background-color: #2c3136;
 }
 html[data-tema="escuro"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html[data-tema="escuro"] select,
 html[data-tema="escuro"] textarea {
-  color: #d3d8de;
+  color: #d2d8df;
 }
 html[data-tema="escuro"] input::placeholder,
 html[data-tema="escuro"] textarea::placeholder {
@@ -2845,11 +2845,11 @@ html[data-tema="escuro"] textarea::placeholder {
 }
 /* Conversas e funis: "navy" é texto forte e também fundo do botão marcado; WhatsApp escuro */
 html[data-tema="escuro"] .gc-wc {
-  --navy: #d3d8de;
+  --navy: #d2d8df;
   --on-navy: #0f172a;
-  --wa-bg: #1c2329;
+  --wa-bg: #1a2224;
   --wall-dot: rgb(255 255 255 / 0.035);
-  --bubble-in: #2a343c;
+  --bubble-in: #2e3638;
   --bubble-out: #1f4a3b;
 }
 html[data-tema="escuro"] img[src$="logo-gigachip.png"] {

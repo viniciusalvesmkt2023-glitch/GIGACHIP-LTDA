@@ -39,6 +39,16 @@ function arquivosCss() {
   return [...ORDEM.filter((f) => todos.includes(f)), ...todos.filter((f) => !ORDEM.includes(f))];
 }
 
+// ------------------------------------------------------------------ paleta do escuro
+// card = claridade dos cartões (o que era branco); pagina = fundo da página; c/h = quanto de cor
+// (e qual tom) os cinzas levam; texto = claridade do texto principal (D67).
+export const PALETAS = {
+  suave: { card: 0.275, pagina: 0.235, c: 0.012, h: 255, texto: 0.88 },
+  grafite: { card: 0.255, pagina: 0.205, c: 0.003, h: 255, texto: 0.88 },
+  marinho: { card: 0.265, pagina: 0.215, c: 0.032, h: 258, texto: 0.9 },
+};
+const P = PALETAS[process.env.TEMA_PALETA ?? "suave"] ?? PALETAS.suave;
+
 // ------------------------------------------------------------------ cores (sRGB ⇄ OKLCH)
 
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -79,9 +89,9 @@ export function corEscura(rgb, alpha, papel) {
   const { L } = o;
   // Escuro "suave" (D67): cinza-azulado em vez de quase preto, texto sem branco puro e cores
   // menos saturadas — cansa menos a vista em horas de atendimento.
-  const neutro = (x) => (x.C < 0.012 ? { ...x, C: 0.012, H: 255 } : x);
-  const texto = () => ({ ...o, L: 0.9 - 0.42 * L, C: o.C * 0.85 });
-  const fundo = () => neutro({ ...o, L: 0.275 + (1 - L) * 0.8, C: Math.min(o.C * 0.8, 0.035) });
+  const neutro = (x) => (x.C < 0.02 ? { ...x, C: P.c, H: P.h } : x);
+  const texto = () => ({ ...o, L: P.texto + 0.02 - 0.42 * L, C: o.C * 0.85 });
+  const fundo = () => neutro({ ...o, L: P.card + (1 - L) * 0.8, C: Math.min(o.C * 0.8, 0.035) });
 
   if (papel === "sombra") {
     // Só o "anel" branco em volta de marcas vira cor de fundo; sombras escuras ficam
@@ -103,7 +113,7 @@ export function corEscura(rgb, alpha, papel) {
   if (p === "borda") {
     // Borda branca = "vão" entre marcas: some no fundo escuro
     if (L > 0.98 && alpha > 0.9) return escrever(oklchParaRgb(fundo()), alpha);
-    if (L > 0.8) return escrever(oklchParaRgb(neutro({ ...o, L: 0.36 + (1 - L) * 0.5, C: Math.min(o.C * 0.8, 0.04) })), alpha);
+    if (L > 0.8) return escrever(oklchParaRgb(neutro({ ...o, L: P.card + 0.085 + (1 - L) * 0.5, C: Math.min(o.C * 0.8, 0.04) })), alpha);
     if (L < 0.45) return escrever(oklchParaRgb(texto()), alpha);
     return null;
   }
@@ -194,45 +204,57 @@ export function gerarDe(css, origem = "") {
   return saida.toString();
 }
 
+const cor = (L, c = P.c, h = P.h) => escrever(oklchParaRgb({ L, C: c, H: h }), 1);
+const K = {
+  card: cor(P.card),
+  pagina: cor(P.pagina),
+  hover: cor(P.card + 0.035),
+  borda: cor(P.card + 0.095),
+  texto: cor(P.texto, Math.min(P.c, 0.012)),
+  muted: cor(0.68, Math.min(P.c * 1.6, 0.03)),
+  brandSoft: cor(P.card + 0.03, 0.035, 240),
+  wa: cor(P.pagina + 0.01, 0.012, 220),
+  balaoIn: cor(P.card + 0.05, 0.012, 220),
+};
 const MANUAL = `/* ---- ajustes feitos à mão (fundo da página, Tailwind e campos) ---- */
 ${ESCURO} {
   color-scheme: dark;
-  --background: #23282f;
-  --foreground: #d3d8de;
-  --muted: #9099a5;
-  --surface: #1a1e25;
-  --border: #3b4047;
-  --brand-soft: #242f3d;
+  --background: ${K.card};
+  --foreground: ${K.texto};
+  --muted: ${K.muted};
+  --surface: ${K.pagina};
+  --border: ${K.borda};
+  --brand-soft: ${K.brandSoft};
 }
 ${ESCURO} body {
-  background: #1a1e25;
+  background: ${K.pagina};
 }
 ${ESCURO} .pn-root {
   background:
     radial-gradient(60% 40% at 70% 0%, rgb(1 186 254 / 0.04), transparent 70%),
-    #1a1e25;
+    ${K.pagina};
 }
 ${ESCURO} .pn-main .bg-white,
 ${ESCURO} .bg-white {
-  background-color: #23282f;
+  background-color: ${K.card};
 }
 ${ESCURO} .text-foreground,
 ${ESCURO} .text-ink {
-  color: #d3d8de;
+  color: ${K.texto};
 }
 ${ESCURO} .border-border {
-  border-color: #3b4047;
+  border-color: ${K.borda};
 }
 ${ESCURO} .bg-surface {
-  background-color: #1a1e25;
+  background-color: ${K.pagina};
 }
 ${ESCURO} .hover\\:bg-surface:hover {
-  background-color: #2c3137;
+  background-color: ${K.hover};
 }
 ${ESCURO} input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 ${ESCURO} select,
 ${ESCURO} textarea {
-  color: #d3d8de;
+  color: ${K.texto};
 }
 ${ESCURO} input::placeholder,
 ${ESCURO} textarea::placeholder {
@@ -240,11 +262,11 @@ ${ESCURO} textarea::placeholder {
 }
 /* Conversas e funis: "navy" é texto forte e também fundo do botão marcado; WhatsApp escuro */
 ${ESCURO} .gc-wc {
-  --navy: #d3d8de;
+  --navy: ${K.texto};
   --on-navy: #0f172a;
-  --wa-bg: #1c2329;
+  --wa-bg: ${K.wa};
   --wall-dot: rgb(255 255 255 / 0.035);
-  --bubble-in: #2a343c;
+  --bubble-in: ${K.balaoIn};
   --bubble-out: #1f4a3b;
 }
 ${ESCURO} img[src$="logo-gigachip.png"] {
