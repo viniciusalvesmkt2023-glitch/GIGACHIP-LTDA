@@ -77,9 +77,11 @@ function escrever([r, g, b], a) {
 export function corEscura(rgb, alpha, papel) {
   const o = rgbParaOklch(rgb);
   const { L } = o;
-  const neutro = (x) => (x.C < 0.012 ? { ...x, C: 0.014, H: 258 } : x);
-  const texto = () => ({ ...o, L: 0.96 - 0.5 * L });
-  const fundo = () => neutro({ ...o, L: 0.21 + (1 - L), C: Math.min(o.C * 1.5, 0.09) });
+  // Escuro "suave" (D67): cinza-azulado em vez de quase preto, texto sem branco puro e cores
+  // menos saturadas — cansa menos a vista em horas de atendimento.
+  const neutro = (x) => (x.C < 0.012 ? { ...x, C: 0.012, H: 255 } : x);
+  const texto = () => ({ ...o, L: 0.9 - 0.42 * L, C: o.C * 0.85 });
+  const fundo = () => neutro({ ...o, L: 0.275 + (1 - L) * 0.8, C: Math.min(o.C * 0.8, 0.035) });
 
   if (papel === "sombra") {
     // Só o "anel" branco em volta de marcas vira cor de fundo; sombras escuras ficam
@@ -92,14 +94,16 @@ export function corEscura(rgb, alpha, papel) {
   if (p === "auto") p = L > 0.75 ? "fundo" : L < 0.45 ? "texto" : "manter";
   if (p === "fundo") {
     if (L > 0.75) return escrever(oklchParaRgb(fundo()), alpha);
-    if (L < 0.45) return escrever(oklchParaRgb({ ...o, L: Math.max(L, 0.27) }), alpha);
+    if (L < 0.45) return escrever(oklchParaRgb({ ...o, L: Math.max(L, 0.32) }), alpha);
+    // Cores fortes (botões, cartões em degradê): um pouco mais calmas, texto branco continua legível
+    if (o.C > 0.08) return escrever(oklchParaRgb({ ...o, L: L * 0.92, C: o.C * 0.85 }), alpha);
     return null;
   }
   if (p === "texto") return L < 0.75 ? escrever(oklchParaRgb(texto()), alpha) : null;
   if (p === "borda") {
     // Borda branca = "vão" entre marcas: some no fundo escuro
     if (L > 0.98 && alpha > 0.9) return escrever(oklchParaRgb(fundo()), alpha);
-    if (L > 0.8) return escrever(oklchParaRgb(neutro({ ...o, L: 0.31 + (1 - L) * 0.6, C: Math.min(o.C * 1.5, 0.08) })), alpha);
+    if (L > 0.8) return escrever(oklchParaRgb(neutro({ ...o, L: 0.36 + (1 - L) * 0.5, C: Math.min(o.C * 0.8, 0.04) })), alpha);
     if (L < 0.45) return escrever(oklchParaRgb(texto()), alpha);
     return null;
   }
@@ -193,42 +197,42 @@ export function gerarDe(css, origem = "") {
 const MANUAL = `/* ---- ajustes feitos à mão (fundo da página, Tailwind e campos) ---- */
 ${ESCURO} {
   color-scheme: dark;
-  --background: #161d2b;
-  --foreground: #e2e8f0;
-  --muted: #94a3b8;
-  --surface: #0e1420;
-  --border: #2b3546;
-  --brand-soft: #12283a;
+  --background: #23282f;
+  --foreground: #d3d8de;
+  --muted: #9099a5;
+  --surface: #1a1e25;
+  --border: #3b4047;
+  --brand-soft: #242f3d;
 }
 ${ESCURO} body {
-  background: #0e1420;
+  background: #1a1e25;
 }
 ${ESCURO} .pn-root {
   background:
-    radial-gradient(60% 40% at 70% 0%, rgb(1 186 254 / 0.08), transparent 70%),
-    #0e1420;
+    radial-gradient(60% 40% at 70% 0%, rgb(1 186 254 / 0.04), transparent 70%),
+    #1a1e25;
 }
 ${ESCURO} .pn-main .bg-white,
 ${ESCURO} .bg-white {
-  background-color: #161d2b;
+  background-color: #23282f;
 }
 ${ESCURO} .text-foreground,
 ${ESCURO} .text-ink {
-  color: #e2e8f0;
+  color: #d3d8de;
 }
 ${ESCURO} .border-border {
-  border-color: #2b3546;
+  border-color: #3b4047;
 }
 ${ESCURO} .bg-surface {
-  background-color: #0e1420;
+  background-color: #1a1e25;
 }
 ${ESCURO} .hover\\:bg-surface:hover {
-  background-color: #1d2636;
+  background-color: #2c3137;
 }
 ${ESCURO} input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 ${ESCURO} select,
 ${ESCURO} textarea {
-  color: #e2e8f0;
+  color: #d3d8de;
 }
 ${ESCURO} input::placeholder,
 ${ESCURO} textarea::placeholder {
@@ -236,15 +240,15 @@ ${ESCURO} textarea::placeholder {
 }
 /* Conversas e funis: "navy" é texto forte e também fundo do botão marcado; WhatsApp escuro */
 ${ESCURO} .gc-wc {
-  --navy: #e2e8f0;
+  --navy: #d3d8de;
   --on-navy: #0f172a;
-  --wa-bg: #0b141a;
+  --wa-bg: #1c2329;
   --wall-dot: rgb(255 255 255 / 0.035);
-  --bubble-in: #1f2c34;
-  --bubble-out: #144d37;
+  --bubble-in: #2a343c;
+  --bubble-out: #1f4a3b;
 }
 ${ESCURO} img[src$="logo-gigachip.png"] {
-  filter: brightness(1.15);
+  filter: brightness(1.05);
 }
 `;
 

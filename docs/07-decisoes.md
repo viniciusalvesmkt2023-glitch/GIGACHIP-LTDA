@@ -935,3 +935,5 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   painel (fundos claros viram escuros, textos escuros viram claros, as cores da marca ficam). Mexeu
   em algum .css do painel? Rode o comando; o teste `tema-escuro` acusa se esquecer.
 - O tema é aplicado antes de a tela aparecer (sem piscar branco).
+- Escuro "suave": fundo cinza-azulado (não quase preto), texto sem branco puro e cores fortes um
+  pouco mais calmas — cansa menos a vista em horas de atendimento.
