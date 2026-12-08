@@ -56,9 +56,21 @@ describe("transições", () => {
     expect(canTransition("em_andamento", "ativado", "staff")).toBe(false);
   });
   it("estados finais não saem do lugar", () => {
-    expect(isFinal("ativado")).toBe(true);
+    expect(isFinal("cancelado")).toBe(true);
     expect(isFinal("cancelado_reembolso")).toBe(true);
+    expect(isFinal("expirado")).toBe(true);
     expect(canTransition("ativado", "pendencia", "staff")).toBe(false);
+  });
+  it("ativado só sai para cancelado/reembolsado, e só pela equipe (D59)", () => {
+    expect(isFinal("ativado")).toBe(false);
+    expect(canTransition("ativado", "cancelado", "staff")).toBe(true);
+    expect(canTransition("ativado", "cancelado_reembolso", "staff")).toBe(true);
+    expect(canTransition("ativado", "cancelado", "system")).toBe(false);
+    expect(canTransition("ativado", "cancelado", "customer")).toBe(false);
+    expect(canTransition("cancelado", "ativado", "staff")).toBe(false);
+    // sem pagamento não existe reembolso
+    expect(canTransition("aguardando_pagamento", "cancelado_reembolso", "staff")).toBe(false);
+    expect(canTransition("aguardando_pagamento", "cancelado", "staff")).toBe(true);
   });
 });
 

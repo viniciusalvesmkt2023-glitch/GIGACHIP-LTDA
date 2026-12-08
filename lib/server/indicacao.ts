@@ -69,8 +69,8 @@ export async function linkReferralManually(staff: Staff, orderId: string, codeOr
   if (o.referred_by) return { ok: false, message: "Este pedido já tem uma indicação." };
   await attachReferral(orderId, referrer, "manual");
   await sql()`
-    insert into public.audit_log (actor_type, actor_id, action, entity, entity_id, metadata)
-    values ('staff', ${staff.id}, 'indicacao_vinculada', 'orders', ${orderId}, ${sql().json({ referrer })})`;
+    insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
+    values (${staff.id}, 'indicacao_vinculada', 'orders', ${orderId}, ${sql().json({ referrer })})`;
   return { ok: true, message: "Indicação vinculada. Quando a linha for ativada, quem indicou ganha os 20%." };
 }
 

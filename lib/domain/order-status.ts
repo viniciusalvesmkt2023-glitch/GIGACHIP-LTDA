@@ -69,23 +69,32 @@ const TRANSITIONS: Record<OrderStatus, Partial<Record<OrderStatus, ActorType[]>>
   em_andamento: {
     pronto_para_ativacao: ["system"],
     pendencia: ["system", "staff", "webhook"],
+    cancelado: ["staff"],
     cancelado_reembolso: ["staff"],
   },
   pronto_para_ativacao: {
     em_ativacao: ["staff"],
     pendencia: ["system", "staff", "webhook"],
+    cancelado: ["staff"],
     cancelado_reembolso: ["staff"],
   },
   em_ativacao: {
     pronto_para_ativacao: ["staff"],
     ativado: ["staff"],
     pendencia: ["staff", "webhook"],
+    cancelado: ["staff"],
+    cancelado_reembolso: ["staff"],
   },
   pendencia: {
     em_andamento: ["staff"],
+    cancelado: ["staff"],
     cancelado_reembolso: ["staff"],
   },
-  ativado: {},
+  // Cliente cancelou o plano (ou pediu reembolso) depois de ativar: só a equipe marca (D59)
+  ativado: {
+    cancelado: ["staff"],
+    cancelado_reembolso: ["staff"],
+  },
   expirado: {},
   cancelado: {},
   cancelado_reembolso: {},
@@ -93,6 +102,11 @@ const TRANSITIONS: Record<OrderStatus, Partial<Record<OrderStatus, ActorType[]>>
 
 export function canTransition(from: OrderStatus, to: OrderStatus, actor: ActorType): boolean {
   return TRANSITIONS[from][to]?.includes(actor) ?? false;
+}
+
+/** Menu "⋮" do pedido (D59): a equipe pode marcar como cancelado ou reembolsado? */
+export function staffCanClose(status: OrderStatus, to: "cancelado" | "cancelado_reembolso"): boolean {
+  return canTransition(status, to, "staff");
 }
 
 export function isFinal(status: OrderStatus): boolean {

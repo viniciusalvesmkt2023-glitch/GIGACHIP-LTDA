@@ -849,3 +849,17 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   faixa **Próximo passo** (o que falta para o pedido andar); etapas com ícones e datas; duas colunas —
   à esquerda o que fazer (Ativar linha, QR code, Contrato, Identidade, Watch TV, Histórico), à direita
   fixos Cliente, Plano e pagamento, Aparelho/chip e Indicação. Ações e permissões continuam as mesmas.
+
+## D59 — Menu "⋮" do pedido (cancelar, reembolsar, avançar) e detalhe reorganizado (08/12/2026)
+
+- Na lista e no detalhe, o **⋮** abre: Abrir pedido; **Avançar etapa** conforme a situação (Ativar linha
+  · "Assinou fora? Avançar etapa" · Resolver pendência); **Marcar como cancelado** (cliente cancelou o
+  plano) e **Marcar como reembolsado** — só dono e administrador, com **motivo obrigatório** (fica no
+  histórico e na auditoria) e confirmação.
+- Cancelar/reembolsar: **apaga a assinatura no Asaas** (para de cobrar), cancela cobranças pendentes e
+  a Watch TV, e a linha ativa vai para **"Cancelar na Vivo"** (tela Linhas). **A devolução do dinheiro
+  é feita pelo dono no Asaas** (o sistema não mexe em dinheiro). Agora um pedido **ativado** também pode
+  ser cancelado/reembolsado pela equipe (regra em `lib/domain/order-status.ts`).
+- Detalhe: cartões com ícone e selo de situação; dados em lista "rótulo → valor" com botão de copiar
+  (e-mail, celular); Contrato antes de Identidade; **Histórico fechado** (abre ao tocar).
+- Corrigido: "vincular indicação na mão" gravava a auditoria numa coluna que não existe (dava erro).

@@ -8,6 +8,8 @@ import { requireStaff } from "@/lib/server/staff-auth";
 import { pendingWatchTv } from "@/lib/server/watch-tv";
 import { PanelShell, PanelLoading } from "../shell";
 import "./pedidos.css";
+import { OrderMenu } from "./order-menu";
+import { staffCanClose, type OrderStatus } from "@/lib/domain/order-status";
 import { StatusBadge } from "../status-badge";
 
 export const metadata: Metadata = { title: "Pedidos" };
@@ -54,6 +56,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
     pendingWatchTv().catch(() => []), // antes da migração 0016 a lista só fica vazia
   ]);
   const total = counts.total ?? 0;
+  const podeFechar = ["owner", "admin"].includes(staff.role);
+  const podeAvancar = ["owner", "admin", "ativador"].includes(staff.role);
   const href = (s?: string, ver?: string) => {
     const u = new URLSearchParams();
     if (s) u.set("status", s);
@@ -123,7 +127,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
           ];
           const pago = !["aguardando_pagamento", "rascunho", "expirado", "cancelado"].includes(o.status);
           return (
-            <Link key={o.id} href={`/painel/pedidos/${o.id}`} className={`pl2-row ${o.status === "pronto_para_ativacao" ? "is-hot" : ""}`}>
+            <div key={o.id} className="pl2-item">
+            <Link href={`/painel/pedidos/${o.id}`} className={`pl2-row ${o.status === "pronto_para_ativacao" ? "is-hot" : ""}`}>
               <span className="pl2-av">{o.customerName.charAt(0).toUpperCase()}</span>
               <span className="pl2-who">
                 <b>{o.customerName}</b>
@@ -144,8 +149,18 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
                 <StatusBadge status={o.status} />
                 <small>{haQuanto(o.createdAt)}</small>
               </span>
-              <ChevronRight size={18} className="pl2-go" aria-hidden="true" />
             </Link>
+            <OrderMenu
+              orderId={o.id}
+              code={shortOrderNumber(o.code)}
+              status={o.status}
+              contractSigned={o.contractStatus === "signed"}
+              canClose={podeFechar}
+              canCancel={staffCanClose(o.status as OrderStatus, "cancelado")}
+              canRefund={staffCanClose(o.status as OrderStatus, "cancelado_reembolso")}
+              canAdvance={podeAvancar}
+            />
+            </div>
           );
         })}
         {orders.length === 0 && (
