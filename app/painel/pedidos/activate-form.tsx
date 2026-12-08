@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { CalendarClock, Hash, Info, LoaderCircle, Smartphone, User, Zap } from "lucide-react";
+import { useActionState, useState } from "react";
+import { CalendarClock, Check, Hash, Info, LoaderCircle, Search, Smartphone, User, X, Zap } from "lucide-react";
 import type { FormState } from "../actions";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -34,20 +34,10 @@ export function ActivateForm({
 
       <div className="af-step">
         <span className="af-n">1</span>
-        <label className="af-f">
+        <div className="af-f">
           <b>Número ativado na Vivo</b>
-          <select name="lineId" required defaultValue="">
-            <option value="" disabled>
-              {numbers.length ? "Escolha o número que você ativou" : "Nenhum número disponível — cadastre em Linhas"}
-            </option>
-            {numbers.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.label}
-              </option>
-            ))}
-          </select>
-          <small>{numbers.length} {numbers.length === 1 ? "número disponível" : "números disponíveis"} no estoque</small>
-        </label>
+          <NumberPicker numbers={numbers} />
+        </div>
       </div>
 
       <div className="af-step">
@@ -103,5 +93,93 @@ export function ActivateForm({
         {pending ? "Ativando..." : "Confirmar ativação"}
       </button>
     </form>
+  );
+}
+
+const digitos = (v: string) => v.replace(/\D/g, "");
+/** Só o número (sem o aviso "— já na planilha com ... (linha 12)"). */
+const soNumero = (label: string) => label.split(" — ")[0]!;
+
+/** Busca do número: digite parte do número (ex.: 4314 ou 87 98106) e clique para escolher. */
+function NumberPicker({ numbers }: { numbers: { id: string; label: string }[] }) {
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState<{ id: string; label: string } | null>(null);
+  const d = digitos(q);
+  const lista = d ? numbers.filter((n) => digitos(soNumero(n.label)).includes(d)) : numbers;
+
+  if (!numbers.length) return <p className="af-np-vazio">Nenhum número disponível — cadastre em Linhas.</p>;
+
+  if (sel) {
+    return (
+      <div className="af-np-sel">
+        <input type="hidden" name="lineId" value={sel.id} />
+        <Check size={16} />
+        <strong>{sel.label}</strong>
+        <button type="button" onClick={() => { setSel(null); setQ(""); }}>Trocar</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="af-np" style={{ position: "relative" }}>
+      <span className="af-np-busca">
+        <Search size={15} />
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (lista.length === 1) setSel(lista[0]!);
+            }
+          }}
+          placeholder="Digite o número (ex.: 98106 4314)"
+          aria-label="Buscar número do estoque"
+        />
+        {q && (
+          <button type="button" aria-label="Limpar busca" onClick={() => setQ("")}>
+            <X size={14} />
+          </button>
+        )}
+      </span>
+      {/* impede enviar sem escolher */}
+      <input className="af-np-req" name="lineId" required value="" onChange={() => {}} onInvalid={(e) => e.currentTarget.setCustomValidity("Escolha na lista o número que você ativou.")} tabIndex={-1} aria-hidden="true" />
+      <ul className="af-np-lista" role="listbox" aria-label="Números disponíveis">
+        {lista.length === 0 && <li className="af-np-nada">Nenhum número com “{q}” no estoque.</li>}
+        {lista.map((n) => (
+          <li key={n.id}>
+            <button type="button" role="option" aria-selected="false" onClick={() => setSel(n)}>
+              {marcar(n.label, d)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <small>
+        {d ? `${lista.length} de ${numbers.length}` : numbers.length} {numbers.length === 1 ? "número disponível" : "números disponíveis"} no estoque
+        {lista.length === 1 && d ? " · aperte Enter para escolher" : ""}
+      </small>
+    </div>
+  );
+}
+
+/** Destaca, no número formatado, os dígitos que bateram com a busca. */
+function marcar(label: string, d: string) {
+  const num = soNumero(label);
+  if (!d) return label;
+  const pos: number[] = [];
+  for (let i = 0; i < num.length; i++) if (/\d/.test(num[i]!)) pos.push(i);
+  const ini = digitos(num).indexOf(d);
+  if (ini < 0) return label;
+  const a = pos[ini]!;
+  const b = pos[ini + d.length - 1]! + 1;
+  return (
+    <>
+      {label.slice(0, a)}
+      <mark>{label.slice(a, b)}</mark>
+      {label.slice(b)}
+    </>
   );
 }
