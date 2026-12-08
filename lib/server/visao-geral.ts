@@ -52,7 +52,8 @@ export async function overviewNumbers(de: string, ate: string) {
         where status = 'em_aberto' and value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000)) as em_aberto_cents,
       (select count(distinct provider_customer_id)::int from public.overdue_payments
         where status = 'em_aberto' and value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000)) as inadimplentes,
-      (select count(*)::int from public.line_blocks where unblocked_at is null) as bloqueios,
+      (select count(*)::int from public.line_blocks b where b.unblocked_at is null
+        and not exists (select 1 from public.overdue_dismissals x where x.provider_customer_id = b.provider_customer_id)) as bloqueios,
       -- "Para fazer agora" e total recebido (antes eram consultas separadas: cada uma é uma ida e volta ao banco)
       (select count(*)::int from public.orders where status = 'pronto_para_ativacao') as prontos,
       (select count(*)::int from public.orders where status = 'pendencia') as pendencias,
@@ -63,6 +64,7 @@ export async function overviewNumbers(de: string, ate: string) {
           and not exists (select 1 from public.line_blocks b where b.provider_customer_id = p.provider_customer_id and b.unblocked_at is null)) as bloquear,
       (select count(*)::int from public.line_blocks b
         where b.unblocked_at is null
+          and not exists (select 1 from public.overdue_dismissals x where x.provider_customer_id = b.provider_customer_id)
           and not exists (select 1 from public.overdue_payments p where p.provider_customer_id = b.provider_customer_id and p.status = 'em_aberto'
             and p.value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000))) as desbloquear`;
 

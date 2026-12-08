@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Ban, CircleCheck, ExternalLink, Info, Lock, type LucideIcon } from "lucide-react";
+import { Archive, Ban, CircleCheck, ExternalLink, Info, Lock, type LucideIcon } from "lucide-react";
 import { BLOCKED_DAYS_BEFORE_CANCEL } from "@/lib/contract/settings";
 import { formatMsisdn } from "@/lib/domain/lines";
 import { formatBRL } from "@/lib/domain/money";
-import { lastOverdueSync, overdueBoard, type BoardRow } from "@/lib/server/inadimplencia";
+import { lastOverdueSync, listDismissals, overdueBoard, type BoardRow } from "@/lib/server/inadimplencia";
+import { DISMISS_REASONS, isDismissReason } from "@/lib/domain/inadimplencia";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { blockCustomerAction, syncOverdueAction, unblockCustomerAction } from "../actions";
 import { ActionButton, BlockForm, HiddenFieldsButton } from "../forms";
 import { PanelShell, PanelLoading } from "../shell";
+import { DarBaixa, DesfazerBaixa } from "./baixa";
+import "../pedidos/pedidos.css";
+import "./inadimplencia.css";
 
 export const metadata: Metadata = { title: "Inadimplência" };
 
@@ -84,14 +88,19 @@ function Secao({ tone, icon: Icon, title, hint, count, children }: {
 
 async function Content() {
   const staff = await requireStaff(["owner", "admin", "ativador", "financeiro"]);
-  const [board, last] = await Promise.all([overdueBoard(), lastOverdueSync()]);
+  const [board, last, baixados] = await Promise.all([overdueBoard(), lastOverdueSync(), listDismissals().catch(() => [])]);
   const canAct = ["owner", "admin", "ativador"].includes(staff.role);
+  const canBaixa = ["owner", "admin", "financeiro"].includes(staff.role);
+  const canRelease = ["owner", "admin"].includes(staff.role);
+  const baixa = (r: BoardRow) =>
+    canBaixa && <DarBaixa customerId={r.customerId} name={r.name} total={formatBRL(r.totalCents)} hasLines={r.lines.length > 0} canRelease={canRelease} />;
   const linkable = board.linkable.map((l) => ({ id: l.id, label: `${l.sheet_row ? `#${l.sheet_row} · ` : ""}${formatMsisdn(l.msisdn)}${l.name ? ` — ${l.name}` : ""}` }));
   const emAtraso = [...board.bloquear, ...board.bloqueado].reduce((a, r) => a + r.totalCents, 0);
   const paraCancelar = board.bloqueado.filter((r) => (r.blockedDays ?? 0) >= BLOCKED_DAYS_BEFORE_CANCEL).length;
 
   return (
     <PanelShell staff={staff}>
+      <div className="in2">
       <div className="ln-top">
         <div className="pn-head">
           <h1>Inadimplência</h1>
@@ -140,9 +149,10 @@ async function Content() {
                 <strong>{formatBRL(r.totalCents)}</strong>
                 <span className="pd-badge is-red">{dias(r.maxDaysLate)} de atraso</span>
               </div>
-              {canAct && (
+              {(canAct || canBaixa) && (
                 <div className="in-act">
-                  <BlockForm action={blockCustomerAction} customerId={r.customerId} name={r.name} lines={r.lines.length ? null : linkable} suggestedLineId={r.suggestedLineId} />
+                  {canAct && <BlockForm action={blockCustomerAction} customerId={r.customerId} name={r.name} lines={r.lines.length ? null : linkable} suggestedLineId={r.suggestedLineId} />}
+                  {baixa(r)}
                 </div>
               )}
             </div>
@@ -201,15 +211,47 @@ async function Content() {
                   <span className={`pd-badge ${cancelar ? "is-red" : "is-amber"}`}>Bloqueada há {dias(d)}</span>
                   {cancelar && <small className="in-cancel">Já pode cancelar (contrato)</small>}
                 </div>
+                {canBaixa && <div className="in-act">{baixa(r)}</div>}
               </div>
             );
           })}
         </Secao>
       </div>
 
+      {baixados.length > 0 && (
+        <details className="in2-baixados" id="baixados">
+          <summary>
+            <span className="in-sec-icon"><Archive size={18} /></span>
+            <span>
+              <b>Baixados <em>{baixados.length}</em></b>
+              <small>Clientes que saíram da lista (cancelou, pagou por fora, número vendido...). Toque para ver.</small>
+            </span>
+          </summary>
+          <ul>
+            {baixados.map((d) => (
+              <li key={d.customerId}>
+                <span className="in-avatar is-gray">{iniciais(d.name)}</span>
+                <p>
+                  <b>{d.name}</b>
+                  <small>
+                    {isDismissReason(d.reason) ? DISMISS_REASONS[d.reason] : d.reason}
+                    {d.note ? ` — ${d.note}` : ""}
+                  </small>
+                  <small>
+                    {formatBRL(d.totalCents)} em atraso na baixa · {brDateTime(d.at)}{d.by ? ` · por ${d.by}` : ""}
+                  </small>
+                </p>
+                {canBaixa && <DesfazerBaixa customerId={d.customerId} name={d.name} />}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       <p className="in-foot">
         <Info size={14} /> O Asaas marca a cobrança como vencida no dia seguinte ao vencimento. A lista inclui os clientes do site e os da planilha.
       </p>
+      </div>
     </PanelShell>
   );
 }

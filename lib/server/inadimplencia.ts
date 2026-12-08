@@ -1,6 +1,6 @@
 import "server-only";
 import { todayInSaoPaulo } from "@/lib/domain/billing";
-import { customerSituation, daysBetween, daysLate, normalizeName, overdueStateFromAsaas } from "@/lib/domain/inadimplencia";
+import { customerSituation, daysBetween, daysLate, DISMISS_REASONS, isDismissReason, normalizeName, overdueStateFromAsaas } from "@/lib/domain/inadimplencia";
 import { parseDate } from "@/lib/domain/billing";
 import { asaas, AsaasError, type AsaasPayment } from "@/lib/integrations/asaas/client";
 import { reaisToCents } from "@/lib/integrations/asaas/mapping";
@@ -44,9 +44,11 @@ export async function trackAsaasPayment(p: AsaasPayment, cache = new Map<string,
     await sql()`
       insert into public.overdue_payments
         (provider_payment_id, provider_customer_id, customer_name, value_cents, due_date, invoice_url, status)
-      values (${p.id}, ${p.customer}, ${name}, ${reaisToCents(p.value)}, ${p.dueDate}, ${p.invoiceUrl ?? null}, 'em_aberto')
+      values (${p.id}, ${p.customer}, ${name}, ${reaisToCents(p.value)}, ${p.dueDate}, ${p.invoiceUrl ?? null},
+              -- cliente que recebeu baixa (D62): a cobrança nova também fica fora das listas
+              case when exists (select 1 from public.overdue_dismissals d where d.provider_customer_id = ${p.customer}) then 'baixado' else 'em_aberto' end)
       on conflict (provider_payment_id) do update
-        set status = 'em_aberto', value_cents = excluded.value_cents, due_date = excluded.due_date,
+        set status = excluded.status, value_cents = excluded.value_cents, due_date = excluded.due_date,
             invoice_url = excluded.invoice_url, paid_at = null, checked_at = now()`;
     return;
   }
@@ -95,7 +97,7 @@ export async function syncOverdue(opts: { force?: boolean } = {}) {
   // Estavam em atraso e não vieram na lista: pagou, foi removida ou mudou o vencimento
   const stale = await sql()<{ id: string }[]>`
     select provider_payment_id as id from public.overdue_payments
-    where status = 'em_aberto' and checked_at < ${started}
+    where status in ('em_aberto', 'baixado') and checked_at < ${started}
     order by checked_at limit ${MAX_RECHECKS}`;
   for (const { id } of stale) {
     try {
@@ -150,7 +152,8 @@ export async function overdueBoard() {
         and value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = 'inadimplencia_valor_minimo_cents'), 10000) -- só cobranças de linha (o Asaas também tem outros produtos)
       group by provider_customer_id
     ), blk as (
-      select * from public.line_blocks where unblocked_at is null
+      select * from public.line_blocks b where b.unblocked_at is null
+        and not exists (select 1 from public.overdue_dismissals x where x.provider_customer_id = b.provider_customer_id)
     )
     select coalesce(d.provider_customer_id, b.provider_customer_id) as customer_id,
            coalesce(d.name, b.customer_name) as name,
@@ -211,6 +214,7 @@ export async function overdueCounts(): Promise<{ bloquear: number; desbloquear: 
           and not exists (select 1 from public.line_blocks b where b.provider_customer_id = p.provider_customer_id and b.unblocked_at is null)) as bloquear,
       (select count(*)::int from public.line_blocks b
         where b.unblocked_at is null
+          and not exists (select 1 from public.overdue_dismissals x where x.provider_customer_id = b.provider_customer_id)
           and not exists (select 1 from public.overdue_payments p where p.provider_customer_id = b.provider_customer_id and p.status = 'em_aberto'
             and p.value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = 'inadimplencia_valor_minimo_cents'), 10000))) as desbloquear`;
   return r;
@@ -294,4 +298,75 @@ export async function setMinOverdueCents(staff: Staff, cents: number): Promise<v
   await sql()`
     insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
     values (${staff.id}, 'alterar_minimo_inadimplencia', 'app_settings', ${MIN_OVERDUE_KEY}, ${sql().json({ para: cents })})`;
+}
+
+// ------------------------------------------------------------------ dar baixa (D62)
+
+/**
+ * "Dar baixa": tira o cliente das listas (bloquear, bloqueadas, desbloquear), dos contadores e do
+ * funil de cobrança no WhatsApp. Cobranças novas dele também ficam de fora até "Desfazer baixa".
+ * Nada muda no Asaas. Opcional: liberar o(s) número(s) dele para venda (tela Linhas).
+ */
+export async function dismissOverdue(
+  staff: Staff, customerId: string, reason: string, note: string, liberar: boolean,
+): Promise<Result> {
+  if (!isDismissReason(reason)) return { ok: false, message: "Escolha o motivo da baixa." };
+  const obs = note.trim().slice(0, 300) || null;
+  if (reason === "outro" && !obs) return { ok: false, message: "Escreva qual é o motivo." };
+  const res = await withActor({ type: "staff", id: staff.id, reason: `baixa na inadimplência: ${DISMISS_REASONS[reason]}` }, async (tx) => {
+    const [debt] = await tx<{ name: string | null; total: number }[]>`
+      select max(customer_name) as name, coalesce(sum(value_cents), 0)::int as total from public.overdue_payments
+      where provider_customer_id = ${customerId} and status = 'em_aberto'`;
+    const [blk] = await tx<{ name: string }[]>`
+      select customer_name as name from public.line_blocks where provider_customer_id = ${customerId} and unblocked_at is null`;
+    const name = debt?.name ?? blk?.name;
+    if (!name) return { ok: false, message: "Esse cliente não está mais na lista. Atualize a página." };
+    const ins = await tx`
+      insert into public.overdue_dismissals (provider_customer_id, customer_name, reason, note, total_cents, dismissed_by)
+      values (${customerId}, ${name}, ${reason}, ${obs}, ${debt?.total ?? 0}, ${staff.id})
+      on conflict (provider_customer_id) do nothing returning provider_customer_id`;
+    if (!ins.length) return { ok: false, message: "Esse cliente já recebeu baixa." };
+    await tx`update public.overdue_payments set status = 'baixado' where provider_customer_id = ${customerId} and status = 'em_aberto'`;
+    await tx`
+      insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
+      values (${staff.id}, 'inadimplencia_baixa', 'overdue_dismissals', ${customerId}, ${tx.json({ motivo: reason, valor_cents: debt?.total ?? 0 })})`;
+    return { ok: true, message: `${name} saiu da lista de inadimplentes.` };
+  });
+  if (!res.ok || !liberar) return res;
+
+  // Liberar o(s) número(s) para venda (mesmo caminho do ⋮ da tela Linhas)
+  const lines = await sql()<{ id: string }[]>`
+    select l.id from public.lines l left join public.subscriptions s on s.order_id = l.order_id
+    where (l.asaas_customer_id = ${customerId} or s.provider_customer_id = ${customerId}) and l.status <> 'disponivel'`;
+  if (!lines.length) return { ok: true, message: `${res.message} Não achei número ligado a ele para liberar — se precisar, libere em Linhas → ⋮.` };
+  const { releaseLine } = await import("./lines");
+  const { sheetEnabled, pushPendingToSheet } = await import("./planilha");
+  const sheetOn = await sheetEnabled();
+  let ok = 0;
+  for (const l of lines) if ((await releaseLine(staff, l.id, `baixa na inadimplência: ${obs ?? DISMISS_REASONS[reason]}`, sheetOn)).ok) ok++;
+  if (sheetOn && ok) await pushPendingToSheet().catch((e) => console.error(`[planilha] ${e instanceof Error ? e.message : e}`));
+  return { ok: true, message: `${res.message} ${ok === 1 ? "O número voltou" : `${ok} números voltaram`} para Disponível.` };
+}
+
+/** "Desfazer baixa": o cliente volta para as listas (a próxima atualização confere com o Asaas). */
+export async function undoDismissal(staff: Staff, customerId: string): Promise<Result> {
+  return withActor({ type: "staff", id: staff.id, reason: "baixa desfeita na inadimplência" }, async (tx) => {
+    const del = await tx`delete from public.overdue_dismissals where provider_customer_id = ${customerId} returning provider_customer_id`;
+    if (!del.length) return { ok: false, message: "Essa baixa já foi desfeita. Atualize a página." };
+    await tx`update public.overdue_payments set status = 'em_aberto' where provider_customer_id = ${customerId} and status = 'baixado'`;
+    await tx`
+      insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
+      values (${staff.id}, 'inadimplencia_baixa_desfeita', 'overdue_dismissals', ${customerId}, '{}'::jsonb)`;
+    return { ok: true, message: "Baixa desfeita: o cliente voltou para a lista." };
+  });
+}
+
+export type Dismissal = { customerId: string; name: string; reason: string; note: string | null; totalCents: number; by: string | null; at: Date };
+
+export async function listDismissals(): Promise<Dismissal[]> {
+  const rows = await sql()<{ customer_id: string; name: string; reason: string; note: string | null; total_cents: number; by: string | null; at: Date }[]>`
+    select d.provider_customer_id as customer_id, d.customer_name as name, d.reason, d.note, d.total_cents, s.name as by, d.dismissed_at as at
+    from public.overdue_dismissals d left join public.staff s on s.id = d.dismissed_by
+    order by d.dismissed_at desc limit 200`;
+  return rows.map((r) => ({ customerId: r.customer_id, name: r.name, reason: r.reason, note: r.note, totalCents: r.total_cents, by: r.by, at: r.at }));
 }

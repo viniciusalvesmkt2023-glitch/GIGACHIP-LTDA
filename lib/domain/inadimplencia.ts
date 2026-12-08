@@ -83,3 +83,14 @@ export function normalizeName(name: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** "Dar baixa" na Inadimplência (D62): por que o cliente saiu das listas. */
+export const DISMISS_REASONS = {
+  cancelou: "Cancelou / não vai mais usar a linha",
+  pagou_por_fora: "Pagou por fora (PIX, dinheiro...)",
+  numero_vendido: "Número vendido para outro cliente",
+  nao_e_linha: "Cobrança que não é de linha",
+  outro: "Outro motivo",
+} as const;
+export type DismissReason = keyof typeof DISMISS_REASONS;
+export const isDismissReason = (v: unknown): v is DismissReason => typeof v === "string" && v in DISMISS_REASONS;

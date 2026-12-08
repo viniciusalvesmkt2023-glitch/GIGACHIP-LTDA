@@ -881,3 +881,14 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
 - Auditoria `liberar_linha` com o motivo e o pedido (sem nome do cliente nem dados do chip).
 - Busca de Linhas também acha o número digitado com máscara ("(87) 98106-4314").
 - Pedido: CPF completo já aberto para dono/administrador/ativador, com auditoria (`revelar_cpf`).
+
+## D62 — Inadimplência: "Dar baixa" (dez/2026)
+
+- Botão **Dar baixa** em cada cliente (Bloquear e Bloqueadas), para dono, administrador e financeiro,
+  com motivo: cancelou, pagou por fora, número vendido para outro, cobrança que não é de linha, outro.
+- O cliente sai das listas, dos contadores (menu, Visão geral) e do funil de cobrança no WhatsApp; as
+  cobranças dele ficam como `baixado` (migração 0026). Cobranças novas desse cliente também entram como
+  `baixado` até alguém clicar em **Desfazer** na seção "Baixados". Nada é alterado no Asaas (lembrete
+  na tela para cancelar a assinatura lá quando o cliente cancelou).
+- Opcional (dono/administrador): **liberar o número para venda** na mesma hora (mesmo caminho do D61).
+- Auditoria `inadimplencia_baixa` / `inadimplencia_baixa_desfeita`.
