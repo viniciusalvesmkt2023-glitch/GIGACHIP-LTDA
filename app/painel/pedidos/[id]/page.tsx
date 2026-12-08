@@ -16,7 +16,7 @@ import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTv
 import { ActionButton, ActivateLineForm, EsimQrForm, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
 import { PanelShell, PanelLoading } from "../../shell";
-import { ArrowLeft, Check, CircleDollarSign, CreditCard, FileSignature, Gift, History, IdCard, MessageCircle, QrCode, Smartphone, Tv, User, Zap, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, Download, CircleDollarSign, CreditCard, FileSignature, Gift, History, IdCard, MessageCircle, QrCode, Smartphone, Tv, User, Zap, type LucideIcon } from "lucide-react";
 import { OrderMenu } from "../order-menu";
 import { CopyButton } from "../copy";
 import { staffCanClose, type OrderStatus } from "@/lib/domain/order-status";
@@ -347,8 +347,8 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
               {canSee && contract.status === "sent" && <ActionButton action={syncContractAction} orderId={o.id} label={`Conferir assinatura na ${contract.provider === "clicksign" ? "Clicksign" : "D4Sign"}`} />}
             </div>
             {canManualSign && (
-              <a href={`/painel/contratos/${o.id}/para-assinar`} className="inline-block text-sm font-medium text-brand underline">
-                Baixar contrato para assinar fora (PDF para subir na D4Sign)
+              <a href={`/painel/contratos/${o.id}/para-assinar`} className="od2-btn">
+                <Download size={15} /> Baixar contrato para assinar fora (PDF)
               </a>
             )}
             {canManualSign && <ManualSignForm action={manualSignAction} orderId={o.id} />}
