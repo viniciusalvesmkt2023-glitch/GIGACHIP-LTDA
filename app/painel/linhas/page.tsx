@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Download, ExternalLink, FileSpreadsheet, Plus, Search, TriangleAlert } from "lucide-react";
+import { Ban, CircleDollarSign, Download, ExternalLink, FileSpreadsheet, ListTodo, PhoneCall, Plus, Search, Smartphone, TriangleAlert } from "lucide-react";
 import { formatMsisdn } from "@/lib/domain/lines";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { formatBRL } from "@/lib/domain/money";
 import { sheetWriteState } from "@/lib/domain/planilha";
-import { lineCounts, listLines } from "@/lib/server/lines";
+import { lineCounts, lineTotals, listLines } from "@/lib/server/lines";
 import { getSheetConfig, lastSheetRead, sheetEnabled, sheetQueueCounts } from "@/lib/server/planilha";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { addNumbersAction, importSheetAction, retrySheetAction } from "../actions";
@@ -16,6 +16,7 @@ import { PanelShell, PanelLoading } from "../shell";
 import { LineBadge, LINE_STATUS } from "../status-badge";
 import { LineMenu } from "./line-menu";
 import "../pedidos/pedidos.css";
+import "./linhas.css";
 
 export const metadata: Metadata = { title: "Linhas" };
 
@@ -37,7 +38,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/linh
   const sp = await searchParams;
   const status = typeof sp.status === "string" && STATUS[sp.status] ? sp.status : undefined;
   const q = typeof sp.q === "string" ? sp.q : undefined;
-  const [rows, counts, sheetOn] = await Promise.all([listLines({ status, q }), lineCounts(), sheetEnabled()]);
+  const [rows, counts, sheetOn, totals] = await Promise.all([listLines({ status, q }), lineCounts(), sheetEnabled(), lineTotals()]);
   const [lastRead, queue, sheetCfg] = sheetOn ? await Promise.all([lastSheetRead(), sheetQueueCounts(), getSheetConfig()]) : [null, null, null];
   const sheetUrl = sheetCfg ? `https://docs.google.com/spreadsheets/d/${sheetCfg.spreadsheetId}/edit` : null;
   const rowUrl = (gid: number | null, row: number) => `${sheetUrl}#gid=${gid ?? 0}&range=A${row}`;
@@ -51,6 +52,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/linh
   const canEdit = ["owner", "admin"].includes(staff.role);
   const canExport = ["owner", "admin", "financeiro"].includes(staff.role);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const tarefas = (counts.suspensao_pendente ?? 0) + (counts.reativacao_pendente ?? 0) + (counts.cancelamento_pendente ?? 0);
   const href = (s?: string) => {
     const u = new URLSearchParams();
     if (s) u.set("status", s);
@@ -76,18 +78,46 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/linh
 
   return (
     <PanelShell staff={staff}>
-      <div className="ln-top">
+      <div className="ln2">
+      <div className="ln2-top">
         <div className="pn-head">
           <h1>Linhas</h1>
-          <p>
-            {counts.ativa ?? 0} ativas · {counts.disponivel ?? 0} números disponíveis · {counts.suspensa ?? 0} bloqueadas
-          </p>
+          <p>Todos os números da Gigachip, na mesma ordem da planilha do gestor.</p>
         </div>
         {canExport && (
           // eslint-disable-next-line @next/next/no-html-link-for-pages -- download de arquivo (route handler), não é página
           <a href="/painel/linhas/exportar" className="ln-btn">
             <Download size={16} /> Baixar Excel
           </a>
+        )}
+      </div>
+
+      <div className="ln2-kpis">
+        <Link href={href("ativa")} className="ln2-kpi is-green">
+          <span><PhoneCall size={18} /></span>
+          <p><small>Ativas</small><strong>{counts.ativa ?? 0}</strong></p>
+        </Link>
+        <Link href={href("disponivel")} className="ln2-kpi is-blue">
+          <span><Smartphone size={18} /></span>
+          <p><small>Disponíveis para vender</small><strong>{counts.disponivel ?? 0}</strong></p>
+        </Link>
+        <Link href={href("suspensa")} className="ln2-kpi is-amber">
+          <span><Ban size={18} /></span>
+          <p><small>Bloqueadas</small><strong>{counts.suspensa ?? 0}</strong></p>
+        </Link>
+        <div className={`ln2-kpi ${tarefas ? "is-red" : "is-gray"}`}>
+          <span><ListTodo size={18} /></span>
+          <p><small>Para fazer na Vivo</small><strong>{tarefas}</strong></p>
+        </div>
+        {canExport && (
+          <div className="ln2-kpi is-money">
+            <span><CircleDollarSign size={18} /></span>
+            <p>
+              <small>Venda mensal das linhas</small>
+              <strong>{formatBRL(totals.venda)}</strong>
+              <em>gestor {formatBRL(totals.custo)} · sobra {formatBRL(totals.venda - totals.custo)}</em>
+            </p>
+          </div>
         )}
       </div>
 
@@ -132,7 +162,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/linh
         </div>
       )}
 
-      <form className="pd-search">
+      <form className="pl2-search">
         <Search size={18} aria-hidden="true" />
         <input name="q" defaultValue={q} placeholder="Buscar por número, cliente, ICCID ou pedido" aria-label="Buscar linhas" />
         {status && <input type="hidden" name="status" value={status} />}
@@ -150,70 +180,75 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/linh
         ))}
       </div>
 
-      <div className="pd-list ln-list">
-        <div className="ln-row pd-row-head" aria-hidden="true">
-          <span>Número</span>
-          <span>Cliente</span>
-          <span>Plano</span>
-          <span>Ativação</span>
-          <span>Venda</span>
-          <span>Vencimento</span>
-          <span>Situação</span>
-          <span />
-        </div>
+      <div className="ln2-list">
         {rows.map((r) => {
           const badge = sheetOn ? sheetBadge(stateOf(r)) : null;
           const livre = r.status === "disponivel";
           return (
-            <div key={r.id} className={`ln-row ${TAREFA.has(r.status) ? "is-hot" : ""} ${livre ? "is-free" : ""}`}>
-              <span className="ln-num">
+            <div key={r.id} className={`ln2-row ${TAREFA.has(r.status) ? "is-hot" : ""} ${livre ? "is-free" : ""} is-${r.status}`}>
+              <span className="ln2-ic"><Smartphone size={18} /></span>
+              <span className="ln2-num">
                 <strong>{formatMsisdn(r.msisdn)}</strong>
                 <small>
-                  {r.iccid ? `ICCID ${r.iccid}` : "Sem ICCID"}
-                  {r.sheetRow && sheetUrl && (
-                    <>
-                      {" · "}
-                      <a href={rowUrl(r.sheetGid, r.sheetRow)} target="_blank" rel="noopener noreferrer" title={r.sheetTab ? `Aba “${r.sheetTab}”, linha ${r.sheetRow}` : undefined}>
-                        planilha L{r.sheetRow}
-                      </a>
-                    </>
+                  {r.sheetRow && sheetUrl ? (
+                    <a href={rowUrl(r.sheetGid, r.sheetRow)} target="_blank" rel="noopener noreferrer" title={r.sheetTab ? `Aba “${r.sheetTab}”, linha ${r.sheetRow}` : undefined}>
+                      planilha L{r.sheetRow}
+                    </a>
+                  ) : (
+                    "fora da planilha"
                   )}
+                  {r.vivoLogin && <> · login {r.vivoLogin}</>}
                 </small>
               </span>
-              <span className="ln-cell">
+              <span className="ln2-who">
                 {livre ? (
-                  <strong className="ln-free">Livre para vender</strong>
+                  <b className="ln2-free">Livre para vender</b>
                 ) : r.orderId ? (
-                  <Link href={`/painel/pedidos/${r.orderId}`} className="ln-client">
+                  <Link href={`/painel/pedidos/${r.orderId}`} className="ln2-client">
                     {r.customer}
                   </Link>
                 ) : (
-                  <strong>{r.customer ?? "—"}</strong>
+                  <b>{r.customer ?? "—"}</b>
                 )}
                 <small>
-                  {[r.orderCode && `Pedido ${r.orderCode}`, r.vivoLogin && `Login ${r.vivoLogin}`].filter(Boolean).join(" · ") || "—"}
+                  {livre
+                    ? r.planoPj ?? "—"
+                    : [r.orderCode ? `Pedido ${r.orderCode}` : "Cliente da planilha", r.iccid ? `ICCID ${r.iccid}` : "sem ICCID"].join(" · ")}
                 </small>
               </span>
-              <span className="ln-cell">
-                <strong className="ln-wrap">{r.smartDados || r.planoPj || "—"}</strong>
-                {r.smartDados && r.planoPj && <small title={r.planoPj}>{r.planoPj}</small>}
+              <span className="ln2-plan">
+                {!livre && (
+                  <>
+                    <b>{r.smartDados || r.planoPj || "—"}</b>
+                    {r.smartDados && r.planoPj && <small title={r.planoPj}>{r.planoPj}</small>}
+                  </>
+                )}
               </span>
-              <span className="ln-cell" data-label="Ativação">
-                <strong>{livre ? "—" : brDate(r.activatedAt)}</strong>
+              <span className="ln2-dates">
+                {!livre && (
+                  <>
+                    <small>Ativação</small>
+                    <b>{brDate(r.activatedAt)}</b>
+                    <small>Vence {brDate(r.dueDate).slice(0, 5)}</small>
+                  </>
+                )}
               </span>
-              <span className="ln-cell" data-label="Venda">
-                <strong>{r.salePriceCents !== null ? formatBRL(r.salePriceCents) : "—"}</strong>
-                {r.costCents !== null && <small>gestor {formatBRL(r.costCents)}</small>}
+              <span className="ln2-money">
+                {!livre && (
+                  <>
+                    <b>{r.salePriceCents !== null ? `${formatBRL(r.salePriceCents)}/mês` : "—"}</b>
+                    <small>
+                      {r.costCents !== null ? `gestor ${formatBRL(r.costCents)}` : ""}
+                      {r.paymentMethod && <>{r.costCents !== null ? " · " : ""}{r.paymentMethod}</>}
+                    </small>
+                  </>
+                )}
               </span>
-              <span className="ln-cell" data-label="Vencimento">
-                <strong>{livre ? "—" : brDate(r.dueDate)}</strong>
-                {r.paymentMethod && <small>{r.paymentMethod}</small>}
-              </span>
-              <span className="ln-status">
+              <span className="ln2-end">
                 <LineBadge status={r.status} />
                 {badge && <small className={badge.className}>{badge.label}</small>}
               </span>
-              <span className="ln-act">
+              <span className="ln2-act">
                 {((canAct && !livre) || r.orderId || (r.sheetRow && sheetUrl)) && (
                   <LineMenu
                     lineId={r.id}
@@ -232,7 +267,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/linh
             </div>
           );
         })}
-        {rows.length === 0 && <p className="pd-empty">Nenhuma linha encontrada.</p>}
+        {rows.length === 0 && <p className="pl2-empty">Nenhuma linha encontrada.</p>}
+        {rows.length === 500 && <p className="ln2-more">Mostrando as primeiras 500. Use a busca ou os filtros para achar o resto.</p>}
       </div>
 
       {canEdit && (
@@ -245,6 +281,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/linh
           </div>
         </details>
       )}
+      </div>
     </PanelShell>
   );
 }

@@ -118,6 +118,15 @@ export async function lineCounts() {
   return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Record<string, number>;
 }
 
+/** Totais do topo da tela Linhas: o que as linhas ativas vendem por mês e o custo do gestor. */
+export async function lineTotals() {
+  const [r] = await sql()<{ venda: number; custo: number; com_valor: number }[]>`
+    select coalesce(sum(sale_price_cents), 0)::int as venda, coalesce(sum(cost_cents), 0)::int as custo,
+           count(*) filter (where sale_price_cents is not null)::int as com_valor
+    from public.lines where status in ('ativa', 'suspensa', 'suspensao_pendente', 'reativacao_pendente')`;
+  return r!;
+}
+
 export async function addAvailableNumbers(staff: Staff, rows: NewNumberRow[]): Promise<{ added: number; duplicated: string[] }> {
   let added = 0;
   const duplicated: string[] = [];
