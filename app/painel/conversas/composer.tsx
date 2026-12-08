@@ -7,7 +7,7 @@ import { FileText, LoaderCircle, Mic, Paperclip, SendHorizontal, Square, Trash2,
 import { relogio, useRecorder } from "./use-recorder";
 import type { InboxTemplate } from "@/lib/domain/whatsapp-templates";
 import { renderPreview } from "@/lib/domain/whatsapp-templates";
-import { sendMediaAction, sendQuickReplyFileAction, sendReplyAction, sendTemplateAction, type SendState } from "./actions";
+import { inboxVersionAction, sendMediaAction, sendQuickReplyFileAction, sendReplyAction, sendTemplateAction, type SendState } from "./actions";
 
 const novoNonce = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()).slice(2));
 
@@ -43,7 +43,7 @@ const MAX_ENVIO = Math.floor(3.5 * 1024 * 1024);
 function TextForm({ conversationId, quickReplies, firstName, onModelo }: { conversationId: string; quickReplies: QuickReplyChip[]; firstName: string; onModelo?: () => void }) {
   const router = useRouter();
   const phone = usePhone();
-  const [text, setText] = useState("");
+  const [text, setText] = useRascunho(conversationId);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [rapida, setRapida] = useState<QuickReplyChip | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -301,6 +301,40 @@ function TemplateForm({
   );
 }
 
+/**
+ * Texto da resposta guardado no navegador (por conversa) enquanto você escreve: se a tela recarregar
+ * ou der erro, o rascunho volta. Some quando a mensagem é enviada.
+ */
+function useRascunho(conversationId: string) {
+  const chave = `gc-rascunho:${conversationId}`;
+  const [text, setTextState] = useState("");
+  // Depois de abrir a tela (no servidor não existe o rascunho), traz o que estava escrito
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        const salvo = window.sessionStorage.getItem(chave);
+        if (salvo) setTextState((atual) => atual || salvo);
+      } catch {
+        // navegador sem armazenamento
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [chave]);
+  const setText = (v: string | ((t: string) => string)) => {
+    setTextState((atual) => {
+      const novo = typeof v === "function" ? v(atual) : v;
+      try {
+        if (novo) window.sessionStorage.setItem(chave, novo);
+        else window.sessionStorage.removeItem(chave);
+      } catch {
+        // navegador sem armazenamento: segue sem guardar
+      }
+      return novo;
+    });
+  };
+  return [text, setText] as const;
+}
+
 /** Tela de celular (chat em tela cheia). */
 function usePhone() {
   const [phone, setPhone] = useState(false);
@@ -314,17 +348,38 @@ function usePhone() {
   return phone;
 }
 
-/** Atualiza a tela sozinha para mostrar mensagens novas (não atualiza enquanto você escreve ou grava). */
-export function AutoRefresh({ ms = 8000 }: { ms?: number }) {
+/**
+ * Mostra mensagens novas sem recarregar à toa: a cada poucos segundos pergunta ao servidor se algo
+ * mudou (consulta pequena) e só então atualiza a tela. Se o banco demorar, ignora e tenta na próxima
+ * (antes, uma falha aqui trocava a tela inteira pela de erro). Não atualiza enquanto você escreve ou grava.
+ */
+export function AutoRefresh({ ms = 5000, conversationId = null }: { ms?: number; conversationId?: string | null }) {
   const router = useRouter();
+  const ultima = useRef<string | null>(null);
   useEffect(() => {
-    const t = setInterval(() => {
+    let parado = false;
+    let ocupado = false;
+    const t = setInterval(async () => {
+      if (parado || ocupado || document.visibilityState !== "visible") return;
       const el = document.activeElement as HTMLTextAreaElement | HTMLInputElement | null;
       const typing = (el?.tagName === "TEXTAREA" || el?.tagName === "INPUT") && Boolean(el.value);
-      if (document.visibilityState === "visible" && !typing && !document.querySelector(".wc-recording")) router.refresh();
+      if (typing || document.querySelector(".wc-recording")) return;
+      ocupado = true;
+      try {
+        const v = await inboxVersionAction(conversationId);
+        if (ultima.current !== null && v !== ultima.current) router.refresh();
+        ultima.current = v;
+      } catch {
+        // banco lento ou sem internet: tenta de novo na próxima volta, sem mexer na tela
+      } finally {
+        ocupado = false;
+      }
     }, ms);
-    return () => clearInterval(t);
-  }, [router, ms]);
+    return () => {
+      parado = true;
+      clearInterval(t);
+    };
+  }, [router, ms, conversationId]);
   return null;
 }
 

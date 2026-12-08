@@ -65,6 +65,18 @@ function raw(): Sql {
   return globalForDb.__gcRaw;
 }
 
+/**
+ * Falha de conexão passageira (a conexão caiu, o pooler do Supabase recusou por excesso de
+ * conexões, o banco reiniciou): uma leitura pode ser tentada de novo numa conexão nova.
+ */
+export function isTransientDbError(e: unknown): boolean {
+  const code = String((e as { code?: unknown })?.code ?? "");
+  if (["ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EPIPE", "EAI_AGAIN", "CONNECTION_CLOSED", "CONNECTION_ENDED", "CONNECTION_DESTROYED", "CONNECT_TIMEOUT"].includes(code)) return true;
+  if (/^(08|57P0)/.test(code)) return true; // conexão (08xxx) e banco reiniciando (57P01..03)
+  const msg = e instanceof Error ? e.message : "";
+  return /too many (clients|connections)|max client connections|connection terminated|server closed the connection|socket hang up/i.test(msg);
+}
+
 /** Só leitura (pode ser repetida sem efeito colateral). */
 export function isReadOnlyQuery(text: string): boolean {
   return /^\s*(select|with)\b/i.test(text) && !/\b(insert|update|delete|for\s+update|nextval|set_config)\b/i.test(text);
@@ -80,8 +92,13 @@ function guarded(): Sql {
       const texto = full.replace(/\s+/g, " ").trim().slice(0, 90);
       const run = (ms: number) => withTimeout(Reflect.apply(raw(), thisArg, args) as PromiseLike<unknown>, ms, `consulta [${texto}]`);
       if (!isReadOnlyQuery(full)) return run(QUERY_TIMEOUT_MS);
-      return run(READ_RETRY_AFTER_MS).catch((e: unknown) => {
-        if (!(e instanceof DatabaseTimeoutError)) throw e;
+      return run(READ_RETRY_AFTER_MS).catch(async (e: unknown) => {
+        if (!(e instanceof DatabaseTimeoutError) && !isTransientDbError(e)) throw e;
+        // Conexão caiu (não foi demora): troca as conexões e espera um instante antes de tentar
+        if (!(e instanceof DatabaseTimeoutError)) {
+          resetPool(`conexão perdida (${(e as { code?: string }).code ?? "erro de rede"})`);
+          await new Promise((r) => setTimeout(r, 300));
+        }
         console.error(`[db] tentando de novo numa conexão nova: [${texto}]`);
         return run(QUERY_TIMEOUT_MS);
       });

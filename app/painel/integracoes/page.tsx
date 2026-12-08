@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CircleCheck, CircleX, CreditCard, Database, FileSignature, FileSpreadsheet, Mail, MessageCircle, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleX, CreditCard, Database, FileSignature, FileSpreadsheet, Mail, MessageCircle, Phone, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
 import { d4signBudget, d4signConfigured } from "@/lib/integrations/d4sign/client";
 import { clicksignConfigured, clicksignMode } from "@/lib/integrations/clicksign/client";
 import { CLICKSIGN_AUTH_LABEL } from "@/lib/integrations/clicksign/mapping";
@@ -16,40 +16,56 @@ import { listSafesAction, testClicksignAction, testSheetAction, testWhatsAppActi
 import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { ActionButton } from "../forms";
 import { PanelShell, PanelLoading } from "../shell";
+import "./integracoes.css";
 
 export const metadata: Metadata = { title: "Integrações" };
 
 type Item = { label: string; ok: boolean; hint?: string };
 
 /** Mostra só se a chave existe — o valor nunca aparece na tela. */
-function Servico({ icon: Icon, nome, para, itens, extra, children, modo }: {
-  icon: LucideIcon; nome: string; para: string; itens: Item[]; extra?: React.ReactNode; children?: React.ReactNode; modo?: { label: string; tone: string };
+function Servico({ icon: Icon, nome, para, itens, extra, children, modo, ajuda, tone = "blue" }: {
+  icon: LucideIcon; nome: string; para: string; itens: Item[]; extra?: React.ReactNode; children?: React.ReactNode;
+  modo?: { label: string; tone: string }; ajuda?: React.ReactNode; tone?: "blue" | "green" | "violet" | "amber" | "teal";
 }) {
   const tudo = itens.every((i) => i.ok);
+  const faltam = itens.filter((i) => !i.ok).length;
   return (
-    <section className={`ig-card ${tudo ? "is-ok" : "is-bad"}`}>
+    <section className={`ig2-card ${tudo ? "is-ok" : "is-bad"}`}>
       <header>
-        <span className="ig-icon"><Icon size={20} /></span>
+        <span className={`ig2-icon is-${tone}`}><Icon size={20} /></span>
         <div>
           <h2>{nome}</h2>
           <p>{para}</p>
         </div>
-        <span className={`pd-badge ${tudo ? "is-green" : "is-red"}`}>{tudo ? "Configurado" : "Falta configurar"}</span>
       </header>
-      {modo && <span className={`pd-badge is-${modo.tone} ig-mode`}>{modo.label}</span>}
-      <ul className="ig-items">
+      <div className="ig2-status">
+        <span className={`ig2-pill ${tudo ? "is-ok" : "is-bad"}`}>
+          {tudo ? <CircleCheck size={14} /> : <CircleX size={14} />} {tudo ? "Configurado" : `Falta ${faltam === 1 ? "1 item" : `${faltam} itens`}`}
+        </span>
+        {modo && <span className={`ig2-pill is-${modo.tone}`}>{modo.label}</span>}
+      </div>
+      <ul className="ig2-items">
         {itens.map((i) => (
           <li key={i.label} className={i.ok ? "is-ok" : "is-bad"}>
-            {i.ok ? <CircleCheck size={16} /> : <CircleX size={16} />}
-            <span>
-              {i.label}
-              {i.hint && <small>{i.hint}</small>}
-            </span>
+            {i.ok ? <CircleCheck size={15} /> : <CircleX size={15} />}
+            <span>{i.label}</span>
           </li>
         ))}
       </ul>
       {extra}
-      {children && <div className="ig-actions">{children}</div>}
+      {children && <div className="ig2-actions">{children}</div>}
+      <details className="ig2-help">
+        <summary>Como configurar</summary>
+        <div>
+          <p>
+            Variáveis na Vercel:{" "}
+            {itens.filter((i) => i.hint).map((i, k) => (
+              <span key={i.label}>{k > 0 && ", "}<code>{i.hint}</code></span>
+            ))}
+          </p>
+          {ajuda}
+        </div>
+      </details>
     </section>
   );
 }
@@ -76,15 +92,37 @@ async function Content() {
     : /sandbox/i.test(asaasHost) ? { label: "Modo de teste (sandbox) — nenhuma cobrança é real", tone: "amber" }
     : { label: "Servidor de teste — nenhuma cobrança é real", tone: "amber" };
   const whats = WHATSAPP_NUMBER;
+  // Resumo do topo: cada serviço está configurado se todas as chaves dele existem
+  const servicos = [
+    Boolean(e.ASAAS_API_KEY && e.ASAAS_WEBHOOK_TOKEN),
+    Boolean(clickOn && e.CLICKSIGN_WEBHOOK_SECRET),
+    Boolean(e.WHATSAPP_ACCESS_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID && e.WHATSAPP_WABA_ID && e.WHATSAPP_APP_SECRET && e.WHATSAPP_VERIFY_TOKEN),
+    Boolean(configured && e.D4SIGN_SAFE_UUID && e.D4SIGN_WEBHOOK_SECRET),
+    Boolean(sheetsConfigured() && sheet),
+    Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
+    Boolean(whats),
+  ];
+  const okCount = servicos.filter(Boolean).length;
 
   return (
     <PanelShell staff={staff}>
+      <div className="ig2">
       <div className="pn-head">
         <h1>Integrações</h1>
+        <p>Os serviços que o sistema usa. As chaves ficam guardadas na Vercel: aqui só aparece se elas existem, nunca o valor.</p>
+      </div>
+
+      <div className={`ig2-sum ${okCount === servicos.length && migrations.length === 0 ? "is-ok" : "is-bad"}`}>
+        <span className="ig2-sum-ic">{okCount === servicos.length && migrations.length === 0 ? <ShieldCheck size={22} /> : <TriangleAlert size={22} />}</span>
         <p>
-          Serviços que o sistema usa. As chaves ficam guardadas na Vercel — aqui só aparece se existem, nunca o valor.
-          “Configurado” quer dizer que as chaves estão lá; para conferir se funcionam, use os botões de teste.
+          <strong>
+            {okCount} de {servicos.length} serviços configurados
+          </strong>
+          <small>“Configurado” = as chaves estão na Vercel. Para conferir se funcionam de verdade, use os botões de teste de cada serviço.</small>
         </p>
+        <span className={`ig2-pill ${migrations.length ? "is-bad" : "is-ok"}`}>
+          <Database size={14} /> {migrations.length ? `${migrations.length} migração pendente` : "Banco atualizado"}
+        </span>
       </div>
 
       {migrations.length > 0 ? (
@@ -108,15 +146,12 @@ async function Content() {
             ))}
           </ul>
         </section>
-      ) : (
-        <p className="ig-dbok">
-          <Database size={16} /> Banco atualizado: todas as migrações recentes foram aplicadas.
-        </p>
-      )}
+      ) : null}
 
-      <div className="ig-grid">
+      <div className="ig2-grid">
         <Servico
           icon={CreditCard}
+          tone="blue"
           nome="Asaas"
           para="Pagamentos (PIX e cartão) e cobranças mensais"
           modo={asaasModo}
@@ -128,6 +163,7 @@ async function Content() {
 
         <Servico
           icon={FileSignature}
+          tone="violet"
           nome="Clicksign"
           para="Contratos novos: assinatura no e-mail, com documento e rosto"
           modo={
@@ -140,7 +176,8 @@ async function Content() {
             { label: "Chave da API (access token)", ok: clickOn, hint: "CLICKSIGN_ACCESS_TOKEN" },
             { label: "Senha do aviso de assinatura (HMAC do webhook)", ok: Boolean(e.CLICKSIGN_WEBHOOK_SECRET), hint: "CLICKSIGN_WEBHOOK_SECRET" },
           ]}
-          extra={
+          extra={clickAuth && <p className="ig2-note">Identificação do cliente: <b>{CLICKSIGN_AUTH_LABEL[clickAuth]}</b> (muda em Configurações)</p>}
+          ajuda={
             <div className="ig-robot">
               <span>
                 Na Clicksign: <b>Configurações → API → Adicionar Webhook</b> com este endereço e os eventos <b>sign</b>,{" "}
@@ -148,7 +185,6 @@ async function Content() {
                 Vercel na variável CLICKSIGN_WEBHOOK_SECRET. Endereço do webhook:
               </span>
               <code className="select-all">{webhookClicksign}</code>
-              {clickAuth && <span>Identificação do cliente: <b>{CLICKSIGN_AUTH_LABEL[clickAuth]}</b> (muda em Configurações).</span>}
             </div>
           }
         >
@@ -157,6 +193,7 @@ async function Content() {
 
         <Servico
           icon={MessageCircle}
+          tone="green"
           nome="WhatsApp oficial (Meta)"
           para="Caixa de conversas no painel e, depois, os funis automáticos"
           itens={[
@@ -166,7 +203,7 @@ async function Content() {
             { label: "Chave secreta do app (confere os avisos)", ok: Boolean(e.WHATSAPP_APP_SECRET), hint: "WHATSAPP_APP_SECRET" },
             { label: "Senha de verificação do webhook", ok: Boolean(e.WHATSAPP_VERIFY_TOKEN), hint: "WHATSAPP_VERIFY_TOKEN" },
           ]}
-          extra={
+          ajuda={
             <div className="ig-robot">
               <span>
                 No app da Meta: <b>WhatsApp → Configuração → Webhook</b>. URL de retorno de chamada (endereço abaixo) e o mesmo
@@ -182,6 +219,7 @@ async function Content() {
 
         <Servico
           icon={FileSignature}
+          tone="amber"
           nome="D4Sign (contratos antigos)"
           para={clickOn ? "Só termina os contratos que já foram enviados por ela" : "Contrato no e-mail, com documento e selfie"}
           itens={[
@@ -209,6 +247,7 @@ async function Content() {
 
         <Servico
           icon={FileSpreadsheet}
+          tone="green"
           nome="Google Planilhas"
           para="Planilha do gestor: lê os números e escreve as vendas"
           itens={[
@@ -234,6 +273,7 @@ async function Content() {
 
         <Servico
           icon={Mail}
+          tone="teal"
           nome="E-mails (Resend)"
           para="Confirmação de compra, link de ativação e recuperação de senha"
           itens={[
@@ -243,11 +283,13 @@ async function Content() {
         />
 
         <Servico
-          icon={MessageCircle}
-          nome="WhatsApp"
+          icon={Phone}
+          tone="teal"
+          nome="WhatsApp do site"
           para="Botão do cliente para pedir a ativação e atendimento no contrato"
           itens={[{ label: "Número de atendimento", ok: Boolean(whats), hint: whats ? `+55 ${formatWhatsapp(whats) ?? whats}` : "NEXT_PUBLIC_WHATSAPP_NUMBER" }]}
         />
+      </div>
       </div>
     </PanelShell>
   );

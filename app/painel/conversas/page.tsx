@@ -107,7 +107,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/conv
   const dayKeys = conv ? conv.messages.map((m) => dayKey(m.at)) : [];
   return (
     <PanelShell staff={staff}>
-      <AutoRefresh />
+      <AutoRefresh conversationId={conv?.id ?? null} />
       <section className="gc-wc wc-central">
         <div className="wc-top">
           <div>

@@ -892,3 +892,15 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   na tela para cancelar a assinatura lá quando o cliente cancelou).
 - Opcional (dono/administrador): **liberar o número para venda** na mesma hora (mesmo caminho do D61).
 - Auditoria `inadimplencia_baixa` / `inadimplencia_baixa_desfeita`.
+
+## D63 — Painel sem a tela "Não conseguimos carregar" no meio do atendimento (dez/2026)
+
+- Conversas não recarrega mais a tela toda a cada 8 s: a cada 5 s pergunta ao servidor se algo mudou
+  (uma consulta pequena) e só então atualiza. Se o banco demorar, ignora e tenta na próxima volta.
+- O texto que está sendo escrito na resposta fica guardado no navegador (por conversa) e volta se a
+  tela recarregar ou der erro; some quando a mensagem é enviada.
+- Erro no painel: tenta de novo sozinho (0,8 s, 2 s, 4 s, 8 s) mostrando só "Reconectando…"; a tela
+  de erro com botão só aparece se continuar falhando.
+- Banco: leitura que falha por conexão caída ou recusada pelo pooler também é repetida numa conexão nova.
+- Integrações: resumo no topo (quantos serviços configurados e se o banco está atualizado), cartões
+  compactos e as instruções técnicas recolhidas em "Como configurar".
