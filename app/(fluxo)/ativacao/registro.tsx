@@ -17,7 +17,7 @@ import { CelularGuia, detectarSistema, type Sistema } from "./esim-guia";
  */
 
 /** Reduz a imagem no próprio celular antes de enviar. */
-async function shrink(file: File, maxSide = 1600, quality = 0.85): Promise<Blob> {
+export async function shrink(file: File, maxSide = 1600, quality = 0.85): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -30,7 +30,7 @@ async function shrink(file: File, maxSide = 1600, quality = 0.85): Promise<Blob>
 }
 
 /** Lê o texto da imagem no próprio navegador (arquivos do OCR servidos pelo site, sem CDN). */
-async function readNumbers(file: File) {
+export async function readNumbers(file: File) {
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker("eng", 1, {
     workerPath: "/ocr/worker.min.js",

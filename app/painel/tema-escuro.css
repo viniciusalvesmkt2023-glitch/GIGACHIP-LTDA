@@ -1828,6 +1828,19 @@ html[data-tema="escuro"] .tn-msg.is-ok {
 html[data-tema="escuro"] .tn-msg.is-err {
     color: #f57367
 }
+html[data-tema="escuro"] .ae-form input.ae-num {
+    border: 1px solid #384354
+}
+html[data-tema="escuro"] .ae-file {
+    border: 1px dashed #0a82c7;
+    color: #4e9eda
+}
+html[data-tema="escuro"] .ae-previa {
+    border: 1px solid #384354
+}
+html[data-tema="escuro"] .ae-lendo {
+    color: #9caabd
+}
 
 /* ---- linhas/linhas.css ---- */
 html[data-tema="escuro"] .ln2 {

@@ -325,3 +325,9 @@
 .tn-msg.is-err { color: #b91c1c; }
 .om-card label.lm-check, .tn-form label.lm-check { display: flex; align-items: flex-start; gap: 8px; }
 .om-card label.lm-check span, .tn-form label.lm-check span { flex: 1; }
+/* Enviar dados do aparelho pelo cliente (D68) */
+.ae-form input.ae-num { height: 40px; padding: 0 12px; border: 1px solid #e6ebf1; border-radius: 11px; font-family: var(--font-geist-mono), monospace; font-size: 14px; font-weight: 500; letter-spacing: .02em; }
+.ae-file { display: inline-flex !important; align-items: center; gap: 8px; width: fit-content; height: 38px; padding: 0 14px; border: 1px dashed #0a82c7; border-radius: 11px; color: #0a82c7; cursor: pointer; }
+.ae-file input { display: none; }
+.ae-previa { max-height: 260px; width: auto; max-width: 100%; border-radius: 12px; border: 1px solid #e6ebf1; }
+.ae-lendo { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: #475569; }

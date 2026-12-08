@@ -23,6 +23,7 @@ import { CopyButton } from "../copy";
 import { QrUpload } from "../qr-upload";
 import { ActivateForm } from "../activate-form";
 import { TrocarNumero } from "../trocar-numero";
+import { AparelhoPelaEquipe } from "../aparelho-equipe";
 import { reopenInfo } from "@/lib/server/pedido-acoes";
 import { staffCanClose, type OrderStatus } from "@/lib/domain/order-status";
 import "../pedidos.css";
@@ -549,6 +550,9 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
             </>
           ) : (
             <p className="od2-muted">Ainda não informado pelo cliente.</p>
+          )}
+          {canSee && o.device_status !== "confirmed" && ["em_andamento", "pendencia"].includes(o.status) && (
+            <AparelhoPelaEquipe orderId={o.id} esim={o.sim_type === "esim"} />
           )}
         </Card>
       {(ind || ["owner", "admin"].includes(staff.role)) && !["expirado", "cancelado", "cancelado_reembolso"].includes(o.status) && (

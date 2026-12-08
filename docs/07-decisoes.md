@@ -959,3 +959,13 @@ Liberar cancelou o pedido (ainda ativo) e apagou a assinatura do Asaas — o ped
 - O e-mail "Sua linha está ativa" é por número ligado ao pedido: ao ativar de novo (ou trocar), o
   cliente recebe o número certo.
 - Tudo fica no registro de auditoria (`pedido_reaberto`, `trocar_numero`).
+
+## D68 — Equipe envia os dados do aparelho pelo cliente (2026-12-08)
+
+Quando o cliente não consegue anexar o print do *#06# (eSIM) ou a foto da embalagem do chip e manda
+pelo WhatsApp, o dono/admin/ativador abre o pedido → cartão do aparelho → "Cliente mandou pelo
+WhatsApp? Enviar por ele". Anexa a imagem (os números são lidos no navegador e conferidos), e o
+sistema segue o mesmo caminho do formulário do cliente: grava cifrado, marca o aparelho como
+confirmado e, com o pagamento confirmado, o contrato vai para o e-mail do cliente. O fluxo D28 não
+muda. Só vale para pedidos em andamento/pendência ainda sem os dados. Registro em `audit_log`
+(`aparelho_enviado_pela_equipe`) sem os números.

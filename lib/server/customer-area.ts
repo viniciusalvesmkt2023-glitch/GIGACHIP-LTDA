@@ -82,7 +82,13 @@ const MAX_SCREENSHOT_BYTES = 1_500_000;
 export async function saveDevice(
   orderId: string,
   input: DeviceInput,
-  extra: { screenshot?: File | null; fromOcr?: boolean; imageKind?: "print_esim" | "foto_embalagem" } = {},
+  extra: {
+    screenshot?: File | null;
+    fromOcr?: boolean;
+    imageKind?: "print_esim" | "foto_embalagem";
+    /** Cliente mandou o print pelo WhatsApp e a equipe enviou no lugar dele (D68). */
+    staffId?: string;
+  } = {},
 ): Promise<SaveDeviceResult> {
   const key = env().FIELD_ENCRYPTION_KEY;
   let shot: { bytes: Buffer; mime: string } | null = null;
@@ -93,7 +99,10 @@ export async function saveDevice(
     if (!mime) return { ok: false, code: "print_invalido" };
     shot = { bytes, mime };
   }
-  return withActor({ type: "customer", reason: "dados do aparelho informados" }, async (tx) => {
+  const actor = extra.staffId
+    ? ({ type: "staff", id: extra.staffId, reason: "dados do aparelho enviados pela equipe (cliente mandou pelo WhatsApp)" } as const)
+    : ({ type: "customer", reason: "dados do aparelho informados" } as const);
+  return withActor(actor, async (tx) => {
     const [order] = await tx<{ status: string; sim_type: string }[]>`
       select status, sim_type from public.orders where id = ${orderId} for update`;
     if (!order || !DEVICE_EDITABLE.includes(order.status)) return { ok: false, code: "pedido_nao_editavel" } as const;
@@ -125,6 +134,11 @@ export async function saveDevice(
           content_encrypted = excluded.content_encrypted, delete_after = excluded.delete_after, created_at = now()`;
     }
     await tx`update public.orders set device_status = 'confirmed' where id = ${orderId}`;
+    if (extra.staffId) {
+      await tx`
+        insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
+        values (${extra.staffId}, 'aparelho_enviado_pela_equipe', 'orders', ${orderId}, ${tx.json({ com_imagem: Boolean(shot) })})`;
+    }
     // D28: ID do celular recebido → contrato (com documento + selfie) vai para o e-mail do cliente
     const [paid] = await tx`
       select 1 from public.orders where id = ${orderId} and payment_status in ('confirmed', 'received')`;

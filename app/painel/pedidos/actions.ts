@@ -7,6 +7,9 @@ import { closeOrder, reopenOrder, resolvePendencia } from "@/lib/server/pedido-a
 import { swapOrderLine } from "@/lib/server/lines";
 import { processEmails } from "@/lib/server/email";
 import { pushPendingToSheet, sheetEnabled } from "@/lib/server/planilha";
+import { parseDeviceForm, type DeviceErrors } from "@/lib/domain/device-input";
+import { getAreaView, saveDevice } from "@/lib/server/customer-area";
+import { processQueuedContracts } from "@/lib/server/contracts";
 
 export type MenuState = { ok?: boolean; message?: string };
 
@@ -46,4 +49,45 @@ export async function swapLineAction(_p: MenuState, fd: FormData): Promise<MenuS
     if (avisar) after(() => processEmails(3).then(() => undefined).catch((e) => console.error(`[e-mails] ${e instanceof Error ? e.message : e}`)));
   }
   return r;
+}
+
+export type DeviceStaffState = { ok?: boolean; message?: string; errors?: DeviceErrors & { print?: string }; needsConfirmation?: boolean };
+
+/**
+ * Cliente não conseguiu enviar o print do *#06# (ou a foto do chip) e mandou pelo WhatsApp: a
+ * equipe envia no lugar dele (D68). Segue o mesmo caminho do cliente: confere os números e, com o
+ * pagamento confirmado, o contrato vai para o e-mail dele.
+ */
+export async function deviceByStaffAction(_p: DeviceStaffState, fd: FormData): Promise<DeviceStaffState> {
+  const me = await requireStaff(["owner", "admin", "ativador"]);
+  const orderId = String(fd.get("orderId") ?? "");
+  const view = await getAreaView(orderId);
+  if (!view) return { message: "Pedido não encontrado." };
+  const get = (k: string) => {
+    const v = fd.get(k);
+    return typeof v === "string" ? v : undefined;
+  };
+  const print = fd.get("print");
+  const screenshot = print instanceof File && print.size > 0 ? print : null;
+  const parsed = parseDeviceForm(view.simType, { imei: get("imei"), eid: get("eid"), iccid: get("iccid"), confirmWarnings: get("confirmWarnings") });
+  if (!parsed.ok) return { errors: parsed.errors, needsConfirmation: parsed.needsConfirmation };
+  const r = await saveDevice(orderId, parsed.value, {
+    screenshot,
+    imageKind: view.simType === "esim" ? "print_esim" : "foto_embalagem",
+    staffId: me.id,
+  });
+  if (!r.ok) {
+    return r.code === "print_invalido"
+      ? { errors: { print: "Não deu para abrir essa imagem. Envie PNG ou JPG." } }
+      : { message: "Este pedido não está mais esperando os dados do aparelho." };
+  }
+  refresh();
+  after(() => processQueuedContracts(1).then(() => undefined).catch((e) => console.error(`[contratos] ${e}`)));
+  return {
+    ok: true,
+    message:
+      view.paymentStatus === "confirmed" || view.paymentStatus === "received"
+        ? "Pronto! Os dados do aparelho foram registrados e o contrato está indo para o e-mail do cliente."
+        : "Pronto! Os dados do aparelho foram registrados. O contrato sai assim que o pagamento for confirmado.",
+  };
 }
