@@ -7,10 +7,11 @@ import { MIN_OVERDUE_KEY } from "./inadimplencia";
  * inclusive); o período anterior tem o mesmo tamanho, logo antes.
  */
 export async function overviewNumbers(de: string, ate: string) {
-  const [k] = await sql()<{
+  const pk = sql()<{
     receita: number; receita_ant: number; vendas: number; vendas_ant: number; pagamentos: number;
     ativadas: number; ativadas_ant: number; mrr: number; mrr_linhas: number; linhas_ativas: number; linhas_disp: number; linhas_bloq: number;
     nao_lidas: number;
+    prontos: number; pendencias: number; identidades: number; recebido_total: number; bloquear: number; desbloquear: number;
     em_aberto_cents: number; inadimplentes: number; bloqueios: number;
   }[]>`
     with j as (
@@ -51,9 +52,22 @@ export async function overviewNumbers(de: string, ate: string) {
         where status = 'em_aberto' and value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000)) as em_aberto_cents,
       (select count(distinct provider_customer_id)::int from public.overdue_payments
         where status = 'em_aberto' and value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000)) as inadimplentes,
-      (select count(*)::int from public.line_blocks where unblocked_at is null) as bloqueios`;
+      (select count(*)::int from public.line_blocks where unblocked_at is null) as bloqueios,
+      -- "Para fazer agora" e total recebido (antes eram consultas separadas: cada uma é uma ida e volta ao banco)
+      (select count(*)::int from public.orders where status = 'pronto_para_ativacao') as prontos,
+      (select count(*)::int from public.orders where status = 'pendencia') as pendencias,
+      (select count(*)::int from public.orders where identity_status = 'in_review') as identidades,
+      (select coalesce(sum(amount_cents), 0)::int from public.payments where status in ('confirmed', 'received')) as recebido_total,
+      (select count(distinct p.provider_customer_id)::int from public.overdue_payments p
+        where p.status = 'em_aberto' and p.value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000)
+          and not exists (select 1 from public.line_blocks b where b.provider_customer_id = p.provider_customer_id and b.unblocked_at is null)) as bloquear,
+      (select count(*)::int from public.line_blocks b
+        where b.unblocked_at is null
+          and not exists (select 1 from public.overdue_payments p where p.provider_customer_id = b.provider_customer_id and p.status = 'em_aberto'
+            and p.value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = ${MIN_OVERDUE_KEY}), 10000))) as desbloquear`;
 
-  const [ultimas] = await Promise.all([
+  const [[k], ultimas] = await Promise.all([
+    pk,
     sql()<{ id: string; code: string; nome: string; plano: string; valor: number; paid_at: Date; status: string; sim: string; watch: boolean }[]>`
       select o.id, o.code, c.full_name as nome, o.plan_snapshot->>'name' as plano, p.amount_cents as valor, o.paid_at,
              o.status::text as status, o.sim_type::text as sim, o.watch_tv_cents is not null as watch

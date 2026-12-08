@@ -163,7 +163,8 @@ export function RevenueChart({
         )}
       </div>
       {/* tabela para leitores de tela */}
-      <table className="sr-only">
+      <div className="sr-only">
+      <table>
         <caption>Receita por {porHora ? "hora" : "dia"}{acumulado ? " (acumulada)" : ""}</caption>
         <tbody>
           {atual.map((pt, k) => (
@@ -175,6 +176,7 @@ export function RevenueChart({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

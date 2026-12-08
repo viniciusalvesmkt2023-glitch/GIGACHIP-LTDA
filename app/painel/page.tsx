@@ -6,11 +6,11 @@ import {
   Smartphone, Sparkles, TriangleAlert, Unlock, Wallet, Zap, type LucideIcon,
 } from "lucide-react";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
-import { dashboardCounts, salesSeries } from "@/lib/server/admin";
+import { salesSeries } from "@/lib/server/admin";
 import { diasEntre, parsePeriodo } from "@/lib/domain/periodo";
 import { PeriodoPersonalizado } from "./sales-chart";
 import { RevenueChart } from "./revenue-chart";
-import { overdueCounts } from "@/lib/server/inadimplencia";
+import { PeriodTabs } from "./period-tabs";
 import { overviewNumbers, variacao, type OverviewNumbers } from "@/lib/server/visao-geral";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { PanelShell, PanelLoading } from "./shell";
@@ -116,25 +116,20 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
       console.error(`[visao-geral] ${nome}: ${e instanceof Error ? e.message : String(e)}`);
       return vazio;
     });
-  const [c, overdue, serie, serieAnt, nums] = await Promise.all([
-    seguro("contagens", dashboardCounts(staff), {
-      byStatus: {} as Record<string, number>, identity_review: 0, revenue_cents: 0, paid: 0, revenue_month_cents: 0, activated_month: 0, new_orders_today: 0,
-    }),
-    seguro("inadimplencia", overdueCounts(), { bloquear: 0, desbloquear: 0 }),
+  const [serie, serieAnt, nums] = await Promise.all([
     seguro("grafico", salesSeries(staff, periodo.de, periodo.ate, periodo.agrupar), [] as Awaited<ReturnType<typeof salesSeries>>),
     seguro("grafico-anterior", salesSeries(staff, antDe, antAte, periodo.agrupar), [] as Awaited<ReturnType<typeof salesSeries>>),
     seguro("numeros", overviewNumbers(periodo.de, periodo.ate), null as OverviewNumbers | null),
   ]);
-  const n = (s: string) => c.byStatus[s] ?? 0;
   const N = nums;
 
   // O que precisa de alguém da equipe agora
   const todo = [
-    { label: "Prontos para ativar", hint: "Ativar na Vivo e registrar", value: n("pronto_para_ativacao"), href: "/painel/pedidos?status=pronto_para_ativacao", icon: Zap, tone: "vg-g-brand" },
-    { label: "Bloquear — sem pagamento", hint: "Bloquear na Vivo", value: overdue.bloquear, href: "/painel/inadimplencia", icon: Ban, tone: "vg-g-red" },
-    { label: "Desbloquear — pagou", hint: "Desbloquear na Vivo", value: overdue.desbloquear, href: "/painel/inadimplencia", icon: Unlock, tone: "vg-g-green" },
-    { label: "Identidades para analisar", hint: "Conferir documento", value: c.identity_review, href: "/painel/pedidos?identidade=1", icon: IdCard, tone: "vg-g-purple" },
-    { label: "Pendências", hint: "Pedidos com problema", value: n("pendencia"), href: "/painel/pedidos?status=pendencia", icon: TriangleAlert, tone: "vg-g-amber" },
+    { label: "Prontos para ativar", hint: "Ativar na Vivo e registrar", value: N?.prontos ?? 0, href: "/painel/pedidos?status=pronto_para_ativacao", icon: Zap, tone: "vg-g-brand" },
+    { label: "Bloquear — sem pagamento", hint: "Bloquear na Vivo", value: N?.bloquear ?? 0, href: "/painel/inadimplencia", icon: Ban, tone: "vg-g-red" },
+    { label: "Desbloquear — pagou", hint: "Desbloquear na Vivo", value: N?.desbloquear ?? 0, href: "/painel/inadimplencia", icon: Unlock, tone: "vg-g-green" },
+    { label: "Identidades para analisar", hint: "Conferir documento", value: N?.identidades ?? 0, href: "/painel/pedidos?identidade=1", icon: IdCard, tone: "vg-g-purple" },
+    { label: "Pendências", hint: "Pedidos com problema", value: N?.pendencias ?? 0, href: "/painel/pedidos?status=pendencia", icon: TriangleAlert, tone: "vg-g-amber" },
     { label: "Conversas não lidas", hint: "Responder no WhatsApp", value: N?.nao_lidas ?? 0, href: "/painel/conversas?t=novas", icon: MessageCircle, tone: "vg-g-wa" },
   ];
   const tarefas = todo.filter((t) => t.value > 0);
@@ -163,11 +158,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
             </p>
           </div>
           <div className="vg-period" role="group" aria-label="Período">
-            {PRESETS.map((pr) => (
-              <Link key={pr.chave} href={`/painel?periodo=${pr.chave}`} className={`sc-chip ${periodo.chave === pr.chave ? "is-on" : ""}`} scroll={false}>
-                {pr.label}
-              </Link>
-            ))}
+            <PeriodTabs atual={periodo.chave} presets={PRESETS} />
             <PeriodoPersonalizado de={periodo.de} ate={periodo.ate} hoje={hoje} aberto={periodo.chave === "personalizado"} />
           </div>
         </header>
@@ -303,7 +294,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
               </Link>
               <div className="vg-mini">
                 <span className="vg-ic vg-g-green"><CircleDollarSign size={16} /></span>
-                <b>{formatBRL(c.revenue_cents)}</b>
+                <b>{formatBRL(N?.recebido_total ?? 0)}</b>
                 <small>recebido desde o início</small>
               </div>
             </div>

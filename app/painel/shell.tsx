@@ -13,7 +13,8 @@ const ROLE_LABEL: Record<string, string> = { owner: "Dono", admin: "Administrado
 async function menuBadges(): Promise<Record<string, number>> {
   try {
     // Uma consulta só (cada consulta a mais é uma ida e volta ao banco)
-    const [r] = await sql()<{ pedidos: number; inadimplencia: number }[]>`
+    // As duas consultas ao mesmo tempo (cada uma é uma ida e volta ao banco)
+    const [[r], conversas] = await Promise.all([sql()<{ pedidos: number; inadimplencia: number }[]>`
       select
         (select count(*)::int from public.orders
           where status = 'pronto_para_ativacao'
@@ -25,9 +26,10 @@ async function menuBadges(): Promise<Record<string, number>> {
           where b.unblocked_at is null
             and not exists (select 1 from public.overdue_payments p where p.provider_customer_id = b.provider_customer_id and p.status = 'em_aberto'
               and p.value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = 'inadimplencia_valor_minimo_cents'), 10000)))
-        as inadimplencia`;
-    // Conversas com mensagem não lida (separado: antes da migração 0018 a tabela não existe)
-    const conversas = await unreadConversations().catch(() => 0);
+        as inadimplencia`,
+      // Conversas com mensagem não lida (separado: antes da migração 0018 a tabela não existe)
+      unreadConversations().catch(() => 0),
+    ]);
     return { pedidos: r?.pedidos ?? 0, inadimplencia: r?.inadimplencia ?? 0, conversas };
   } catch {
     return {}; // contador nunca derruba a página
