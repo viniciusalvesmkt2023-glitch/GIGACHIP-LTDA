@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight, FileSignature, IdCard, Search, Smartphone } from "lucide-react";
-import { shortOrderNumber } from "@/lib/domain/money";
+import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
 import { listOrders, orderStatusCounts, STATUS_LABEL } from "@/lib/server/admin";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { pendingWatchTv } from "@/lib/server/watch-tv";
 import { PanelShell, PanelLoading } from "../shell";
+import "./pedidos.css";
 import { StatusBadge } from "../status-badge";
 
 export const metadata: Metadata = { title: "Pedidos" };
@@ -29,8 +30,14 @@ function etapa(v: string): "ok" | "wait" | "bad" | "none" {
 }
 const ETAPA_TXT = { ok: "feito", wait: "aguardando", bad: "com problema", none: "ainda não" } as const;
 
-const quando = (d: Date) =>
-  d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const haQuanto = (d: Date) => {
+  const min = Math.max(0, Math.round((Date.now() - d.getTime()) / 60_000));
+  if (min < 60) return `há ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const dias = Math.round(h / 24);
+  return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
+};
 
 async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedidos">["searchParams"] }) {
   const staff = await requireStaff();
@@ -84,7 +91,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
         </div>
       )}
 
-      <form className="pd-search">
+      <div className="pl2">
+      <form className="pl2-search">
         <Search size={18} aria-hidden="true" />
         <input name="q" defaultValue={q} placeholder="Buscar por número, nome ou e-mail" aria-label="Buscar pedidos" />
         {status && <input type="hidden" name="status" value={status} />}
@@ -106,55 +114,46 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
         </Link>
       </div>
 
-      <div className="pd-list">
-        <div className="pd-row pd-row-head" aria-hidden="true">
-          <span>Pedido</span>
-          <span>Cliente</span>
-          <span>Status</span>
-          <span>Etapas do cliente</span>
-          <span>Criado</span>
-          <span />
-        </div>
+      <div className="pl2-list">
         {orders.map((o) => {
           const steps = [
-            { k: "Aparelho/chip", v: etapa(o.deviceStatus), Icon: Smartphone },
+            { k: o.simType === "esim" ? "eSIM" : "Chip", v: etapa(o.deviceStatus), Icon: Smartphone },
             { k: "Contrato", v: etapa(o.contractStatus), Icon: FileSignature },
             { k: "Identidade", v: etapa(o.identityStatus), Icon: IdCard },
           ];
+          const pago = !["aguardando_pagamento", "rascunho", "expirado", "cancelado"].includes(o.status);
           return (
-            <Link key={o.id} href={`/painel/pedidos/${o.id}`} className={`pd-row ${o.status === "pronto_para_ativacao" ? "is-hot" : ""}`}>
-              <span className="pd-code">
-                {shortOrderNumber(o.code)}
-              </span>
-              <span className="pd-client">
-                <strong>{o.customerName}</strong>
+            <Link key={o.id} href={`/painel/pedidos/${o.id}`} className={`pl2-row ${o.status === "pronto_para_ativacao" ? "is-hot" : ""}`}>
+              <span className="pl2-av">{o.customerName.charAt(0).toUpperCase()}</span>
+              <span className="pl2-who">
+                <b>{o.customerName}</b>
                 <small>
-                  {o.planName} · {o.simType === "esim" ? "eSIM" : "Chip físico"}
-                  {o.watchTvStatus && o.watchTvStatus !== "cancelado" && (
-                    <> · 📺 Watch TV{o.watchTvStatus === "pendente" ? " (falta liberar)" : ""}</>
-                  )}
+                  Pedido {shortOrderNumber(o.code)} · {o.planName.replace(/^Plano\s+/i, "")} · {o.simType === "esim" ? "eSIM" : "Chip físico"} · {formatBRL(o.monthlyCents)}/mês
+                  {o.watchTvStatus && o.watchTvStatus !== "cancelado" && <> · 📺 Watch{o.watchTvStatus === "pendente" ? " (falta liberar)" : ""}</>}
                 </small>
               </span>
-              <span>
+              <span className="pl2-steps">
+                {pago &&
+                  steps.map(({ k, v, Icon }) => (
+                    <span key={k} className={`pl2-step is-${v}`} title={`${k}: ${ETAPA_TXT[v]}`}>
+                      <Icon size={12} /> {k}
+                    </span>
+                  ))}
+              </span>
+              <span className="pl2-end">
                 <StatusBadge status={o.status} />
+                <small>{haQuanto(o.createdAt)}</small>
               </span>
-              <span className="pd-steps">
-                {steps.map(({ k, v, Icon }) => (
-                  <i key={k} className={`is-${v}`} title={`${k}: ${ETAPA_TXT[v]}`} aria-label={`${k}: ${ETAPA_TXT[v]}`}>
-                    <Icon size={14} />
-                  </i>
-                ))}
-              </span>
-              <span className="pd-date">{quando(o.createdAt)}</span>
-              <ChevronRight size={18} className="pd-go" aria-hidden="true" />
+              <ChevronRight size={18} className="pl2-go" aria-hidden="true" />
             </Link>
           );
         })}
         {orders.length === 0 && (
-          <p className="pd-empty">
+          <p className="pl2-empty">
             {q ? "Nenhum pedido encontrado." : view === "abertos" ? "Nenhum pedido em aberto agora. 🎉" : "Nenhum pedido aqui."}
           </p>
         )}
+      </div>
       </div>
     </PanelShell>
   );

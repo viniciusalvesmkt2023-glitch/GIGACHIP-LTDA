@@ -15,7 +15,9 @@ import { requireStaff } from "@/lib/server/staff-auth";
 import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, revealAction, syncContractAction } from "../../actions";
 import { ActionButton, ActivateLineForm, EsimQrForm, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
-import { Card, PanelShell, PanelLoading } from "../../shell";
+import { PanelShell, PanelLoading } from "../../shell";
+import { ArrowLeft, Check, CircleDollarSign, FileSignature, IdCard, MessageCircle, Smartphone, Zap, type LucideIcon } from "lucide-react";
+import "../pedidos.css";
 import { StatusBadge } from "../../status-badge";
 import { openOrderConversationAction } from "../../conversas/actions";
 import { WATCH_TV_STATUS, totalMensalCents } from "@/lib/domain/watch-tv";
@@ -23,6 +25,43 @@ import { esimQrState } from "@/lib/server/funis";
 import { referralForOrder } from "@/lib/server/indicacao";
 
 export const metadata: Metadata = { title: "Pedido" };
+
+/** Cartão do detalhe do pedido (mesmo visual da Visão geral). */
+function Card({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`od2-card ${className}`}>
+      {title && <h2 className="od2-card-title">{title}</h2>}
+      {children}
+    </section>
+  );
+}
+
+const TZ = "America/Sao_Paulo";
+const curto = (d: Date | null) =>
+  d ? d.toLocaleString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
+const haQuanto = (d: Date) => {
+  const min = Math.max(0, Math.round((Date.now() - d.getTime()) / 60_000));
+  if (min < 60) return `há ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const dias = Math.round(h / 24);
+  return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
+};
+
+/** O que falta para este pedido andar (frase do cabeçalho). */
+function proximoPasso(o: { status: string; payment_status: string; device_status: string; contract_status: string; identity_status: string; sim_type: string }) {
+  const pago = ["confirmed", "received"].includes(o.payment_status);
+  if (o.status === "ativado") return { tone: "ok", txt: "Linha ativada. Tudo concluído ✓" };
+  if (["expirado", "cancelado", "cancelado_reembolso"].includes(o.status)) return { tone: "off", txt: o.status === "expirado" ? "Pedido expirou sem pagamento." : "Pedido cancelado." };
+  if (o.status === "pendencia") return { tone: "bad", txt: "Pedido com pendência: veja o motivo e resolva com o cliente." };
+  if (o.status === "pronto_para_ativacao" || o.status === "em_ativacao") return { tone: "hot", txt: "Pronto! Ative a linha na Vivo e registre aqui embaixo." };
+  if (!pago) return { tone: "wait", txt: "Esperando o cliente pagar a 1ª mensalidade." };
+  if (!["submitted", "confirmed"].includes(o.device_status))
+    return { tone: "wait", txt: o.sim_type === "esim" ? "Esperando o cliente enviar o print do *#06# (registro do eSIM)." : "Esperando o cliente enviar a foto do chip." };
+  if (o.contract_status !== "signed") return { tone: "wait", txt: "Esperando o cliente assinar o contrato (enviado no e-mail)." };
+  if (o.identity_status === "in_review") return { tone: "hot", txt: "Confira a identidade do cliente para liberar a ativação." };
+  return { tone: "wait", txt: "Esperando o sistema concluir as etapas." };
+}
 
 const SUB: Record<string, string> = {
   pending: "Pendente", confirmed: "Confirmado", received: "Recebido", overdue: "Vencido", refunded: "Estornado", chargeback: "Chargeback", cancelled: "Cancelado",
@@ -63,46 +102,70 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
   const qr = o.sim_type === "esim" && o.status === "ativado" ? await esimQrState(id).catch(() => null) : null;
   const ind = await referralForOrder(id).catch(() => null);
   const sheetOn = canActivate || line ? await sheetEnabled() : false;
+  const passo = proximoPasso(o);
+  const bad = (v: string) => ["rejected", "error", "refused", "invalid", "retry_required", "overdue", "chargeback"].includes(v);
+  const etapasBase: { label: string; v: string; okV: string[]; Icon: LucideIcon; when: string | null }[] = [
+    { label: "Pagamento", v: o.payment_status, okV: ["confirmed", "received"], Icon: CircleDollarSign, when: curto(o.paid_at) },
+    { label: o.sim_type === "esim" ? "Registro do eSIM" : "Dados do chip", v: o.device_status, okV: ["confirmed"], Icon: Smartphone, when: null },
+    { label: "Contrato", v: o.contract_status, okV: ["signed"], Icon: FileSignature, when: curto(contract?.signed_at ?? null) },
+    { label: "Identidade", v: o.identity_status, okV: ["approved"], Icon: IdCard, when: null },
+    { label: "Linha ativada", v: o.status === "ativado" ? "ativado" : o.status, okV: ["ativado"], Icon: Zap, when: curto(line?.activated_at ?? null) },
+  ];
+  const primeiraAberta = etapasBase.findIndex((e) => !e.okV.includes(e.v));
+  const etapas = etapasBase.map((e, i) => ({
+    ...e,
+    ok: e.okV.includes(e.v),
+    bad: bad(e.v),
+    now: i === primeiraAberta,
+    sub: SUB[e.v] ?? (e.label === "Linha ativada" ? "Aguardando" : e.v),
+  }));
 
   return (
     <PanelShell staff={staff}>
-      <Link href="/painel/pedidos" className="od-back">← Pedidos</Link>
-      <div className="od-head">
-        <h1>Pedido {shortOrderNumber(o.code)}</h1>
-        <StatusBadge status={o.status} />
-        {/* Atualiza sozinha: esperando o cliente (15 s). Pronto para ativar: não, para não atrapalhar quem digita. */}
-        {/* (a situação "escrevendo" da planilha já atualiza a página sozinha — ver SheetStatus) */}
-        {["aguardando_pagamento", "em_andamento"].includes(o.status) ? <AutoRefresh seconds={15} /> : null}
-        {o.problem_reason && <span className="pd-badge is-red">{o.problem_reason}</span>}
-        {o.watch_tv_status && <span className={`pd-badge is-${WATCH_TV_STATUS[o.watch_tv_status].tone}`}>📺 Watch TV · {WATCH_TV_STATUS[o.watch_tv_status].label}</span>}
-        <span className="od-sub">
-          {o.full_name} · {o.plan_name} · {o.sim_type === "esim" ? "eSIM" : "Chip físico"}
-        </span>
+      <div className="od2">
+      <Link href="/painel/pedidos" className="od2-back"><ArrowLeft size={15} /> Pedidos</Link>
+      {/* Atualiza sozinha: esperando o cliente (15 s). Pronto para ativar: não, para não atrapalhar quem digita. */}
+      {["aguardando_pagamento", "em_andamento"].includes(o.status) ? <AutoRefresh seconds={15} /> : null}
+      <header className="od2-hero">
+        <span className="od2-av">{o.full_name.charAt(0).toUpperCase()}</span>
+        <div className="od2-hero-t">
+          <div className="od2-hero-top">
+            <h1>{o.full_name}</h1>
+            <StatusBadge status={o.status} />
+            {o.watch_tv_status && <span className={`pd-badge is-${WATCH_TV_STATUS[o.watch_tv_status].tone}`}>📺 Watch TV · {WATCH_TV_STATUS[o.watch_tv_status].label}</span>}
+          </div>
+          <p>
+            Pedido <b>{shortOrderNumber(o.code)}</b> · {o.plan_name} · {o.sim_type === "esim" ? "eSIM" : "Chip físico"} ·{" "}
+            {formatBRL(totalMensalCents(o.monthly_price_cents, o.watch_tv_cents, o.watch_tv_status ?? null))}/mês · criado {haQuanto(o.created_at)}
+          </p>
+        </div>
+        <form action={openOrderConversationAction}>
+          <input type="hidden" name="orderId" value={o.id} />
+          <button className="od2-wa"><MessageCircle size={16} /> Conversar no WhatsApp</button>
+        </form>
+      </header>
+
+      <div className={`od2-next is-${passo.tone}`}>
+        <b>Próximo passo</b>
+        <span>{passo.txt}</span>
+        {o.problem_reason && <em>Motivo: {o.problem_reason}</em>}
       </div>
 
       {/* andamento do pedido */}
-      <ol className="od-track">
-        {[
-          { label: "Pagamento", v: o.payment_status, ok: ["confirmed", "received"] },
-          { label: o.sim_type === "esim" ? "Registro do eSIM" : "Dados do chip", v: o.device_status, ok: ["confirmed"] },
-          { label: "Contrato", v: o.contract_status, ok: ["signed"] },
-          { label: "Identidade", v: o.identity_status, ok: ["approved"] },
-          { label: "Linha ativada", v: o.status === "ativado" ? "ativado" : o.status, ok: ["ativado"] },
-        ].map((st) => {
-          const ok = st.ok.includes(st.v);
-          const bad = ["rejected", "error", "refused", "invalid", "retry_required", "overdue", "chargeback"].includes(st.v);
-          return (
-            <li key={st.label} className={ok ? "is-ok" : bad ? "is-bad" : ""}>
-              <span>{ok ? "✓" : bad ? "!" : ""}</span>
-              <strong>{st.label}</strong>
-              <small>{ok ? "Concluído" : SUB[st.v] ?? (st.label === "Linha ativada" ? "Aguardando" : st.v)}</small>
-            </li>
-          );
-        })}
+      <ol className="od2-track">
+        {etapas.map((st) => (
+          <li key={st.label} className={st.ok ? "is-ok" : st.bad ? "is-bad" : st.now ? "is-now" : ""}>
+            <span className="od2-dot">{st.ok ? <Check size={15} /> : <st.Icon size={15} />}</span>
+            <strong>{st.label}</strong>
+            <small>{st.ok ? st.when ?? "Concluído" : st.sub}</small>
+          </li>
+        ))}
       </ol>
 
+      <div className="od2-grid">
+      <div className="od2-main">
       {canActivate && act && (
-        <Card title="⚡ Ativar linha" className="od-activate mt-6">
+        <Card title="⚡ Ativar linha" className="od2-hot">
           <p className="mb-4 text-sm text-muted">
             Depois de ativar no portal da Vivo, escolha o número usado e digite o ICCID. O resto já vem preenchido — confira e confirme.
           </p>
@@ -133,7 +196,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
       )}
 
       {line && (
-        <Card title="✅ Linha ativada" className="od-done mt-6">
+        <Card title="✅ Linha ativada" className="od2-ok">
           <p className="text-sm">
             Número <strong className="font-mono">{formatMsisdn(line.msisdn)}</strong> · ICCID <span className="font-mono">{line.iccid ?? "—"}</span> ·
             ativada em {fmt(line.activated_at)}
@@ -151,7 +214,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
       )}
 
       {o.sim_type === "esim" && o.status === "ativado" && (
-        <Card title="📲 QR code do eSIM" className="mt-6">
+        <Card title="📲 QR code do eSIM" >
           <div className="space-y-3 text-sm">
             {!qr ? (
               <p className="text-muted">
@@ -176,25 +239,8 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
         </Card>
       )}
 
-      {(ind || ["owner", "admin"].includes(staff.role)) && !["expirado", "cancelado", "cancelado_reembolso"].includes(o.status) && (
-        <Card title="🤝 Indicação" className="mt-6">
-          {ind ? (
-            <p className="text-sm">
-              Indicado por <strong>{ind.name}</strong> ({ind.via === "manual" ? "vinculado no painel" : "pelo link"}).{" "}
-              {ind.reward_status === "aplicado"
-                ? "✓ Os 20% já foram aplicados na fatura de quem indicou."
-                : ind.reward_status === "pendente"
-                  ? "Os 20% vão para a próxima fatura em aberto de quem indicou."
-                  : "Quando a linha for ativada, quem indicou ganha 20% na fatura em aberto."}
-            </p>
-          ) : (
-            <ReferralForm action={linkReferralAction} orderId={o.id} />
-          )}
-        </Card>
-      )}
-
       {o.watch_tv_status && (
-        <Card title={`📺 Watch TV — ${WATCH_TV_STATUS[o.watch_tv_status].label}`} className="mt-6">
+        <Card title={`📺 Watch TV — ${WATCH_TV_STATUS[o.watch_tv_status].label}`} >
           {o.watch_tv_status === "pendente" ? (
             ["confirmed", "received"].includes(o.payment_status) ? (
               <div className="space-y-3 text-sm">
@@ -216,67 +262,14 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
             <p className="text-sm text-muted">Cancelada em {fmt(o.watch_tv_cancelled_at)}. A assinatura cobra só a linha.</p>
           )}
           {o.watch_tv_status !== "cancelado" && ["owner", "admin"].includes(staff.role) && (
-            <div className="mt-4">
+            <div >
               <CancelWatchTvForm action={cancelWatchTvAction} orderId={o.id} novoValor={formatBRL(o.monthly_price_cents)} />
             </div>
           )}
         </Card>
       )}
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Card title="Cliente">
-          <dl className="space-y-1 text-sm">
-            <div><dt className="inline text-muted">Nome: </dt><dd className="inline">{o.full_name}</dd></div>
-            <div><dt className="inline text-muted">CPF: </dt><dd className="inline font-mono">{o.cpfMasked}</dd>{canSee && <> · <RevealButton action={revealAction} orderId={o.id} field="cpf" label="ver completo" /></>}</div>
-            <div><dt className="inline text-muted">Nascimento: </dt><dd className="inline">{o.birth_date.split("-").reverse().join("/")}</dd></div>
-            <div><dt className="inline text-muted">E-mail: </dt><dd className="inline">{o.email}</dd></div>
-            <div><dt className="inline text-muted">Celular: </dt><dd className="inline">{o.phone_e164}</dd></div>
-          </dl>
-          <form action={openOrderConversationAction} className="mt-3">
-            <input type="hidden" name="orderId" value={o.id} />
-            <button className="text-sm font-medium text-brand underline">💬 Conversar no WhatsApp (Gigachip)</button>
-          </form>
-          {canSee && o.status !== "ativado" && <ChangeEmailForm action={changeEmailAction} orderId={o.id} current={o.email} />}
-        </Card>
-        <Card title="Plano e pagamento">
-          <dl className="space-y-1 text-sm">
-            <div><dt className="inline text-muted">Plano: </dt><dd className="inline">{o.plan_name} · {o.sim_type === "esim" ? "eSIM" : "Chip físico lacrado"}</dd></div>
-            <div><dt className="inline text-muted">Mensalidade: </dt><dd className="inline">{o.watch_tv_status && o.watch_tv_status !== "cancelado"
-              ? `${formatBRL(totalMensalCents(o.monthly_price_cents, o.watch_tv_cents, o.watch_tv_status))} (linha ${formatBRL(o.monthly_price_cents)} + Watch TV ${formatBRL(o.watch_tv_cents ?? 0)})`
-              : formatBRL(o.monthly_price_cents)}</dd></div>
-            <div><dt className="inline text-muted">Pagamento: </dt><dd className="inline">{SUB[o.payment_status]} ({fmt(o.paid_at)})</dd></div>
-            <div><dt className="inline text-muted">Criado: </dt><dd className="inline">{fmt(o.created_at)}</dd></div>
-            <div><dt className="inline text-muted">Pronto em: </dt><dd className="inline">{fmt(o.ready_at)}</dd></div>
-          </dl>
-        </Card>
-        <Card title="Aparelho / chip">
-          {o.has_device ? (
-            <dl className="space-y-1 text-sm">
-              {o.imei_last4 && <div><dt className="inline text-muted">IMEI: </dt><dd className="inline font-mono">•••• {o.imei_last4}</dd>{canSee && <> · <RevealButton action={revealAction} orderId={o.id} field="imei" label="ver" /></>}</div>}
-              {o.sim_type === "esim" ? (
-                <div><dt className="inline text-muted">EID: </dt>{canSee ? <RevealButton action={revealAction} orderId={o.id} field="eid" label="ver" /> : "•••"}</div>
-              ) : (
-                <div><dt className="inline text-muted">ICCID: </dt>{canSee ? <RevealButton action={revealAction} orderId={o.id} field="iccid" label="ver" /> : "•••"}</div>
-              )}
-              {o.has_print && canSee && (
-                <div className="pt-2">
-                  <a href={`/painel/prints/${o.id}`} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline">
-                    {o.sim_type === "esim" ? "Ver print do registro do eSIM" : "Ver imagem enviada (chip)"}
-                  </a>
-                  {o.device_source === "ocr_confirmed" && <span className="ml-2 text-xs text-muted">(números lidos da imagem e confirmados pelo cliente)</span>}
-                </div>
-              )}
-              {o.checksum_warnings && o.checksum_warnings.length > 0 && (
-                <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs">⚠️ O cliente confirmou um número com dígito verificador suspeito. Confira antes de ativar.</p>
-              )}
-            </dl>
-          ) : (
-            <p className="text-sm text-muted">Ainda não informado.</p>
-          )}
-        </Card>
-      </div>
-
-      <Card title={`Identidade — ${SUB[o.identity_status] ?? o.identity_status}`} className="mt-4">
+      <Card title={`Identidade — ${SUB[o.identity_status] ?? o.identity_status}`} >
         {identity?.provider === "manual_fora_do_sistema" ? (
           <p className="text-sm">
             ✅ Aprovada pela equipe: o cliente assinou <strong>fora do sistema</strong> (ex.: contrato mandado à mão). O motivo e quem
@@ -336,7 +329,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
         )}
       </Card>
 
-      <Card title={`Contrato — ${SUB[o.contract_status] ?? o.contract_status}`} className="mt-4">
+      <Card title={`Contrato — ${SUB[o.contract_status] ?? o.contract_status}`} >
         {contract ? (
           <div className="space-y-3 text-sm">
             <p>
@@ -378,7 +371,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
         )}
       </Card>
 
-      <Card title="Histórico" className="mt-4">
+      <Card title="Histórico" >
         <ul className="od-timeline">
           {o.events.map((e, i) => (
             <li key={i}>
@@ -393,6 +386,74 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
           ))}
         </ul>
       </Card>
+      </div>
+      <aside className="od2-side">
+        <Card title="Cliente">
+          <dl className="space-y-1 text-sm">
+            <div><dt className="inline text-muted">Nome: </dt><dd className="inline">{o.full_name}</dd></div>
+            <div><dt className="inline text-muted">CPF: </dt><dd className="inline font-mono">{o.cpfMasked}</dd>{canSee && <> · <RevealButton action={revealAction} orderId={o.id} field="cpf" label="ver completo" /></>}</div>
+            <div><dt className="inline text-muted">Nascimento: </dt><dd className="inline">{o.birth_date.split("-").reverse().join("/")}</dd></div>
+            <div><dt className="inline text-muted">E-mail: </dt><dd className="inline">{o.email}</dd></div>
+            <div><dt className="inline text-muted">Celular: </dt><dd className="inline">{o.phone_e164}</dd></div>
+          </dl>
+          {canSee && o.status !== "ativado" && <ChangeEmailForm action={changeEmailAction} orderId={o.id} current={o.email} />}
+        </Card>
+        <Card title="Plano e pagamento">
+          <dl className="space-y-1 text-sm">
+            <div><dt className="inline text-muted">Plano: </dt><dd className="inline">{o.plan_name} · {o.sim_type === "esim" ? "eSIM" : "Chip físico lacrado"}</dd></div>
+            <div><dt className="inline text-muted">Mensalidade: </dt><dd className="inline">{o.watch_tv_status && o.watch_tv_status !== "cancelado"
+              ? `${formatBRL(totalMensalCents(o.monthly_price_cents, o.watch_tv_cents, o.watch_tv_status))} (linha ${formatBRL(o.monthly_price_cents)} + Watch TV ${formatBRL(o.watch_tv_cents ?? 0)})`
+              : formatBRL(o.monthly_price_cents)}</dd></div>
+            <div><dt className="inline text-muted">Pagamento: </dt><dd className="inline">{SUB[o.payment_status]} ({fmt(o.paid_at)})</dd></div>
+            <div><dt className="inline text-muted">Criado: </dt><dd className="inline">{fmt(o.created_at)}</dd></div>
+            <div><dt className="inline text-muted">Pronto em: </dt><dd className="inline">{fmt(o.ready_at)}</dd></div>
+          </dl>
+        </Card>
+        <Card title="Aparelho / chip">
+          {o.has_device ? (
+            <dl className="space-y-1 text-sm">
+              {o.imei_last4 && <div><dt className="inline text-muted">IMEI: </dt><dd className="inline font-mono">•••• {o.imei_last4}</dd>{canSee && <> · <RevealButton action={revealAction} orderId={o.id} field="imei" label="ver" /></>}</div>}
+              {o.sim_type === "esim" ? (
+                <div><dt className="inline text-muted">EID: </dt>{canSee ? <RevealButton action={revealAction} orderId={o.id} field="eid" label="ver" /> : "•••"}</div>
+              ) : (
+                <div><dt className="inline text-muted">ICCID: </dt>{canSee ? <RevealButton action={revealAction} orderId={o.id} field="iccid" label="ver" /> : "•••"}</div>
+              )}
+              {o.has_print && canSee && (
+                <div className="pt-2">
+                  <a href={`/painel/prints/${o.id}`} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline">
+                    {o.sim_type === "esim" ? "Ver print do registro do eSIM" : "Ver imagem enviada (chip)"}
+                  </a>
+                  {o.device_source === "ocr_confirmed" && <span className="ml-2 text-xs text-muted">(números lidos da imagem e confirmados pelo cliente)</span>}
+                </div>
+              )}
+              {o.checksum_warnings && o.checksum_warnings.length > 0 && (
+                <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs">⚠️ O cliente confirmou um número com dígito verificador suspeito. Confira antes de ativar.</p>
+              )}
+            </dl>
+          ) : (
+            <p className="text-sm text-muted">Ainda não informado.</p>
+          )}
+        </Card>
+      {(ind || ["owner", "admin"].includes(staff.role)) && !["expirado", "cancelado", "cancelado_reembolso"].includes(o.status) && (
+        <Card title="🤝 Indicação" >
+          {ind ? (
+            <p className="text-sm">
+              Indicado por <strong>{ind.name}</strong> ({ind.via === "manual" ? "vinculado no painel" : "pelo link"}).{" "}
+              {ind.reward_status === "aplicado"
+                ? "✓ Os 20% já foram aplicados na fatura de quem indicou."
+                : ind.reward_status === "pendente"
+                  ? "Os 20% vão para a próxima fatura em aberto de quem indicou."
+                  : "Quando a linha for ativada, quem indicou ganha 20% na fatura em aberto."}
+            </p>
+          ) : (
+            <ReferralForm action={linkReferralAction} orderId={o.id} />
+          )}
+        </Card>
+      )}
+
+      </aside>
+      </div>
+      </div>
     </PanelShell>
   );
 }

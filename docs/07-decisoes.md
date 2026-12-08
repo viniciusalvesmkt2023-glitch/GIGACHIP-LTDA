@@ -838,3 +838,14 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
 - **Para fazer agora** (só o que está pendente, inclui conversas não lidas), **Últimas vendas** e
   **Resumo** (em atraso, linhas bloqueadas, números disponíveis com aviso de repor, recebido desde o
   início). Funil de vendas, "o que mais vende" e WhatsApp/funis ficaram de fora a pedido (mais simples).
+
+## D58 — Pedidos e detalhe do pedido no visual novo (08/12/2026)
+
+- **Lista**: cada pedido em uma linha-cartão com a inicial do cliente, nome, número, plano, eSIM/chip e
+  valor por mês; etapas como selos com nome (eSIM/Chip, Contrato, Identidade — verde feito, amarelo
+  aguardando, vermelho problema) só depois do pagamento; situação e "há quanto tempo". "Prontos para
+  ativar" ficam destacados em azul.
+- **Detalhe**: cabeçalho com o cliente, número, plano, valor/mês e botão "Conversar no WhatsApp";
+  faixa **Próximo passo** (o que falta para o pedido andar); etapas com ícones e datas; duas colunas —
+  à esquerda o que fazer (Ativar linha, QR code, Contrato, Identidade, Watch TV, Histórico), à direita
+  fixos Cliente, Plano e pagamento, Aparelho/chip e Indicação. Ações e permissões continuam as mesmas.

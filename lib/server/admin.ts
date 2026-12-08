@@ -55,6 +55,8 @@ export type OrderListItem = {
   deviceStatus: string;
   createdAt: Date;
   watchTvStatus: string | null;
+  /** Mensalidade (linha + Watch TV, se não cancelada). */
+  monthlyCents: number;
 };
 
 /**
@@ -76,11 +78,12 @@ export async function listOrders(staff: Staff, filter: { status?: string; q?: st
     {
       id: string; code: string; status: string; full_name: string; plan_name: string; sim_type: string;
       identity_status: string; contract_status: string; device_status: string; created_at: Date;
-      watch_tv_status: string | null;
+      watch_tv_status: string | null; monthly_price_cents: number; watch_tv_cents: number | null;
     }[]
   >`
     select o.id, o.code, o.status::text, c.full_name, o.plan_snapshot->>'name' as plan_name, o.sim_type::text,
-           o.identity_status::text, o.contract_status::text, o.device_status::text, o.created_at, o.watch_tv_status
+           o.identity_status::text, o.contract_status::text, o.device_status::text, o.created_at, o.watch_tv_status,
+           o.monthly_price_cents, o.watch_tv_cents
     from public.orders o join public.customers c on c.id = o.customer_id
     where (${status}::text is null or o.status::text = ${status})
       and (${status}::text is distinct from 'aguardando_pagamento' or o.created_at > now() - interval '24 hours')
@@ -115,6 +118,7 @@ export async function listOrders(staff: Staff, filter: { status?: string; q?: st
     deviceStatus: r.device_status,
     createdAt: r.created_at,
     watchTvStatus: r.watch_tv_status,
+    monthlyCents: r.monthly_price_cents + (r.watch_tv_status && r.watch_tv_status !== "cancelado" ? (r.watch_tv_cents ?? 0) : 0),
   }));
 }
 
