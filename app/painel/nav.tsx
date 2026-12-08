@@ -3,13 +3,16 @@
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ClipboardList,
+  ExternalLink,
   LayoutDashboard,
   Menu,
   MessageCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
   PlugZap,
   Settings,
   Smartphone,
@@ -19,7 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group?: string; badge?: number; tone?: "red" | "green" };
 
 const ICONS = {
   home: LayoutDashboard,
@@ -33,24 +36,75 @@ const ICONS = {
   config: Settings,
 } satisfies Record<string, LucideIcon>;
 
-/** Menu lateral do painel (gaveta no celular). Marca a página atual. */
+const MINI_KEY = "gc-menu-mini";
+
+/**
+ * Menu lateral do painel (D64): seções (Dia a dia, Vendas, Gestão), página atual destacada,
+ * contadores e opção de recolher (só ícones) no computador — a escolha fica guardada no navegador.
+ * No celular vira gaveta.
+ */
 export function PanelNav({ items, footer }: { items: NavItem[]; footer: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [mini, setMini] = useState(false);
   const active = (href: string) => (href === "/painel" ? path === "/painel" : path.startsWith(href));
+
+  // Lembra se o menu estava recolhido (lido depois de abrir a tela)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        if (window.localStorage.getItem(MINI_KEY) === "1") setMini(true);
+      } catch {
+        // sem armazenamento: menu aberto
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const alternar = () =>
+    setMini((m) => {
+      try {
+        window.localStorage.setItem(MINI_KEY, m ? "0" : "1");
+      } catch {
+        // sem armazenamento
+      }
+      return !m;
+    });
+
+  const grupos: { nome: string; itens: NavItem[] }[] = [];
+  for (const it of items) {
+    const nome = it.group ?? "";
+    const g = grupos.find((x) => x.nome === nome);
+    if (g) g.itens.push(it);
+    else grupos.push({ nome, itens: [it] });
+  }
 
   const list = (
     <nav className="pn-nav" aria-label="Menu do painel">
-      {items.map((it) => {
-        const Icon = ICONS[it.icon];
-        return (
-          <Link key={it.href} href={it.href} onClick={() => setOpen(false)} className={`pn-link ${active(it.href) ? "is-active" : ""}`}>
-            <Icon size={18} />
-            <span>{it.label}</span>
-            {it.badge ? <em>{it.badge}</em> : null}
-          </Link>
-        );
-      })}
+      {grupos.map((g) => (
+        <div key={g.nome} className="pn-group">
+          {g.nome && <p className="pn-group-title">{g.nome}</p>}
+          {g.itens.map((it) => {
+            const Icon = ICONS[it.icon];
+            return (
+              <Link
+                key={it.href}
+                href={it.href}
+                onClick={() => setOpen(false)}
+                className={`pn-link ${active(it.href) ? "is-active" : ""}`}
+                title={mini ? `${it.label}${it.badge ? ` (${it.badge})` : ""}` : undefined}
+                aria-current={active(it.href) ? "page" : undefined}
+              >
+                <span className="pn-link-ic">
+                  <Icon size={18} />
+                  {it.badge ? <i className={`pn-dot is-${it.tone ?? "red"}`} aria-hidden="true" /> : null}
+                </span>
+                <span className="pn-link-label">{it.label}</span>
+                {it.badge ? <em className={`is-${it.tone ?? "red"}`}>{it.badge > 99 ? "99+" : it.badge}</em> : null}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 
@@ -68,7 +122,7 @@ export function PanelNav({ items, footer }: { items: NavItem[]; footer: React.Re
       </div>
       <div className={`pn-overlay ${open ? "is-open" : ""}`} onClick={() => setOpen(false)} aria-hidden="true" />
 
-      <aside className={`pn-side ${open ? "is-open" : ""}`}>
+      <aside className={`pn-side ${open ? "is-open" : ""} ${mini ? "is-mini" : ""}`}>
         <div className="pn-side-top">
           <Link href="/painel" className="pn-brand">
             <img src="/logo-gigachip.png" alt="Gigachip" width={140} height={27} />
@@ -79,7 +133,19 @@ export function PanelNav({ items, footer }: { items: NavItem[]; footer: React.Re
           </button>
         </div>
         {list}
-        <div className="pn-side-foot">{footer}</div>
+        <div className="pn-side-foot">
+          <a href="/" target="_blank" rel="noopener noreferrer" className="pn-link pn-site" title={mini ? "Abrir o site" : undefined}>
+            <span className="pn-link-ic">
+              <ExternalLink size={17} />
+            </span>
+            <span className="pn-link-label">Abrir o site</span>
+          </a>
+          <button type="button" className="pn-link pn-mini-btn" onClick={alternar} title={mini ? "Abrir o menu" : undefined} aria-pressed={mini}>
+            <span className="pn-link-ic">{mini ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</span>
+            <span className="pn-link-label">Recolher menu</span>
+          </button>
+          {footer}
+        </div>
       </aside>
     </>
   );

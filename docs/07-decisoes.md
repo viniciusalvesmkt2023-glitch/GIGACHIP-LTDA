@@ -904,3 +904,13 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
 - Banco: leitura que falha por conexão caída ou recusada pelo pooler também é repetida numa conexão nova.
 - Integrações: resumo no topo (quantos serviços configurados e se o banco está atualizado), cartões
   compactos e as instruções técnicas recolhidas em "Como configurar".
+
+## D64 — Menu lateral do painel (dez/2026)
+
+- Itens em seções: **Dia a dia** (Visão geral, Pedidos, Conversas, Linhas, Inadimplência),
+  **Vendas** (Funis de WhatsApp) e **Gestão** (Equipe, Integrações, Configurações).
+- Página atual com fundo azul claro e barrinha à esquerda; contadores vermelhos (Conversas em verde).
+- "Recolher menu" (só no computador) deixa apenas os ícones; a escolha fica guardada no navegador.
+  Recolhido, um pontinho no ícone avisa que há pendência.
+- Atalho "Abrir o site" no rodapé do menu.
+- O contador de Inadimplência no menu não conta mais clientes que receberam baixa (D62).

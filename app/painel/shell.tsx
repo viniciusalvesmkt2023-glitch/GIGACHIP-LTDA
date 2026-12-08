@@ -12,7 +12,6 @@ const ROLE_LABEL: Record<string, string> = { owner: "Dono", admin: "Administrado
 /** Contadores do menu: pedidos prontos para ativar e linhas para bloquear/desbloquear. */
 async function menuBadges(): Promise<Record<string, number>> {
   try {
-    // Uma consulta só (cada consulta a mais é uma ida e volta ao banco)
     // As duas consultas ao mesmo tempo (cada uma é uma ida e volta ao banco)
     const [[r], conversas] = await Promise.all([sql()<{ pedidos: number; inadimplencia: number }[]>`
       select
@@ -24,6 +23,7 @@ async function menuBadges(): Promise<Record<string, number>> {
             and not exists (select 1 from public.line_blocks b where b.provider_customer_id = p.provider_customer_id and b.unblocked_at is null))
         + (select count(*)::int from public.line_blocks b
           where b.unblocked_at is null
+            and not exists (select 1 from public.overdue_dismissals x where x.provider_customer_id = b.provider_customer_id)
             and not exists (select 1 from public.overdue_payments p where p.provider_customer_id = b.provider_customer_id and p.status = 'em_aberto'
               and p.value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = 'inadimplencia_valor_minimo_cents'), 10000)))
         as inadimplencia`,
@@ -39,20 +39,21 @@ async function menuBadges(): Promise<Record<string, number>> {
 /** Moldura do painel: menu lateral (com contadores) + conteúdo. */
 export async function PanelShell({ staff, children }: { staff: Staff; children: ReactNode; badges?: Partial<Record<string, number>> }) {
   const badges = await menuBadges();
+  const gestor = staff.role === "owner" || staff.role === "admin";
   const items: NavItem[] = [
-    { href: "/painel", label: "Visão geral", icon: "home" },
-    { href: "/painel/pedidos", label: "Pedidos", icon: "pedidos", ...(badges?.pedidos ? { badge: badges.pedidos } : {}) },
-    { href: "/painel/conversas", label: "Conversas", icon: "conversas", ...(badges?.conversas ? { badge: badges.conversas } : {}) },
-    ...(staff.role === "owner" || staff.role === "admin" ? [{ href: "/painel/funis", label: "Funis", icon: "funis" as const }] : []),
-    { href: "/painel/linhas", label: "Linhas", icon: "linhas" },
+    { href: "/painel", label: "Visão geral", icon: "home", group: "Dia a dia" },
+    { href: "/painel/pedidos", label: "Pedidos", icon: "pedidos", group: "Dia a dia", ...(badges?.pedidos ? { badge: badges.pedidos } : {}) },
+    { href: "/painel/conversas", label: "Conversas", icon: "conversas", group: "Dia a dia", ...(badges?.conversas ? { badge: badges.conversas, tone: "green" as const } : {}) },
+    { href: "/painel/linhas", label: "Linhas", icon: "linhas", group: "Dia a dia" },
     ...(staff.role !== "atendente"
-      ? [{ href: "/painel/inadimplencia", label: "Inadimplência", icon: "inadimplencia" as const, ...(badges?.inadimplencia ? { badge: badges.inadimplencia } : {}) }]
+      ? [{ href: "/painel/inadimplencia", label: "Inadimplência", icon: "inadimplencia" as const, group: "Dia a dia", ...(badges?.inadimplencia ? { badge: badges.inadimplencia } : {}) }]
       : []),
+    ...(gestor ? [{ href: "/painel/funis", label: "Funis de WhatsApp", icon: "funis" as const, group: "Vendas" }] : []),
     ...(staff.role === "owner"
       ? [
-          { href: "/painel/equipe", label: "Equipe", icon: "equipe" as const },
-          { href: "/painel/integracoes", label: "Integrações", icon: "integracoes" as const },
-          { href: "/painel/configuracoes", label: "Configurações", icon: "config" as const },
+          { href: "/painel/equipe", label: "Equipe", icon: "equipe" as const, group: "Gestão" },
+          { href: "/painel/integracoes", label: "Integrações", icon: "integracoes" as const, group: "Gestão" },
+          { href: "/painel/configuracoes", label: "Configurações", icon: "config" as const, group: "Gestão" },
         ]
       : []),
   ];
@@ -63,7 +64,7 @@ export async function PanelShell({ staff, children }: { staff: Staff; children: 
         items={items}
         footer={
           <div className="pn-user">
-            <span className="pn-avatar">{initials}</span>
+            <span className="pn-avatar" title={`${staff.name} · ${ROLE_LABEL[staff.role]}`}>{initials}</span>
             <span className="pn-user-text">
               <strong>{staff.name}</strong>
               <small>{ROLE_LABEL[staff.role]}</small>
@@ -112,12 +113,17 @@ export function PanelLoading() {
           </span>
         </div>
         <nav className="pn-nav" aria-hidden="true">
-          {items.map(({ label, Icon }) => (
-            <span key={label} className="pn-link">
-              <Icon size={18} />
-              <span>{label}</span>
-            </span>
-          ))}
+          <div className="pn-group">
+            <p className="pn-group-title">Dia a dia</p>
+            {items.map(({ label, Icon }) => (
+              <span key={label} className="pn-link">
+                <span className="pn-link-ic">
+                  <Icon size={18} />
+                </span>
+                <span className="pn-link-label">{label}</span>
+              </span>
+            ))}
+          </div>
         </nav>
         <div className="pn-side-foot">
           <div className="pn-user pn-sk-user" aria-hidden="true" />
