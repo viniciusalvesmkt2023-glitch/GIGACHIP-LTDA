@@ -173,6 +173,26 @@ export async function revealSensitive(staff: Staff, orderId: string, field: Sens
 }
 
 /**
+ * Números do aparelho/chip já abertos no detalhe do pedido (D60): IMEI e EID (eSIM) ou ICCID (chip).
+ * Só para quem pode ver (dono, administrador, ativador); cada abertura fica na auditoria.
+ */
+export async function deviceNumbers(staff: Staff, orderId: string, ip: string | null): Promise<{ imei: string | null; eid: string | null; iccid: string | null } | null> {
+  const key = env().FIELD_ENCRYPTION_KEY;
+  const [row] = await sql()<{ imei: Uint8Array | null; eid: Uint8Array | null; iccid: Uint8Array | null }[]>`
+    select d.imei_encrypted as imei, d.eid_encrypted as eid, d.iccid_encrypted as iccid
+    from public.device_info d where d.order_id = ${orderId}`;
+  if (!row) return null;
+  await sql()`
+    insert into public.audit_log (actor_id, action, entity, entity_id, metadata, ip)
+    values (${staff.id}, 'ver_dados_aparelho', 'orders', ${orderId}, '{}'::jsonb, ${ip})`;
+  return {
+    imei: row.imei ? decryptField(row.imei, key) : null,
+    eid: row.eid ? decryptField(row.eid, key) : null,
+    iccid: row.iccid ? decryptField(row.iccid, key) : null,
+  };
+}
+
+/**
  * Vendas por dia (ou por hora, se for um dia só) no horário de São Paulo, para o gráfico da
  * Visão geral. Receita = pagamentos confirmados no período (1ª mensalidade + renovações);
  * vendas = pedidos novos pagos (1ª mensalidade).

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
-import { getOrderDetail, STATUS_LABEL } from "@/lib/server/admin";
+import { deviceNumbers, getOrderDetail, STATUS_LABEL } from "@/lib/server/admin";
+import { headers } from "next/headers";
 import { getContractInfo } from "@/lib/server/contracts";
 import { getIdentityReview } from "@/lib/server/identity";
 import { activationDefaults, availableNumbers, lineForOrder, sheetLinesForCustomer } from "@/lib/server/lines";
@@ -13,13 +14,14 @@ import { identityMode } from "@/lib/server/identity-mode";
 import { sheetEnabled } from "@/lib/server/planilha";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, revealAction, syncContractAction } from "../../actions";
-import { ActionButton, ActivateLineForm, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
+import { ActionButton, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
 import { PanelShell, PanelLoading } from "../../shell";
 import { ArrowLeft, Check, Download, CircleDollarSign, CreditCard, FileSignature, Gift, History, IdCard, MessageCircle, QrCode, Smartphone, Tv, User, Zap, type LucideIcon } from "lucide-react";
 import { OrderMenu } from "../order-menu";
 import { CopyButton } from "../copy";
 import { QrUpload } from "../qr-upload";
+import { ActivateForm } from "../activate-form";
 import { staffCanClose, type OrderStatus } from "@/lib/domain/order-status";
 import "../pedidos.css";
 import { StatusBadge } from "../../status-badge";
@@ -139,6 +141,9 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
   const ind = await referralForOrder(id).catch(() => null);
   const sheetOn = canActivate || line ? await sheetEnabled() : false;
   const passo = proximoPasso(o);
+  // Números do aparelho já abertos (sem precisar clicar em "ver") para quem pode ver — fica na auditoria
+  const ip = canSee && o.has_device ? ((await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null) : null;
+  const nums = canSee && o.has_device ? await deviceNumbers(staff, id, ip).catch(() => null) : null;
   const bad = (v: string) => ["rejected", "error", "refused", "invalid", "retry_required", "overdue", "chargeback"].includes(v);
   const etapasBase: { label: string; v: string; okV: string[]; Icon: LucideIcon; when: string | null }[] = [
     { label: "Pagamento", v: o.payment_status, okV: ["confirmed", "received"], Icon: CircleDollarSign, when: curto(o.paid_at) },
@@ -215,10 +220,8 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
       <div className="od2-main">
       {canActivate && act && (
         <Card title="Ativar linha" icon={Zap} className="od2-hot" id="ativar">
-          <p className="mb-4 text-sm text-muted">
-            Depois de ativar no portal da Vivo, escolha o número usado e digite o ICCID. O resto já vem preenchido — confira e confirme.
-          </p>
-          <ActivateLineForm
+          <p className="af-intro">Depois de ativar no portal da Vivo, escolha o número usado e confira o chip. O resto já vem preenchido.</p>
+          <ActivateForm
             action={activateLineAction}
             orderId={o.id}
             numbers={numbers}
@@ -233,11 +236,8 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
             }}
           />
           {sheetOn && (
-            <div className="mt-4 border-t border-border pt-4 text-sm">
-              <p className="mb-2 text-muted">
-                Os números disponíveis vêm da planilha do gestor (lida de hora em hora). Ao confirmar, o sistema preenche a linha do
-                número na planilha. Não achou o número? Leia a planilha agora:
-              </p>
+            <div className="af-sheet">
+              <span>Não achou o número? A lista vem da planilha do gestor (lida de hora em hora).</span>
               <ActionButton action={importSheetAction} label="Ler planilha agora" />
             </div>
           )}
@@ -492,16 +492,34 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
         <Card title={o.sim_type === "esim" ? "Aparelho (eSIM)" : "Chip físico"} icon={Smartphone} badge={pill(o.device_status)}>
           {o.has_device ? (
             <>
-              <dl className="od2-kv">
-                {o.imei_last4 && (
-                  <Kv k="IMEI">
-                    <span className="font-mono">•••• {o.imei_last4}</span>
-                    {canSee && <RevealButton action={revealAction} orderId={o.id} field="imei" label="ver" />}
-                  </Kv>
+              <dl className="od2-kv od2-kv-mono">
+                {nums ? (
+                  <>
+                    {nums.imei && (
+                      <Kv k="IMEI">
+                        <span className="od2-num">{nums.imei}</span>
+                        <CopyButton value={nums.imei} label="IMEI" />
+                      </Kv>
+                    )}
+                    {o.sim_type === "esim" && nums.eid && (
+                      <Kv k="EID">
+                        <span className="od2-num">{nums.eid}</span>
+                        <CopyButton value={nums.eid} label="EID" />
+                      </Kv>
+                    )}
+                    {o.sim_type !== "esim" && nums.iccid && (
+                      <Kv k="ICCID">
+                        <span className="od2-num">{nums.iccid}</span>
+                        <CopyButton value={nums.iccid} label="ICCID" />
+                      </Kv>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {o.imei_last4 && <Kv k="IMEI"><span className="font-mono">•••• {o.imei_last4}</span></Kv>}
+                    <Kv k={o.sim_type === "esim" ? "EID" : "ICCID"}>•••</Kv>
+                  </>
                 )}
-                <Kv k={o.sim_type === "esim" ? "EID" : "ICCID"}>
-                  {canSee ? <RevealButton action={revealAction} orderId={o.id} field={o.sim_type === "esim" ? "eid" : "iccid"} label="ver" /> : "•••"}
-                </Kv>
               </dl>
               {o.has_print && canSee && (
                 <a href={`/painel/prints/${o.id}`} target="_blank" rel="noopener noreferrer" className="od2-linkbtn">
