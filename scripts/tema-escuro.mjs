@@ -47,7 +47,7 @@ export const PALETAS = {
   grafite: { card: 0.255, pagina: 0.205, c: 0.003, h: 255, texto: 0.88 },
   marinho: { card: 0.265, pagina: 0.215, c: 0.032, h: 258, texto: 0.9 },
 };
-const P = PALETAS[process.env.TEMA_PALETA ?? "suave"] ?? PALETAS.suave;
+const P = PALETAS[process.env.TEMA_PALETA ?? "marinho"] ?? PALETAS.marinho;
 
 // ------------------------------------------------------------------ cores (sRGB ⇄ OKLCH)
 
