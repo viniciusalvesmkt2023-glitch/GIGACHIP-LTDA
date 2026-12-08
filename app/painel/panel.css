@@ -45,6 +45,12 @@
   font-size: 11px;
   font-weight: 700;
 }
+.pn-brand img.pn-brand-g {
+  display: none;
+  width: 40px;
+  height: 31px;
+  object-fit: contain;
+}
 .pn-close,
 .pn-mobilebar,
 .pn-overlay {
@@ -246,11 +252,11 @@
     justify-content: center;
     padding: 0;
   }
-  .pn-side.is-mini .pn-brand img {
-    width: 30px;
-    height: 30px;
-    object-fit: cover;
-    object-position: left center;
+  .pn-side.is-mini .pn-brand-full {
+    display: none;
+  }
+  .pn-side.is-mini .pn-brand-g {
+    display: block;
   }
   .pn-side.is-mini .pn-brand span,
   .pn-side.is-mini .pn-link-label,

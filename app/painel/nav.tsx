@@ -125,7 +125,8 @@ export function PanelNav({ items, footer }: { items: NavItem[]; footer: React.Re
       <aside className={`pn-side ${open ? "is-open" : ""} ${mini ? "is-mini" : ""}`}>
         <div className="pn-side-top">
           <Link href="/painel" className="pn-brand">
-            <img src="/logo-gigachip.png" alt="Gigachip" width={140} height={27} />
+            <img src="/logo-gigachip.png" alt="Gigachip" width={140} height={27} className="pn-brand-full" />
+            <img src="/logo-g.png" alt="Gigachip" width={40} height={31} className="pn-brand-g" />
             <span>painel</span>
           </Link>
           <button type="button" className="pn-close" onClick={() => setOpen(false)} aria-label="Fechar menu">
