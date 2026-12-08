@@ -216,7 +216,8 @@ export async function verifySecondFactor(code: string, remember = false): Promis
   await sql()`update public.staff_sessions set mfa_verified = true where id = ${s.session_id}`;
   await sql()`update public.staff set last_login_at = now() where id = ${s.id}`;
   await audit(s.id, enrolling ? "staff_2fa_cadastrado" : "staff_login_completo", s.id, { lembrar_computador: remember });
-  if (remember) await rememberDevice(s.id);
+  // Se falhar (ex.: migração 0027 ainda não rodada), a entrada continua normal, só não lembra
+  if (remember) await rememberDevice(s.id).catch((e) => console.error(`[2fa] não deu para lembrar o computador: ${e instanceof Error ? e.message : e}`));
   return { ok: true };
 }
 
