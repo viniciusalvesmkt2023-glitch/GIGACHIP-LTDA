@@ -200,3 +200,40 @@
 .od2 details:not(.od2-hist) > summary:hover { border-color: #0a82c7; color: #0a82c7; background: #f5fbff; }
 .od2 details:not(.od2-hist)[open] > summary { border-color: #0a82c7; background: #f5fbff; color: #0a82c7; }
 .od2 details:not(.od2-hist) > form, .od2 details:not(.od2-hist) > div { margin-top: 10px; padding: 14px; border-radius: 14px; background: #f8fafc; border: 1px solid #eef2f7; }
+
+/* ------------------------------------------------------------------ QR code do eSIM (D60) */
+.qu-steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 0; }
+.qu-steps li { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 0 0 14px; }
+.qu-steps li:last-child { padding-bottom: 0; }
+.qu-steps li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 28px; bottom: 2px; width: 2px; background: #e2e8f0; }
+.qu-steps li.is-ok:not(:last-child)::after { background: #86efac; }
+.qu-dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #f1f5f9; border: 2px solid #e2e8f0; color: #94a3b8; font-size: 12px; font-weight: 800; z-index: 1; }
+.qu-steps li.is-ok .qu-dot { background: #16a34a; border-color: #16a34a; color: #fff; }
+.qu-steps li.is-now .qu-dot { background: #fff; border-color: #0a82c7; color: #0a82c7; box-shadow: 0 0 0 4px rgb(10 130 199 / 0.14); }
+.qu-steps b { display: block; font-size: 13.5px; color: #0b1b33; line-height: 1.3; padding-top: 4px; }
+.qu-steps small { display: block; font-size: 12px; color: #64748b; }
+.qu-steps li.is-ok small { color: #15803d; }
+.qu-help { margin: 0 0 12px; }
+
+.qu { display: grid; gap: 10px; }
+.qu-drop { position: relative; display: block; padding: 22px 16px; border-radius: 16px; border: 2px dashed #bcd7ea; background: #f7fbfe; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.qu-drop:hover, .qu-drop.is-over { border-color: #0a82c7; background: #eef7fd; }
+.qu-drop.has-file { padding: 12px; border-style: solid; border-color: #bbf7d0; background: #f0fdf4; text-align: left; }
+.qu-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.qu-drop.has-file .qu-input { pointer-events: none; }
+.qu-empty { display: grid; justify-items: center; gap: 4px; pointer-events: none; }
+.qu-cloud { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; border-radius: 16px; background: #fff; color: #0a82c7; box-shadow: 0 10px 22px -14px rgb(10 130 199 / 0.7); }
+.qu-empty b { font-size: 14px; color: #0b1b33; }
+.qu-empty small { font-size: 12.5px; color: #64748b; }
+.qu-file { display: flex; align-items: center; gap: 12px; }
+.qu-file-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #dc2626; color: #fff; flex-shrink: 0; }
+.qu-file-t { flex: 1; min-width: 0; }
+.qu-file-t b { display: block; font-size: 13.5px; color: #0b1b33; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qu-file-t small { font-size: 12px; color: #15803d; }
+.qu-x { position: relative; z-index: 2; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; background: #fff; color: #475569; cursor: pointer; }
+.qu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qu-send { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #25d366, #128c7e); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; box-shadow: 0 12px 22px -14px rgb(18 140 126 / 0.9); }
+.qu-send:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.qu-cancel { height: 44px; padding: 0 14px; border: 1px solid #dbe4ee; border-radius: 12px; background: #fff; font-weight: 700; cursor: pointer; }
+.qu-ok { width: 100%; margin: 0; padding: 10px 12px; border-radius: 12px; background: #f0fdf4; color: #166534; font-size: 13px; }
+.qu-err { width: 100%; margin: 0; padding: 10px 12px; border-radius: 12px; background: #fef2f2; color: #b91c1c; font-size: 13px; }

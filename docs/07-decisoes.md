@@ -862,4 +862,5 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   ser cancelado/reembolsado pela equipe (regra em `lib/domain/order-status.ts`).
 - Detalhe: cartões com ícone e selo de situação; dados em lista "rótulo → valor" com botão de copiar
   (e-mail, celular); Contrato antes de Identidade; **Histórico fechado** (abre ao tocar).
+- QR code do eSIM (D60): andamento em 3 passos (enviado → entregue → instalou) e área para arrastar o PDF da Vivo, que recolhe depois do envio.
 - Corrigido: "vincular indicação na mão" gravava a auditoria numa coluna que não existe (dava erro).

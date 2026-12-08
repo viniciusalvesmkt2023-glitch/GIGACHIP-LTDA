@@ -13,12 +13,13 @@ import { identityMode } from "@/lib/server/identity-mode";
 import { sheetEnabled } from "@/lib/server/planilha";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, revealAction, syncContractAction } from "../../actions";
-import { ActionButton, ActivateLineForm, EsimQrForm, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
+import { ActionButton, ActivateLineForm, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
 import { PanelShell, PanelLoading } from "../../shell";
 import { ArrowLeft, Check, Download, CircleDollarSign, CreditCard, FileSignature, Gift, History, IdCard, MessageCircle, QrCode, Smartphone, Tv, User, Zap, type LucideIcon } from "lucide-react";
 import { OrderMenu } from "../order-menu";
 import { CopyButton } from "../copy";
+import { QrUpload } from "../qr-upload";
 import { staffCanClose, type OrderStatus } from "@/lib/domain/order-status";
 import "../pedidos.css";
 import { StatusBadge } from "../../status-badge";
@@ -263,27 +264,37 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
 
       {o.sim_type === "esim" && o.status === "ativado" && (
         <Card title="QR code do eSIM" icon={QrCode} badge={qr?.installedAt ? { text: "Instalado", tone: "ok" } : qr?.deliveredAt ? { text: "Entregue", tone: "wait" } : { text: qr ? "Guardado" : "Falta enviar", tone: qr ? "wait" : "bad" }}>
-          <div className="space-y-3 text-sm">
-            {!qr ? (
-              <p className="text-muted">
-                Suba aqui o PDF que a Vivo gera com o QR code do eSIM. Ele vai pelo WhatsApp oficial com o passo a passo de instalação e os botões
-                “Instalei” e “Preciso de ajuda”. Quando o cliente tocar em “Instalei”, sai a mensagem “Sua linha está ativa”.
-              </p>
-            ) : (
-              <ul className="space-y-1">
-                <li>Enviado ao sistema em {fmt(qr.uploadedAt)}</li>
-                {qr.deliveredAt ? (
-                  <li>✓ Entregue no WhatsApp do cliente em {fmt(qr.deliveredAt)}</li>
-                ) : qr.promptedAt ? (
-                  <li>⏳ Aviso “Receber QR code” enviado em {fmt(qr.promptedAt)}. O QR vai quando o cliente tocar.</li>
-                ) : (
-                  <li>⏳ Guardado: vai assim que o cliente mandar mensagem (conversa fechada há mais de 24 h).</li>
-                )}
-                {qr.installedAt ? <li>✅ Cliente tocou em “Instalei” em {fmt(qr.installedAt)}</li> : qr.deliveredAt ? <li className="text-muted">Esperando o cliente tocar em “Instalei”.</li> : null}
-              </ul>
-            )}
-            {canSee && <EsimQrForm action={sendEsimQrAction} orderId={o.id} resend={Boolean(qr)} />}
-          </div>
+          <ol className="qu-steps">
+            {[
+              { t: "Enviado ao sistema", d: qr?.uploadedAt ?? null },
+              {
+                t: qr?.deliveredAt ? "Entregue no WhatsApp" : qr?.promptedAt ? "Aviso \"Receber QR code\" enviado" : "Entregue no WhatsApp",
+                d: qr?.deliveredAt ?? qr?.promptedAt ?? null,
+                espera: qr && !qr.deliveredAt ? (qr.promptedAt ? "o QR vai quando o cliente tocar" : "vai quando o cliente mandar mensagem") : null,
+              },
+              { t: "Cliente instalou (tocou em \"Instalei\")", d: qr?.installedAt ?? null, espera: qr?.deliveredAt && !qr.installedAt ? "esperando o cliente" : null },
+            ].map((st, i, all) => {
+              const feito = Boolean(st.d) && !(i === 1 && qr && !qr.deliveredAt);
+              const atual = !feito && (i === 0 || Boolean(all[i - 1]!.d));
+              return (
+                <li key={i} className={feito ? "is-ok" : atual ? "is-now" : ""}>
+                  <span className="qu-dot">{feito ? <Check size={13} /> : i + 1}</span>
+                  <span>
+                    <b>{st.t}</b>
+                    <small>{st.d ? fmt(st.d) : "espera" in st && st.espera ? st.espera : i === 0 ? "suba o PDF abaixo" : "—"}</small>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          {!qr && (
+            <p className="od2-note qu-help">
+              Gere o eSIM no sistema da Vivo e suba aqui o PDF com o QR code. Ele vai pelo WhatsApp com o passo a passo de instalação e os
+              botões &quot;Instalei&quot; e &quot;Preciso de ajuda&quot;.
+            </p>
+          )}
+          {canSee && <QrUpload action={sendEsimQrAction} orderId={o.id} resend={Boolean(qr)} />}
+
         </Card>
       )}
 
