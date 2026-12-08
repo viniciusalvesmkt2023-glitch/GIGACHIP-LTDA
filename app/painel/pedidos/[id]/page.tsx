@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
-import { deviceNumbers, getOrderDetail, STATUS_LABEL } from "@/lib/server/admin";
+import { deviceNumbers, getOrderDetail, revealSensitive, STATUS_LABEL } from "@/lib/server/admin";
 import { headers } from "next/headers";
 import { getContractInfo } from "@/lib/server/contracts";
 import { getIdentityReview } from "@/lib/server/identity";
@@ -13,8 +13,8 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { identityMode } from "@/lib/server/identity-mode";
 import { sheetEnabled } from "@/lib/server/planilha";
 import { requireStaff } from "@/lib/server/staff-auth";
-import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, revealAction, syncContractAction } from "../../actions";
-import { ActionButton, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm, RevealButton } from "../../forms";
+import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, syncContractAction } from "../../actions";
+import { ActionButton, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
 import { PanelShell, PanelLoading } from "../../shell";
 import { ArrowLeft, Check, Download, CircleDollarSign, CreditCard, FileSignature, Gift, History, IdCard, MessageCircle, QrCode, Smartphone, Tv, User, Zap, type LucideIcon } from "lucide-react";
@@ -141,9 +141,11 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
   const ind = await referralForOrder(id).catch(() => null);
   const sheetOn = canActivate || line ? await sheetEnabled() : false;
   const passo = proximoPasso(o);
-  // Números do aparelho já abertos (sem precisar clicar em "ver") para quem pode ver — fica na auditoria
-  const ip = canSee && o.has_device ? ((await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null) : null;
+  // CPF e números do aparelho já abertos (sem precisar clicar em "ver") para quem pode ver — ficam na auditoria
+  const ip = canSee ? ((await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null) : null;
   const nums = canSee && o.has_device ? await deviceNumbers(staff, id, ip).catch(() => null) : null;
+  const cpf = canSee ? await revealSensitive(staff, id, "cpf", ip).catch(() => null) : null;
+  const cpfFmt = cpf && /^\d{11}$/.test(cpf) ? `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}` : cpf;
   const bad = (v: string) => ["rejected", "error", "refused", "invalid", "retry_required", "overdue", "chargeback"].includes(v);
   const etapasBase: { label: string; v: string; okV: string[]; Icon: LucideIcon; when: string | null }[] = [
     { label: "Pagamento", v: o.payment_status, okV: ["confirmed", "received"], Icon: CircleDollarSign, when: curto(o.paid_at) },
@@ -458,8 +460,14 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
           <dl className="od2-kv">
             <Kv k="Nome">{o.full_name}</Kv>
             <Kv k="CPF">
-              <span className="font-mono">{o.cpfMasked}</span>
-              {canSee && <RevealButton action={revealAction} orderId={o.id} field="cpf" label="ver" />}
+              {cpf ? (
+                <>
+                  <span className="od2-num">{cpfFmt}</span>
+                  <CopyButton value={cpf} label="CPF" />
+                </>
+              ) : (
+                <span className="font-mono">{o.cpfMasked}</span>
+              )}
             </Kv>
             <Kv k="Nascimento">{o.birth_date.split("-").reverse().join("/")}</Kv>
             <Kv k="E-mail">
