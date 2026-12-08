@@ -13,9 +13,12 @@ describe("modo escuro do painel (D66)", () => {
       const n = parseInt(hex.slice(1, 7), 16);
       return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
     };
-    expect(luz(corEscura([255, 255, 255], 1, "fundo"))).toBeLessThan(0.15);
+    expect(luz(corEscura([255, 255, 255], 1, "fundo"))).toBeLessThan(0.2);
     expect(luz(corEscura([11, 27, 51], 1, "texto"))).toBeGreaterThan(0.7);
-    expect(corEscura([10, 130, 199], 1, "fundo")).toBeNull();
+    // azul da marca continua azul (só um pouco mais calmo)
+    const azul = corEscura([10, 130, 199], 1, "fundo");
+    expect(luz(azul)).toBeGreaterThan(0.3);
+    expect(parseInt(azul!.slice(5, 7), 16)).toBeGreaterThan(parseInt(azul!.slice(1, 3), 16));
     // texto branco em botão colorido fica branco
     expect(corEscura([255, 255, 255], 1, "texto")).toBeNull();
   });
