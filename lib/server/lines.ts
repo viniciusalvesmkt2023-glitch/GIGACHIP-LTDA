@@ -45,6 +45,8 @@ export type LineRow = {
   paymentMethod: string | null;
   orderId: string | null;
   orderCode: string | null;
+  /** Pedido ainda em aberto (não cancelado/expirado) — "Liberar para venda" cancela antes. */
+  orderOpen: boolean;
   sheetPending: boolean;
   sheetError: string | null;
   sheetSyncedAt: Date | null;
@@ -57,25 +59,29 @@ export type LineRow = {
 export async function listLines(filter: { status?: string; q?: string }): Promise<LineRow[]> {
   const status = filter.status || null;
   const q = filter.q?.trim() ? `%${filter.q.trim()}%` : null;
+  // "(87) 98106-4314" ou "98106 4314" também acham o número
+  const dig = (filter.q ?? "").replace(/\D/g, "");
+  const qd = dig.length >= 3 ? `%${dig}%` : null;
   const rows = await sql()<
     {
       id: string; status: string; customer: string | null; vivo_login: string | null; msisdn: string; iccid: string | null;
       smart_dados: string | null; plano_pj: string | null; activated_at: Date | null; sale_price_cents: number | null;
       cost_cents: number | null; due_date: string | null; payment_method: string | null; order_id: string | null; code: string | null;
-      sheet_pending: boolean; sheet_error: string | null; sheet_row: number | null; sheet_gid: number | null; sheet_tab: string | null;
+      order_open: boolean; sheet_pending: boolean; sheet_error: string | null; sheet_row: number | null; sheet_gid: number | null; sheet_tab: string | null;
       sheet_synced_at: Date | null; updated_at: Date | null;
     }[]
   >`
     select l.id, l.status::text, coalesce(c.full_name, l.legacy_customer_name) as customer, l.vivo_login, l.msisdn, l.iccid,
            l.smart_dados, l.plano_pj, l.activated_at, l.sale_price_cents, l.cost_cents,
            coalesce(s.next_due_date, l.legacy_due_date)::text as due_date, l.payment_method, l.order_id, o.code,
+           (o.id is not null and o.status not in ('cancelado', 'cancelado_reembolso', 'expirado')) as order_open,
            l.sheet_pending, l.sheet_error, l.sheet_row, l.sheet_gid, l.sheet_tab, l.sheet_synced_at, l.updated_at
     from public.lines l
     left join public.orders o on o.id = l.order_id
     left join public.customers c on c.id = o.customer_id
     left join public.subscriptions s on s.order_id = o.id
     where (${status}::text is null or l.status::text = ${status})
-      and (${q}::text is null or l.msisdn ilike ${q} or l.iccid ilike ${q}
+      and (${q}::text is null or l.msisdn ilike ${q} or l.iccid ilike ${q} or (${qd}::text is not null and l.msisdn like ${qd})
            or coalesce(c.full_name, l.legacy_customer_name, '') ilike ${q} or coalesce(o.code, '') ilike ${q})
     -- Mesma ordem da planilha do gestor; o que não está nela (ex.: cadastrado à mão) vem no fim
     order by l.sheet_tab nulls last, l.sheet_row nulls last, (l.status = 'disponivel') desc, l.activated_at desc nulls last, l.msisdn
@@ -96,6 +102,7 @@ export async function listLines(filter: { status?: string; q?: string }): Promis
     paymentMethod: r.payment_method,
     orderId: r.order_id,
     orderCode: r.code ? shortOrderNumber(r.code) : null,
+    orderOpen: r.order_open,
     sheetPending: r.sheet_pending,
     sheetError: r.sheet_error,
     sheetSyncedAt: r.sheet_synced_at,
@@ -384,5 +391,66 @@ export async function updateLine(staff: Staff, id: string, e: LineEdit, writeToS
   return {
     ok: true,
     message: writeToSheet && sheetFields.length ? "Salvo. A planilha do gestor está sendo atualizada." : "Salvo.",
+  };
+}
+
+// ------------------------------------------------------------------ liberar para venda (D61)
+
+const CLOSED_ORDER = ["cancelado", "cancelado_reembolso", "expirado"];
+
+/** O que a janela "Liberar para venda" precisa mostrar antes de confirmar. */
+export async function releaseInfo(id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [r] = await sql()<{ status: string; order_id: string | null; order_status: string | null; code: string | null }[]>`
+    select l.status::text, l.order_id, o.status::text as order_status, o.code
+    from public.lines l left join public.orders o on o.id = l.order_id where l.id = ${id}`;
+  return r ?? null;
+}
+
+/**
+ * "Liberar para venda" (D61): o cliente deixou de pagar (ou cancelou) e o número vai ser vendido
+ * para outra pessoa. A linha volta a "Disponível" no painel e, com a planilha ligada, a linha da
+ * planilha fica no jeito para a próxima ativação: Cliente = "Disponível", colunas da venda
+ * (ICCID, Smart-Dados, Ativação, Venda final, Valor, Vencimento) apagadas e a formatação igual à
+ * dos outros números disponíveis. Login, Número, Plano PJ e Forma de pagamento não mudam.
+ * Se o número ainda estiver num pedido em aberto, o pedido é cancelado antes (para de cobrar).
+ */
+export async function releaseLine(staff: Staff, id: string, motivo: string, writeToSheet: boolean): Promise<{ ok: boolean; message: string }> {
+  const reason = motivo.trim();
+  if (reason.length < 3) return { ok: false, message: "Escreva o motivo (ex.: cliente parou de pagar desde outubro)." };
+  const info = await releaseInfo(id);
+  if (!info) return { ok: false, message: "Linha não encontrada." };
+  if (info.status === "disponivel") return { ok: false, message: "Este número já está disponível para venda." };
+
+  let pedidoCancelado = false;
+  if (info.order_id && info.order_status && !CLOSED_ORDER.includes(info.order_status)) {
+    const { closeOrder } = await import("./pedido-acoes");
+    const r = await closeOrder(staff, info.order_id, "cancelado", `número liberado para venda: ${reason}`);
+    if (!r.ok) return r;
+    pedidoCancelado = true;
+  }
+
+  await withActor({ type: "staff", id: staff.id, reason: `número liberado para venda: ${reason}` }, async (tx) => {
+    await tx`
+      update public.lines
+      set status = 'disponivel', order_id = null, legacy_customer_name = null, iccid = null, smart_dados = null,
+          activated_at = null, sale_price_cents = null, cost_cents = null, legacy_due_date = null, asaas_customer_id = null,
+          activated_by = null, suspended_at = null, reactivated_at = null, suspension_requested_at = null, reactivation_requested_at = null,
+          cancellation_requested_at = null, cancellation_reason = null, cancelled_by = null, cancelled_at = null, vivo_protocol = null, esim_qr_path = null,
+          sheet_pending = ${writeToSheet}, sheet_overwrite = false, sheet_error = null
+      where id = ${id}`;
+    // Sem o nome do cliente nem dados do chip no registro: só o pedido (se tinha) e o motivo
+    await tx`
+      insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
+      values (${staff.id}, 'liberar_linha', 'lines', ${id},
+              ${tx.json({ motivo: reason, pedido: info.code, pedido_cancelado: pedidoCancelado })})`;
+  });
+  return {
+    ok: true,
+    message: [
+      pedidoCancelado ? `O pedido ${shortOrderNumber(info.code!)} foi cancelado (não cobra mais).` : null,
+      "O número voltou para Disponível e já aparece no “Ativar linha”.",
+      writeToSheet ? "A planilha está sendo arrumada (Disponível e colunas da venda limpas)." : null,
+    ].filter(Boolean).join(" "),
   };
 }

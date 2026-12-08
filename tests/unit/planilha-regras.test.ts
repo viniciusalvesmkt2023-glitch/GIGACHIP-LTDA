@@ -78,6 +78,8 @@ describe("regras da planilha", () => {
     // linha antiga (sem pedido) desbloqueada
     expect(eventForLine({ ...base, orderId: null, activatedAt: null, status: "ativa", reactivatedAt: "2026-12-25T10:00:00Z" })).toBe("desbloquear");
     expect(eventForLine({ ...base, orderId: null, status: "ativa" })).toBe(null);
+    // número liberado para venda (D61)
+    expect(eventForLine({ ...base, orderId: null, activatedAt: null, status: "disponivel" })).toBe("liberar");
   });
 });
 

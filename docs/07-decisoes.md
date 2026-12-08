@@ -865,3 +865,19 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
 - Ativar linha (D60) em passos (número → chip → valores) e números do aparelho (IMEI, EID, ICCID) já abertos no detalhe para dono, administrador e ativador, com botão de copiar (cada abertura fica na auditoria como "ver_dados_aparelho").
 - QR code do eSIM (D60): andamento em 3 passos (enviado → entregue → instalou) e área para arrastar o PDF da Vivo, que recolhe depois do envio.
 - Corrigido: "vincular indicação na mão" gravava a auditoria numa coluna que não existe (dava erro).
+
+## D61 — Linhas: menu ⋮ e "Liberar para venda" (dez/2026)
+
+- Cada linha tem um menu ⋮: Editar linha, Abrir pedido, Ver na planilha e **Liberar para venda**
+  (só dono e administrador, com motivo).
+- Liberar para venda: para revender o número de um cliente que parou de pagar (ou cancelou). A linha
+  volta a **Disponível** (some cliente, ICCID, Smart-Dados, ativação, venda, valor e vencimento) e já
+  aparece no "Ativar linha". Se o número estava num pedido em aberto, o pedido é **cancelado antes**
+  (mesmo caminho do ⋮ dos pedidos: a assinatura do Asaas para de cobrar).
+- Na planilha do gestor: Cliente = "Disponível", colunas da venda em branco e a formatação copiada do
+  número disponível mais próximo (sai o vermelho do bloqueio). Login, Número, Plano PJ e Forma de
+  pagamento não mudam. Novo momento nas regras de Configurações: **"Ao liberar o número para venda"**
+  (ex.: coluna Gestor → "Falta Ativar").
+- Auditoria `liberar_linha` com o motivo e o pedido (sem nome do cliente nem dados do chip).
+- Busca de Linhas também acha o número digitado com máscara ("(87) 98106-4314").
+- Pedido: CPF completo já aberto para dono/administrador/ativador, com auditoria (`revelar_cpf`).

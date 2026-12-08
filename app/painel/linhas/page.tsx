@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Download, ExternalLink, FileSpreadsheet, Pencil, Plus, Search, TriangleAlert } from "lucide-react";
+import { Download, ExternalLink, FileSpreadsheet, Plus, Search, TriangleAlert } from "lucide-react";
 import { formatMsisdn } from "@/lib/domain/lines";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { formatBRL } from "@/lib/domain/money";
@@ -14,6 +14,8 @@ import { ActionButton, AddNumbersForm, HiddenFieldsButton } from "../forms";
 import { sheetBadge } from "../sheet-status";
 import { PanelShell, PanelLoading } from "../shell";
 import { LineBadge, LINE_STATUS } from "../status-badge";
+import { LineMenu } from "./line-menu";
+import "../pedidos/pedidos.css";
 
 export const metadata: Metadata = { title: "Linhas" };
 
@@ -212,10 +214,19 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/linh
                 {badge && <small className={badge.className}>{badge.label}</small>}
               </span>
               <span className="ln-act">
-                {canAct && !livre && (
-                  <Link href={`/painel/linhas/${r.id}`} className="ln-edit" aria-label={`Editar a linha ${formatMsisdn(r.msisdn)}`} title="Editar">
-                    <Pencil size={15} />
-                  </Link>
+                {((canAct && !livre) || r.orderId || (r.sheetRow && sheetUrl)) && (
+                  <LineMenu
+                    lineId={r.id}
+                    numero={formatMsisdn(r.msisdn)}
+                    cliente={r.customer}
+                    orderId={r.orderId}
+                    orderCode={r.orderCode}
+                    orderOpen={r.orderOpen}
+                    sheetUrl={r.sheetRow && sheetUrl ? rowUrl(r.sheetGid, r.sheetRow) : null}
+                    sheetOn={sheetOn}
+                    canEdit={canAct && !livre}
+                    canRelease={canEdit && !livre}
+                  />
                 )}
               </span>
             </div>

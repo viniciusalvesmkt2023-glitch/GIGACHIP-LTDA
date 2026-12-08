@@ -9,6 +9,7 @@ import {
   parseSheetRows,
   quoteTab,
   sheetErrorMessage,
+  SALE_FIELDS,
   WRITABLE_FIELDS,
   parseColumnNames,
   type ColumnMap,
@@ -447,6 +448,19 @@ export async function pushPendingToSheet(limit = 20) {
     }
     const { tab, row } = loc;
     const sheetRow = row.rowNumber; // 1-based
+    if (l.status === "disponivel") {
+      // Liberado para venda (D61): deixa a linha da planilha pronta para a próxima ativação
+      try {
+        await writeRelease(sheet.spreadsheetId, tab, sheetRow, rules, sheet.locale);
+        await sql()`update public.lines set sheet_pending = false, sheet_overwrite = false, sheet_error = null, sheet_synced_at = now() where id = ${l.id}`;
+        written++;
+      } catch (err) {
+        failed++;
+        await sql()`update public.lines set sheet_error = ${sheetErrorMessage(err)} where id = ${l.id}`;
+        if (err instanceof SheetsError && [401, 403, 404].includes(err.status)) break;
+      }
+      continue;
+    }
     const cells: { range: string; value: string }[] = [];
     const ctx: TemplateContext = {
       cliente: l.customer ?? "", iccid: l.iccid, smart: l.smart_dados,
@@ -537,6 +551,45 @@ export async function pushPendingToSheet(limit = 20) {
     }
   }
   return { written, failed };
+}
+
+/**
+ * Número liberado para venda (D61): Cliente = "Disponível", colunas da venda vazias e o estilo
+ * copiado do número disponível mais próximo (sem vermelho de bloqueio). Depois, as regras
+ * "Ao liberar o número para venda" de Configurações. Login, Número, Plano PJ e Forma de
+ * pagamento não são tocados.
+ */
+async function writeRelease(spreadsheetId: string, tab: TabData, sheetRow: number, rules: SheetRule[], locale: string) {
+  const cells: { range: string; value: string }[] = [];
+  const cols: number[] = [];
+  for (const f of ["cliente", ...SALE_FIELDS] as const) {
+    const col = tab.map[f];
+    if (col === undefined) continue;
+    cols.push(col);
+    cells.push({ range: `${quoteTab(tab.title)}!${columnLetter(col)}${sheetRow}`, value: f === "cliente" ? "Disponível" : "" });
+  }
+  const requests: unknown[] = [];
+  const livres = tab.rows.filter((r) => r.kind === "disponivel" && r.rowNumber !== sheetRow);
+  let ref: number | null = null;
+  for (const r of livres) if (ref === null || Math.abs(r.rowNumber - sheetRow) < Math.abs(ref - sheetRow)) ref = r.rowNumber;
+  if (ref !== null) for (const col of cols) requests.push(sheetRequests.copyFormat(tab.sheetId, ref - 1, sheetRow - 1, col));
+  else if (tab.map.cliente !== undefined) requests.push(sheetRequests.textColor(tab.sheetId, sheetRow - 1, tab.map.cliente, colorToRgb("preto")));
+  const ctx: TemplateContext = { cliente: "Disponível", iccid: null, smart: null, ativacao: null, vendaCents: null, valorCents: null, vencimento: null, pedido: null, plano: null };
+  for (const r of rules.filter((x) => x.quando === "liberar")) {
+    const col = ruleColumnIndex(tab.header, r.coluna, tab.map);
+    if (col === -1) continue;
+    if (!ruleConditionMatches(r, tab.values[sheetRow - 1]?.[col])) continue;
+    const range = `${quoteTab(tab.title)}!${columnLetter(col)}${sheetRow}`;
+    if (r.escrever !== null) {
+      const i = cells.findIndex((c) => c.range === range);
+      if (i >= 0) cells.splice(i, 1);
+      cells.push({ range, value: renderTemplate(r.escrever, ctx, locale) });
+    }
+    if (r.corTexto) requests.push(sheetRequests.textColor(tab.sheetId, sheetRow - 1, col, colorToRgb(r.corTexto)));
+    if (r.corFundo) requests.push(sheetRequests.backgroundColor(tab.sheetId, sheetRow - 1, col, colorToRgb(r.corFundo)));
+  }
+  if (cells.length) await sheets.writeCells(spreadsheetId, cells);
+  if (requests.length) await sheets.batch(spreadsheetId, requests);
 }
 
 /** Linha de cliente mais próxima (de preferência com Smart-Dados) para servir de modelo de estilo. */

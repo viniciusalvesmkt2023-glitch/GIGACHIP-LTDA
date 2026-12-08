@@ -1,7 +1,7 @@
 /**
  * Regras da planilha do gestor que o dono pode mudar no painel (Configurações) — D34.
  *
- * Cada regra diz: QUANDO (ativar / bloquear / desbloquear a linha), em QUAL COLUNA (pelo nome do
+ * Cada regra diz: QUANDO (ativar / bloquear / desbloquear / liberar para venda), em QUAL COLUNA (pelo nome do
  * cabeçalho) e O QUE FAZER (escrever um texto, mudar a cor do texto, mudar a cor do fundo).
  * Opcional: só aplicar se o valor atual da célula for um dos listados.
  *
@@ -10,13 +10,14 @@
  */
 import { fieldForHeader, normalizeHeader, type ColumnMap } from "./planilha";
 
-export const RULE_EVENTS = ["ativar", "bloquear", "desbloquear"] as const;
+export const RULE_EVENTS = ["ativar", "bloquear", "desbloquear", "liberar"] as const;
 export type RuleEvent = (typeof RULE_EVENTS)[number];
 
 export const EVENT_LABEL: Record<RuleEvent, string> = {
   ativar: "Ao ativar a linha",
   bloquear: "Ao bloquear (falta de pagamento)",
   desbloquear: "Ao desbloquear (pagou)",
+  liberar: "Ao liberar o número para venda (Linhas → ⋮)",
 };
 
 /** Cores que dá para escolher (nome → cor). Poucas e claras, para não errar. */
@@ -140,6 +141,8 @@ export function eventForLine(l: {
   activatedAt: Date | string | null;
   reactivatedAt: Date | string | null;
 }): RuleEvent | null {
+  // Número liberado para venda (D61): só fica na fila da planilha quando a equipe libera
+  if (l.status === "disponivel") return "liberar";
   if (["suspensa", "suspensao_pendente"].includes(l.status)) return "bloquear";
   if (l.overwrite) return null;
   if (l.status !== "ativa") return null;
