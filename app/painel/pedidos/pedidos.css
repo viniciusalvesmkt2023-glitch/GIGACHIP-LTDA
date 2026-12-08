@@ -64,7 +64,7 @@
 .od2 .od-timeline li { font-size: 13px; }
 
 /* ------------------------------------------------------------------ lista */
-.pl2 { --ink: #0b1b33; --muted: #64748b; display: grid; gap: 12px; }
+.pl2 { --ink: #0b1b33; --muted: #64748b; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .pl2-search { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; border-radius: 18px; background: #fff; border: 1px solid #e6ebf1; box-shadow: 0 14px 30px -28px rgb(15 23 42 / 0.5); }
 .pl2-search svg { color: #94a3b8; flex-shrink: 0; }
 .pl2-search input { flex: 1; min-width: 0; height: 40px; border: 0 !important; outline: none; background: transparent !important; font-size: 14.5px; box-shadow: none !important; padding: 0 !important; }

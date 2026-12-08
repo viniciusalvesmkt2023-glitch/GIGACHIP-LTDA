@@ -914,3 +914,24 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
   Recolhido, um pontinho no ícone avisa que há pendência.
 - Atalho "Abrir o site" no rodapé do menu.
 - O contador de Inadimplência no menu não conta mais clientes que receberam baixa (D62).
+
+## D65 — "Lembrar este computador por 30 dias" no 2FA (dez/2026)
+
+- Na tela do código do 2FA há a caixa "Lembrar este computador por 30 dias" (vem marcada). Marcada,
+  o navegador recebe um cookie próprio (httpOnly, só do painel) e, por 30 dias, entrar com e-mail +
+  **senha** certos nesse navegador não pede o código. A senha continua sempre obrigatória e a sessão
+  continua durando 12 h.
+- No banco fica só o hash do token (`staff_trusted_devices`, migração 0027). Cada entrada sem código
+  fica no registro de auditoria (`staff_login_computador_lembrado`).
+- Trocar a senha (link "esqueci a senha") faz todos os computadores lembrados pedirem o código de
+  novo. Em Equipe, o dono vê quantos computadores cada pessoa tem lembrados e pode clicar em "Esquecer".
+- Não marcar em computador público ou de outra pessoa.
+
+## D66 — Modo escuro do painel (dez/2026)
+
+- Botão no menu lateral: Tema claro → Tema escuro → Tema automático (segue o computador/celular).
+  A escolha fica no navegador. A tela de entrar/2FA e o site continuam claros.
+- O arquivo `app/painel/tema-escuro.css` é GERADO por `npm run tema:escuro` a partir dos .css do
+  painel (fundos claros viram escuros, textos escuros viram claros, as cores da marca ficam). Mexeu
+  em algum .css do painel? Rode o comando; o teste `tema-escuro` acusa se esquecer.
+- O tema é aplicado antes de a tela aparecer (sem piscar branco).

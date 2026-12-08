@@ -396,6 +396,7 @@ export const EXPECTED_SCHEMA: { file: string; objects: string[] }[] = [
   { file: "20261202000024_indicacao.sql", objects: ["referral_codes", "referral_rewards", "orders.referred_by"] },
   { file: "20261202000025_inadimplencia_funil.sql", objects: ["wa_overdue_sends"] },
   { file: "20261208000026_inadimplencia_baixa.sql", objects: ["overdue_dismissals"] },
+  { file: "20261208000027_computador_confiavel.sql", objects: ["staff_trusted_devices"] },
 ];
 
 /**

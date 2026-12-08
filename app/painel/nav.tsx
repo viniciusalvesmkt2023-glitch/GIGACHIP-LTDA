@@ -21,6 +21,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { TemaBotao, TemaPainel } from "./tema";
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group?: string; badge?: number; tone?: "red" | "green" };
 
@@ -110,6 +111,7 @@ export function PanelNav({ items, footer }: { items: NavItem[]; footer: React.Re
 
   return (
     <>
+      <TemaPainel />
       {/* celular: barra no topo + gaveta */}
       <div className="pn-mobilebar">
         <Link href="/painel" className="pn-brand">
@@ -141,6 +143,7 @@ export function PanelNav({ items, footer }: { items: NavItem[]; footer: React.Re
             </span>
             <span className="pn-link-label">Abrir o site</span>
           </a>
+          <TemaBotao mini={mini} />
           <button type="button" className="pn-link pn-mini-btn" onClick={alternar} title={mini ? "Abrir o menu" : undefined} aria-pressed={mini}>
             <span className="pn-link-ic">{mini ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</span>
             <span className="pn-link-label">Recolher menu</span>

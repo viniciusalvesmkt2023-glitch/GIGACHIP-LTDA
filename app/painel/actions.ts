@@ -15,7 +15,7 @@ import { whatsapp } from "@/lib/integrations/whatsapp/client";
 import { redirect } from "next/navigation";
 import { revealSensitive, type SensitiveField } from "@/lib/server/admin";
 import { decideIdentity } from "@/lib/server/identity";
-import { createStaff, login, logout, requestPasswordReset, requireStaff, resetPassword, staffCount, verifySecondFactor, type StaffRole } from "@/lib/server/staff-auth";
+import { createStaff, forgetStaffDevices, login, logout, requestPasswordReset, requireStaff, resetPassword, staffCount, verifySecondFactor, type StaffRole } from "@/lib/server/staff-auth";
 import { env } from "@/lib/server/env";
 import { blockCustomer, setMinOverdueCents, syncOverdue, unblockCustomer } from "@/lib/server/inadimplencia";
 import { processEmails } from "@/lib/server/email";
@@ -37,11 +37,11 @@ const str = (fd: FormData, k: string) => {
 export async function loginAction(_p: FormState, fd: FormData): Promise<FormState> {
   const r = await login(str(fd, "email"), str(fd, "password"));
   if (!r.ok) return { message: r.message, email: str(fd, "email") };
-  redirect("/painel/2fa");
+  redirect(r.mfaDone ? "/painel" : "/painel/2fa");
 }
 
 export async function totpAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const r = await verifySecondFactor(str(fd, "code"));
+  const r = await verifySecondFactor(str(fd, "code"), str(fd, "lembrar") === "sim");
   if (!r.ok) return { message: r.message };
   redirect("/painel");
 }
@@ -69,6 +69,14 @@ export async function createStaffAction(_p: FormState, fd: FormData): Promise<Fo
   if (!ROLES.includes(role)) return { message: "Função inválida." };
   const r = await createStaff({ name: str(fd, "name"), email: str(fd, "email"), password: str(fd, "password"), role, createdBy: me.id });
   return r.ok ? { ok: true, message: "Pessoa adicionada. No 1º acesso ela vai cadastrar o 2FA." } : { message: r.message };
+}
+
+/** Equipe: esquecer os computadores lembrados no 2FA de uma pessoa (D65). Só o dono. */
+export async function forgetDevicesAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireStaff(["owner"]);
+  const n = await forgetStaffDevices(me.id, str(fd, "staffId"));
+  refresh();
+  return { ok: true, message: n ? "Pronto: o código do 2FA volta a ser pedido." : "Nenhum computador lembrado." };
 }
 
 export async function decideIdentityAction(_p: FormState, fd: FormData): Promise<FormState> {

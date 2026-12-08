@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { ShieldCheck, ShieldAlert, UserPlus } from "lucide-react";
 import { sql } from "@/lib/server/db";
 import { requireStaff } from "@/lib/server/staff-auth";
-import { createStaffAction } from "../actions";
+import { createStaffAction, forgetDevicesAction } from "../actions";
+import { ForgetDevices } from "./esquecer";
 import { NewStaffForm } from "../forms";
 import { PanelShell, PanelLoading } from "../shell";
 
@@ -26,9 +27,11 @@ const quando = (d: Date | null) =>
 
 async function Content() {
   const staff = await requireStaff(["owner"]);
-  const team = await sql()<{ id: string; name: string; email: string; role: string; is_active: boolean; has_2fa: boolean; last_login_at: Date | null }[]>`
-    select id, name, email::text as email, role::text, is_active, (totp_secret_encrypted is not null) as has_2fa, last_login_at
-    from public.staff order by is_active desc, created_at`;
+  const team = await sql()<{ id: string; name: string; email: string; role: string; is_active: boolean; has_2fa: boolean; last_login_at: Date | null; pcs: number }[]>`
+    select s.id, s.name, s.email::text as email, s.role::text, s.is_active, (s.totp_secret_encrypted is not null) as has_2fa, s.last_login_at,
+           (select count(*)::int from public.staff_trusted_devices d
+             where d.staff_id = s.id and d.revoked_at is null and d.expires_at > now()) as pcs
+    from public.staff s order by s.is_active desc, s.created_at`;
   const ativos = team.filter((t) => t.is_active).length;
 
   return (
@@ -65,6 +68,7 @@ async function Content() {
                     <ShieldAlert size={15} /> 2FA pendente
                   </span>
                 )}
+                {t.pcs > 0 && <ForgetDevices action={forgetDevicesAction} staffId={t.id} count={t.pcs} />}
               </div>
               <div className="eq-last">
                 <span>Último acesso</span>

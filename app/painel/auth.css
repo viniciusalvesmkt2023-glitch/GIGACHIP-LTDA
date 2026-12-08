@@ -116,6 +116,29 @@
 .au-input {
   position: relative;
 }
+.au-remember {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--au-ink);
+  cursor: pointer;
+}
+.au-remember input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  accent-color: #0a82c7;
+}
+.au-remember small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--au-muted);
+}
 .au-input > svg {
   position: absolute;
   left: 17px;

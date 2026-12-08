@@ -82,6 +82,13 @@ export function AuthTotpForm({ action }: { action: Action }) {
           <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus placeholder="000000" />
         </span>
       </label>
+      <label className="au-remember">
+        <input type="checkbox" name="lembrar" value="sim" defaultChecked />
+        <span>
+          Lembrar este computador por 30 dias
+          <small>Não marque em computador de outra pessoa ou público. A senha continua sendo pedida.</small>
+        </span>
+      </label>
       <AuthMsg s={s} />
       <Submit pending={pending} label="Confirmar" busy="Conferindo..." />
     </form>

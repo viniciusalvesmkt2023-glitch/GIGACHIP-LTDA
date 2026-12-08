@@ -33,6 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="pt-BR"
       className={`${body.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}
+      // O painel liga o modo escuro (data-tema) antes de aparecer na tela (D66)
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

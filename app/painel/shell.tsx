@@ -6,6 +6,8 @@ import { logoutAction } from "./actions";
 import { PanelNav, type NavItem } from "./nav";
 import { unreadConversations } from "@/lib/server/whatsapp";
 import "./panel.css";
+import "./tema-escuro.css";
+import { TemaPainel } from "./tema";
 
 const ROLE_LABEL: Record<string, string> = { owner: "Dono", admin: "Administrador", ativador: "Ativador", atendente: "Atendente", financeiro: "Financeiro" };
 
@@ -97,6 +99,7 @@ export function PanelLoading() {
   ];
   return (
     <div className="pn-root">
+      <TemaPainel />
       <div className="pn-mobilebar">
         <span className="pn-brand">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo pequena e estática */}

@@ -16,7 +16,10 @@ export type StaffRole = "owner" | "admin" | "ativador" | "atendente" | "financei
 export type Staff = { id: string; name: string; email: string; role: StaffRole };
 
 const COOKIE = "gc_staff";
+const TRUST_COOKIE = "gc_staff_pc";
 const SESSION_HOURS = 12;
+/** "Lembrar este computador": não pede o código do 2FA de novo por 30 dias (D65). */
+export const TRUST_DAYS = 30;
 const MAX_FAILS = 5;
 const FAIL_WINDOW_MIN = 15;
 
@@ -70,8 +73,40 @@ export async function pendingMfaSession(): Promise<{ staff: Staff; hasTotp: bool
 // ------------------------------------------------------------------ login
 
 export type LoginResult = { ok: true } | { ok: false; message: string };
+export type PasswordLoginResult = { ok: true; mfaDone: boolean } | { ok: false; message: string };
 
-export async function login(email: string, password: string): Promise<LoginResult> {
+/**
+ * Este navegador foi lembrado no 2FA por esta pessoa (nos últimos 30 dias)? Só vale para quem já
+ * tem o autenticador cadastrado. Marca o uso.
+ */
+async function trustedDevice(staffId: string): Promise<boolean> {
+  const token = (await cookies()).get(TRUST_COOKIE)?.value;
+  if (!token || !/^[A-Za-z0-9_-]{40,60}$/.test(token)) return false;
+  const [row] = await sql()`
+    update public.staff_trusted_devices d set last_used_at = now()
+    from public.staff s
+    where d.token_hash = ${sha256(token)} and d.staff_id = ${staffId} and s.id = d.staff_id
+      and d.revoked_at is null and d.expires_at > now() and s.totp_secret_encrypted is not null
+    returning d.id`;
+  return Boolean(row);
+}
+
+async function rememberDevice(staffId: string): Promise<void> {
+  const { ip, userAgent } = await requestMeta();
+  const token = randomBytes(32).toString("base64url");
+  await sql()`
+    insert into public.staff_trusted_devices (staff_id, token_hash, ip, user_agent, expires_at)
+    values (${staffId}, ${sha256(token)}, ${ip}, ${userAgent}, now() + make_interval(days => ${TRUST_DAYS}))`;
+  (await cookies()).set(TRUST_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/painel",
+    maxAge: TRUST_DAYS * 24 * 3600,
+  });
+}
+
+export async function login(email: string, password: string): Promise<PasswordLoginResult> {
   const { ip, userAgent } = await requestMeta();
   const normalized = email.trim().toLowerCase();
 
@@ -89,10 +124,12 @@ export async function login(email: string, password: string): Promise<LoginResul
   await sql()`insert into public.staff_login_attempts (email, ip, success) values (${normalized}, ${ip}, ${ok})`;
   if (!ok || !staff) return { ok: false, message: "E-mail ou senha incorretos." };
 
+  // Computador lembrado no 2FA: a sessão já nasce com o 2FA confirmado (a senha foi conferida acima)
+  const lembrado = await trustedDevice(staff.id);
   const token = randomBytes(32).toString("base64url");
   await sql()`
-    insert into public.staff_sessions (staff_id, token_hash, ip, user_agent, expires_at)
-    values (${staff.id}, ${sha256(token)}, ${ip}, ${userAgent}, now() + make_interval(hours => ${SESSION_HOURS}))`;
+    insert into public.staff_sessions (staff_id, token_hash, ip, user_agent, expires_at, mfa_verified)
+    values (${staff.id}, ${sha256(token)}, ${ip}, ${userAgent}, now() + make_interval(hours => ${SESSION_HOURS}), ${lembrado})`;
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -100,8 +137,40 @@ export async function login(email: string, password: string): Promise<LoginResul
     path: "/",
     maxAge: SESSION_HOURS * 3600,
   });
+  if (lembrado) {
+    await sql()`update public.staff set last_login_at = now() where id = ${staff.id}`;
+    await audit(staff.id, "staff_login_computador_lembrado", staff.id);
+    return { ok: true, mfaDone: true };
+  }
   await audit(staff.id, "staff_login_senha", staff.id);
-  return { ok: true };
+  return { ok: true, mfaDone: false };
+}
+
+/** Esquece este navegador (volta a pedir o código do 2FA). */
+export async function forgetThisDevice(): Promise<void> {
+  const jar = await cookies();
+  const token = jar.get(TRUST_COOKIE)?.value;
+  if (token) await sql()`update public.staff_trusted_devices set revoked_at = now() where token_hash = ${sha256(token)} and revoked_at is null`;
+  jar.delete({ name: TRUST_COOKIE, path: "/painel" });
+}
+
+/** Dono: faz todos os computadores lembrados de uma pessoa voltarem a pedir o código do 2FA. */
+export async function forgetStaffDevices(actorId: string, staffId: string): Promise<number> {
+  const r = await sql()`
+    update public.staff_trusted_devices set revoked_at = now()
+    where staff_id = ${staffId} and revoked_at is null and expires_at > now()`;
+  await audit(actorId, "staff_esqueceu_computadores", staffId, { quantos: r.count });
+  return r.count;
+}
+
+/** Este navegador está lembrado para a pessoa logada? */
+export async function thisDeviceRemembered(staffId: string): Promise<boolean> {
+  const token = (await cookies()).get(TRUST_COOKIE)?.value;
+  if (!token || !/^[A-Za-z0-9_-]{40,60}$/.test(token)) return false;
+  const [row] = await sql()`
+    select 1 from public.staff_trusted_devices
+    where token_hash = ${sha256(token)} and staff_id = ${staffId} and revoked_at is null and expires_at > now()`;
+  return Boolean(row);
 }
 
 export async function logout(): Promise<void> {
@@ -125,7 +194,7 @@ export async function startTotpEnrollment(staffId: string): Promise<string> {
   return decryptField(row.pending, key);
 }
 
-export async function verifySecondFactor(code: string): Promise<LoginResult> {
+export async function verifySecondFactor(code: string, remember = false): Promise<LoginResult> {
   const s = await loadSession();
   if (!s) return { ok: false, message: "Sessão expirada. Entre novamente." };
   const key = env().FIELD_ENCRYPTION_KEY;
@@ -146,7 +215,8 @@ export async function verifySecondFactor(code: string): Promise<LoginResult> {
   }
   await sql()`update public.staff_sessions set mfa_verified = true where id = ${s.session_id}`;
   await sql()`update public.staff set last_login_at = now() where id = ${s.id}`;
-  await audit(s.id, enrolling ? "staff_2fa_cadastrado" : "staff_login_completo", s.id);
+  await audit(s.id, enrolling ? "staff_2fa_cadastrado" : "staff_login_completo", s.id, { lembrar_computador: remember });
+  if (remember) await rememberDevice(s.id);
   return { ok: true };
 }
 
@@ -239,6 +309,8 @@ export async function resetPassword(token: string, password: string, confirm: st
     returning s.id as staff_id, s.email::text as email`;
   if (!r) return { ok: false, message: "Este link venceu ou já foi usado. Peça um novo." };
   await sql()`update public.staff_sessions set revoked_at = now() where staff_id = ${r.staff_id} and revoked_at is null`;
+  // Senha nova: os computadores lembrados no 2FA voltam a pedir o código
+  await sql()`update public.staff_trusted_devices set revoked_at = now() where staff_id = ${r.staff_id} and revoked_at is null`;
   // Libera o login (as tentativas erradas de antes não contam mais)
   await sql()`delete from public.staff_login_attempts where email = ${r.email} and not success`;
   await audit(r.staff_id, "staff_redefiniu_senha", r.staff_id);
