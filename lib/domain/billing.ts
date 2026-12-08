@@ -136,3 +136,23 @@ export function lineStatusOnOverdue(status: LineStatus, action: OverdueAction): 
   if (action === "cancelar_linha" && status !== "cancelada") return "cancelamento_pendente";
   return status;
 }
+
+/**
+ * Próximo vencimento a partir de hoje, mantendo o dia de vencimento do cliente (D9). Usado ao
+ * refazer a cobrança de um pedido cancelado por engano (D67): se o vencimento antigo ainda não
+ * passou, ele mesmo; senão, o mesmo dia no mês seguinte que ainda não passou.
+ */
+export function nextDueOnOrAfter(today: CalendarDate, dueDay: number, previous: CalendarDate | null): CalendarDate {
+  if (previous && compareDates(previous, today) >= 0) return previous;
+  let { year, month } = today;
+  for (let i = 0; i < 3; i++) {
+    const d = { year, month, day: Math.min(dueDay, daysInMonth(year, month)) };
+    if (compareDates(d, today) >= 0) return d;
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+  throw new Error("vencimento não encontrado");
+}

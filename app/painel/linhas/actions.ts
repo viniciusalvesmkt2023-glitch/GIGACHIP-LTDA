@@ -11,7 +11,7 @@ export type LineMenuState = { ok?: boolean; message?: string };
 export async function releaseLineAction(_p: LineMenuState, fd: FormData): Promise<LineMenuState> {
   const me = await requireStaff(["owner", "admin"]);
   const sheetOn = await sheetEnabled();
-  const r = await releaseLine(me, String(fd.get("lineId") ?? ""), String(fd.get("motivo") ?? ""), sheetOn);
+  const r = await releaseLine(me, String(fd.get("lineId") ?? ""), String(fd.get("motivo") ?? ""), sheetOn, fd.get("cancelarPedido") === "sim");
   if (r.ok && sheetOn) after(() => pushPendingToSheet().catch((e) => console.error(`[planilha] ${e instanceof Error ? e.message : e}`)));
   return r; // a tela atualiza quando a pessoa fecha a confirmação
 }

@@ -343,7 +343,7 @@ export async function dismissOverdue(
   const { sheetEnabled, pushPendingToSheet } = await import("./planilha");
   const sheetOn = await sheetEnabled();
   let ok = 0;
-  for (const l of lines) if ((await releaseLine(staff, l.id, `baixa na inadimplência: ${obs ?? DISMISS_REASONS[reason]}`, sheetOn)).ok) ok++;
+  for (const l of lines) if ((await releaseLine(staff, l.id, `baixa na inadimplência: ${obs ?? DISMISS_REASONS[reason]}`, sheetOn, true)).ok) ok++;
   if (sheetOn && ok) await pushPendingToSheet().catch((e) => console.error(`[planilha] ${e instanceof Error ? e.message : e}`));
   return { ok: true, message: `${res.message} ${ok === 1 ? "O número voltou" : `${ok} números voltaram`} para Disponível.` };
 }

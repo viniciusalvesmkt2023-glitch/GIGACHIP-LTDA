@@ -101,7 +101,7 @@ const digitos = (v: string) => v.replace(/\D/g, "");
 const soNumero = (label: string) => label.split(" — ")[0]!;
 
 /** Busca do número: digite parte do número (ex.: 4314 ou 87 98106) e clique para escolher. */
-function NumberPicker({ numbers }: { numbers: { id: string; label: string }[] }) {
+export function NumberPicker({ numbers }: { numbers: { id: string; label: string }[] }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<{ id: string; label: string } | null>(null);
   const d = digitos(q);

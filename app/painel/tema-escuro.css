@@ -1772,6 +1772,62 @@ html[data-tema="escuro"] .lm-list {
 html[data-tema="escuro"] .lm-warn {
     color: #d78151
 }
+html[data-tema="escuro"] .lm-perigo {
+    background: #212c3b;
+    border: 1px solid #5e4141;
+    color: #ee928a
+}
+html[data-tema="escuro"] .lm-perigo a {
+    color: #f57367
+}
+html[data-tema="escuro"] .lm-check input {
+    accent-color: #dc2626
+}
+html[data-tema="escuro"] .om-refazer {
+    background: #202a3a;
+    border: 1px solid #314c59;
+    color: #86b6d9
+}
+html[data-tema="escuro"] .om-refazer input {
+    accent-color: #0a82c7
+}
+html[data-tema="escuro"] .om-refazer small {
+    color: #77b0da
+}
+html[data-tema="escuro"] .tn-box {
+    border-top: 1px dashed #384354
+}
+html[data-tema="escuro"] .tn-open {
+    border: 1px solid #384354;
+    background: #1b2635;
+    color: #bec8df
+}
+html[data-tema="escuro"] .tn-open:hover {
+    border-color: #0a82c7;
+    color: #4e9eda
+}
+html[data-tema="escuro"] .tn-form > p {
+    color: #9caabd
+}
+html[data-tema="escuro"] .tn-form textarea {
+    border: 1px solid #384354
+}
+html[data-tema="escuro"] .tn-acts .tn-ok {
+    border: 0;
+    background: linear-gradient(145deg, #415965, #1d74ad 45%, #135282);
+    color: #fff
+}
+html[data-tema="escuro"] .tn-acts .tn-no {
+    border: 1px solid #384354;
+    background: #1b2635;
+    color: #a5b4c8
+}
+html[data-tema="escuro"] .tn-msg.is-ok {
+    color: #65b277
+}
+html[data-tema="escuro"] .tn-msg.is-err {
+    color: #f57367
+}
 
 /* ---- linhas/linhas.css ---- */
 html[data-tema="escuro"] .ln2 {

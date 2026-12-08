@@ -1,6 +1,6 @@
 import "server-only";
 import { sameCustomerName } from "@/lib/domain/inadimplencia";
-import { paymentMethodText, smartDadosText, type NewNumberRow } from "@/lib/domain/lines";
+import { formatMsisdn, paymentMethodText, smartDadosText, type NewNumberRow } from "@/lib/domain/lines";
 import { decryptField } from "./crypto";
 import { sql, withActor } from "./db";
 import { env } from "./env";
@@ -238,10 +238,86 @@ export async function activateOrder(staff: Staff, orderId: string, input: Activa
     await tx`update public.orders set status = 'ativado', assigned_to = ${staff.id} where id = ${orderId}`;
     await tx`
       insert into public.notifications (order_id, customer_id, channel, template, dedupe_key)
-      select o.id, o.customer_id, 'email', 'linha_ativada', ${`linha_ativada:${orderId}`}
+      select o.id, o.customer_id, 'email', 'linha_ativada', ${`linha_ativada:${orderId}:${line.id}`}
       from public.orders o where o.id = ${orderId}
       on conflict (dedupe_key) do nothing`;
     return { ok: true, message: "Linha ativada! O cliente será avisado." };
+  });
+}
+
+/**
+ * "Trocar número" (D67): ativou no número errado. Passa a venda (pedido, ICCID, valores, datas)
+ * para o número certo e devolve o errado ao estoque — o pedido continua ativo e a cobrança do
+ * Asaas não muda. Na planilha, o número errado vira Disponível e o certo recebe o cliente.
+ */
+export async function swapOrderLine(
+  staff: Staff,
+  orderId: string,
+  newLineId: string,
+  opts: { motivo: string; avisarCliente: boolean; sheetOn: boolean },
+): Promise<{ ok: boolean; message: string }> {
+  const reason = opts.motivo.trim();
+  if (reason.length < 3) return { ok: false, message: "Escreva o motivo (ex.: ativei no número errado)." };
+  const defaults = await activationDefaults(orderId);
+  if (!defaults) return { ok: false, message: "Pedido não encontrado." };
+  return withActor({ type: "staff", id: staff.id, reason: `número trocado: ${reason}` }, async (tx) => {
+    const [order] = await tx<{ status: string; code: string }[]>`select status::text, code from public.orders where id = ${orderId} for update`;
+    if (order?.status !== "ativado") return { ok: false, message: "Só dá para trocar o número de pedido ativado." };
+    const [old] = await tx<{ id: string; status: string; msisdn: string }[]>`
+      select id, status::text, msisdn from public.lines where order_id = ${orderId} for update`;
+    if (!old) return { ok: false, message: "Este pedido não tem número ligado. Use “Ativar linha”." };
+    if (old.id === newLineId) return { ok: false, message: "Esse já é o número do pedido." };
+    const [nova] = await tx<{ id: string; status: string; name: string | null; msisdn: string }[]>`
+      select id, status::text, legacy_customer_name as name, msisdn from public.lines
+      where id = ${newLineId} and order_id is null and status <> 'cancelada' for update`;
+    const ok = nova && (nova.status === "disponivel" || (nova.name && sameCustomerName(nova.name, defaults.customer)));
+    if (!nova || !ok) return { ok: false, message: "Esse número não está mais disponível. Escolha outro." };
+
+    // 1) tira a venda do número errado (guardando os dados para passar ao certo)
+    const [v] = await tx<{
+      iccid: string | null; smart_dados: string | null; sale_price_cents: number | null; cost_cents: number | null;
+      activated_at: Date | null; activated_by: string | null; payment_method: string | null; asaas_customer_id: string | null;
+      legacy_due_date: string | null; esim_qr_path: string | null;
+    }[]>`
+      select iccid, smart_dados, sale_price_cents, cost_cents, activated_at, activated_by, payment_method, asaas_customer_id,
+             legacy_due_date::text as legacy_due_date, esim_qr_path
+      from public.lines where id = ${old.id}`;
+    await tx`
+      update public.lines
+      set status = 'disponivel', order_id = null, legacy_customer_name = null, iccid = null, smart_dados = null,
+          activated_at = null, sale_price_cents = null, cost_cents = null, legacy_due_date = null, asaas_customer_id = null,
+          activated_by = null, suspended_at = null, reactivated_at = null, suspension_requested_at = null, reactivation_requested_at = null,
+          cancellation_requested_at = null, cancellation_reason = null, cancelled_by = null, cancelled_at = null, vivo_protocol = null, esim_qr_path = null,
+          sheet_pending = ${opts.sheetOn}, sheet_overwrite = false, sheet_error = null
+      where id = ${old.id}`;
+    // 2) passa para o número certo (login, plano PJ e o que veio com o número não mudam)
+    await tx`
+      update public.lines
+      set order_id = ${orderId}, status = ${old.status}::public.line_status, legacy_customer_name = null,
+          iccid = ${v!.iccid}, smart_dados = ${v!.smart_dados}, sale_price_cents = ${v!.sale_price_cents}, cost_cents = ${v!.cost_cents},
+          activated_at = ${v!.activated_at}, activated_by = ${v!.activated_by}, payment_method = coalesce(payment_method, ${v!.payment_method}),
+          asaas_customer_id = ${v!.asaas_customer_id}, legacy_due_date = ${v!.legacy_due_date}::date, esim_qr_path = ${v!.esim_qr_path},
+          sheet_pending = ${opts.sheetOn}, sheet_overwrite = false, sheet_error = null
+      where id = ${nova.id}`;
+    if (opts.avisarCliente) {
+      await tx`
+        insert into public.notifications (order_id, customer_id, channel, template, dedupe_key)
+        select o.id, o.customer_id, 'email', 'linha_ativada', ${`linha_ativada:${orderId}:${nova.id}`}
+        from public.orders o where o.id = ${orderId}
+        on conflict (dedupe_key) do nothing`;
+    }
+    await tx`
+      insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
+      values (${staff.id}, 'trocar_numero', 'orders', ${orderId},
+              ${tx.json({ motivo: reason, linha_antiga: old.id, linha_nova: nova.id, cliente_avisado: opts.avisarCliente })})`;
+    return {
+      ok: true,
+      message: [
+        `Número trocado: o pedido agora está no ${formatMsisdn(nova.msisdn)} e o ${formatMsisdn(old.msisdn)} voltou para Disponível.`,
+        opts.sheetOn ? "A planilha está sendo arrumada." : null,
+        opts.avisarCliente ? "O cliente vai receber um e-mail com o número certo." : null,
+      ].filter(Boolean).join(" "),
+    };
   });
 }
 
@@ -424,7 +500,13 @@ export async function releaseInfo(id: string) {
  * dos outros números disponíveis. Login, Número, Plano PJ e Forma de pagamento não mudam.
  * Se o número ainda estiver num pedido em aberto, o pedido é cancelado antes (para de cobrar).
  */
-export async function releaseLine(staff: Staff, id: string, motivo: string, writeToSheet: boolean): Promise<{ ok: boolean; message: string }> {
+export async function releaseLine(
+  staff: Staff,
+  id: string,
+  motivo: string,
+  writeToSheet: boolean,
+  cancelarPedido = false,
+): Promise<{ ok: boolean; message: string }> {
   const reason = motivo.trim();
   if (reason.length < 3) return { ok: false, message: "Escreva o motivo (ex.: cliente parou de pagar desde outubro)." };
   const info = await releaseInfo(id);
@@ -433,6 +515,14 @@ export async function releaseLine(staff: Staff, id: string, motivo: string, writ
 
   let pedidoCancelado = false;
   if (info.order_id && info.order_status && !CLOSED_ORDER.includes(info.order_status)) {
+    // Pedido de cliente ainda ativo: só cancela se a pessoa confirmar que o cliente cancelou (D67).
+    // Ativou no número errado? O certo é "Trocar número" no pedido.
+    if (!cancelarPedido) {
+      return {
+        ok: false,
+        message: `Este número está ligado ao pedido ${info.code ? shortOrderNumber(info.code) : ""}, que ainda está ativo. Ativou no número errado? Abra o pedido e use “Trocar número”. Se o cliente cancelou mesmo, marque a caixa de confirmação.`,
+      };
+    }
     const { closeOrder } = await import("./pedido-acoes");
     const r = await closeOrder(staff, info.order_id, "cancelado", `número liberado para venda: ${reason}`);
     if (!r.ok) return r;

@@ -111,12 +111,28 @@ function Liberar(p: Parameters<typeof LineMenu>[0] & { onClose: () => void }) {
                   formatação dos outros números disponíveis. Login, Número, Plano PJ e Forma de pagamento não mudam.
                 </li>
               )}
-              {p.orderOpen && p.orderCode && (
-                <li className="lm-warn">
-                  O pedido <b>{p.orderCode}</b> ainda está em aberto: ele será <b>cancelado</b> (a assinatura do Asaas para de cobrar).
-                </li>
-              )}
             </ul>
+            {p.orderOpen && p.orderCode && (
+              <div className="lm-perigo">
+                <p>
+                  <b>Atenção:</b> este número está ligado ao pedido <b>{p.orderCode}</b>, que ainda está ativo. Liberar <b>cancela o pedido</b> e a
+                  cobrança mensal no Asaas.
+                </p>
+                {p.orderId && (
+                  <p>
+                    <b>Ativou no número errado?</b> Não use este botão:{" "}
+                    <Link href={`/painel/pedidos/${p.orderId}#linha`} onClick={p.onClose}>
+                      abra o pedido e use “Trocar número”
+                    </Link>
+                    .
+                  </p>
+                )}
+                <label className="lm-check">
+                  <input type="checkbox" name="cancelarPedido" value="sim" required />
+                  <span>O cliente cancelou de verdade: pode cancelar o pedido e parar a cobrança.</span>
+                </label>
+              </div>
+            )}
             <input type="hidden" name="lineId" value={p.lineId} />
             <label>
               Motivo (fica no histórico)

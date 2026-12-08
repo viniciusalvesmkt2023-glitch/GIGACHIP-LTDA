@@ -937,3 +937,25 @@ A tela de Conversas ganhou o visual e o fluxo da central de atendimento do HoraB
 - O tema é aplicado antes de a tela aparecer (sem piscar branco).
 - Escuro "azul-marinho" (escolhido pelo dono entre suave, grafite e marinho): fundo azul bem escuro (não quase preto), texto sem branco puro e cores fortes um
   pouco mais calmas — cansa menos a vista em horas de atendimento.
+
+## D67 — Ativou no número errado: "Trocar número" e "Desfazer cancelamento" (dez/2026)
+
+Caso real: o dono ativou um cliente no número errado e usou "Liberar para venda" nesse número. O
+Liberar cancelou o pedido (ainda ativo) e apagou a assinatura do Asaas — o pedido sumiu da lista.
+
+- **Liberar para venda** num número ligado a pedido ativo agora mostra um aviso vermelho, aponta
+  para "Trocar número" e só continua se a pessoa marcar "o cliente cancelou de verdade". Sem a
+  caixa, o servidor recusa (o pedido não é cancelado).
+- **Trocar número** (pedido ativado → cartão "Linha ativada"; dono, administrador e ativador): a
+  venda (pedido, ICCID, valores, datas) passa para o número escolhido e o errado volta para
+  Disponível, no painel e na planilha. O pedido e a cobrança não mudam. Opcional: e-mail para o
+  cliente com o número certo. Aceita número do estoque ou número já preenchido na planilha com o
+  nome do cliente.
+- **Desfazer cancelamento** (pedido → ⋮; dono e administrador): pedido cancelado há até 30 dias e
+  já pago volta para onde estava (ativado volta para "Pronto para ativar", para usar "Ativar linha"
+  com o número certo). Se a assinatura do Asaas foi apagada junto, a caixa "Refazer a cobrança
+  mensal" (marcada) cria uma nova assinatura com o mesmo valor e dia de vencimento — só quando o
+  dono confirma. No cartão, o cliente recebe o link da fatura e cadastra o cartão de novo.
+- O e-mail "Sua linha está ativa" é por número ligado ao pedido: ao ativar de novo (ou trocar), o
+  cliente recebe o número certo.
+- Tudo fica no registro de auditoria (`pedido_reaberto`, `trocar_numero`).

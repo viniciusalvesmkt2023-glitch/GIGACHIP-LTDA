@@ -22,6 +22,8 @@ import { OrderMenu } from "../order-menu";
 import { CopyButton } from "../copy";
 import { QrUpload } from "../qr-upload";
 import { ActivateForm } from "../activate-form";
+import { TrocarNumero } from "../trocar-numero";
+import { reopenInfo } from "@/lib/server/pedido-acoes";
 import { staffCanClose, type OrderStatus } from "@/lib/domain/order-status";
 import "../pedidos.css";
 import { StatusBadge } from "../../status-badge";
@@ -120,7 +122,9 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
   const contract = await getContractInfo(id);
   const identityModeLabel = identityMode();
   const canActivate = ["owner", "admin", "ativador"].includes(staff.role) && ["pronto_para_ativacao", "em_ativacao"].includes(o.status);
-  const [act, estoque, naPlanilha] = canActivate
+  // "Trocar número" (D67): pedido ativado, para quem pode ativar
+  const canSwap = ["owner", "admin", "ativador"].includes(staff.role) && o.status === "ativado";
+  const [act, estoque, naPlanilha] = canActivate || canSwap
     ? await Promise.all([activationDefaults(id), availableNumbers(), sheetLinesForCustomer(o.full_name)])
     : [null, [], []];
   // Linhas que já estão na planilha com o nome do cliente vêm primeiro
@@ -140,6 +144,8 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
   const qr = o.sim_type === "esim" && o.status === "ativado" ? await esimQrState(id).catch(() => null) : null;
   const ind = await referralForOrder(id).catch(() => null);
   const sheetOn = canActivate || line ? await sheetEnabled() : false;
+  // "Desfazer cancelamento" (D67): só dono/administrador, em pedido cancelado há pouco
+  const reopen = o.status === "cancelado" && ["owner", "admin"].includes(staff.role) ? await reopenInfo(id).catch(() => null) : null;
   const passo = proximoPasso(o);
   // CPF e números do aparelho já abertos (sem precisar clicar em "ver") para quem pode ver — ficam na auditoria
   const ip = canSee ? ((await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null) : null;
@@ -197,6 +203,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
             canCancel={staffCanClose(o.status as OrderStatus, "cancelado")}
             canRefund={staffCanClose(o.status as OrderStatus, "cancelado_reembolso")}
             canAdvance={canSee}
+            reopen={reopen}
           />
         </div>
       </header>
@@ -247,7 +254,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
       )}
 
       {line && (
-        <Card title="Linha ativada" icon={Check} className="od2-ok" badge={{ text: "Ativa", tone: "ok" }}>
+        <Card title="Linha ativada" icon={Check} className="od2-ok" badge={{ text: "Ativa", tone: "ok" }} id="linha">
           <p className="text-sm">
             Número <strong className="font-mono">{formatMsisdn(line.msisdn)}</strong> · ICCID <span className="font-mono">{line.iccid ?? "—"}</span> ·
             ativada em {fmt(line.activated_at)}
@@ -261,6 +268,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
               />
             </div>
           )}
+          {canSwap && <TrocarNumero orderId={o.id} numeroAtual={formatMsisdn(line.msisdn)} numbers={numbers} />}
         </Card>
       )}
 

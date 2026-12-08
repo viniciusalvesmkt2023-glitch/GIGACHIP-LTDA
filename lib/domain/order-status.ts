@@ -155,3 +155,14 @@ export function automaticPendingReason(
   if (c.contractStatus === "refused") return "contrato_recusado";
   return null;
 }
+
+/**
+ * "Desfazer cancelamento" (D67): para onde volta um pedido cancelado por engano, conforme a
+ * situação em que estava. Ativado volta para "Pronto para ativar" (a linha foi solta e precisa ser
+ * ligada de novo). Pedido que nem tinha sido pago não volta (o cliente compra de novo).
+ */
+export function reopenTarget(before: OrderStatus): OrderStatus | null {
+  if (before === "ativado" || before === "em_ativacao" || before === "pronto_para_ativacao") return "pronto_para_ativacao";
+  if (before === "em_andamento" || before === "pendencia") return before;
+  return null;
+}
