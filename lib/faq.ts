@@ -30,7 +30,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Como pago a mensalidade?",
-    a: "Por PIX ou cartão de crédito. A 1ª mensalidade é paga na contratação e as próximas vencem todo mês no mesmo dia da compra.",
+    a: "Por PIX. A 1ª mensalidade é paga na contratação e as próximas vencem todo mês no mesmo dia da compra.",
   },
   {
     q: "Como descubro o IMEI e o EID do meu celular?",

@@ -43,7 +43,7 @@ async function PlanDetail({ params }: { params: PageProps<"/planos/[slug]">["par
         <h2 className="mt-10 text-xl font-semibold">Como contratar</h2>
         <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-muted">
           <li>Preencha o cadastro e escolha eSIM ou chip físico.</li>
-          <li>Pague a 1ª mensalidade por PIX ou cartão.</li>
+          <li>Pague a 1ª mensalidade por PIX.</li>
           <li>No formulário de ativação: eSIM → print do registro do eSIM (*#06#); chip físico → foto do verso da embalagem.</li>
           <li>Assine o contrato digital no seu e-mail (com foto do documento e selfie).</li>
           <li>Nossa equipe ativa sua linha e você recebe o número por e-mail.</li>
@@ -57,7 +57,7 @@ async function PlanDetail({ params }: { params: PageProps<"/planos/[slug]">["par
           Contratar agora
         </ButtonLink>
         <p className="mt-4 text-xs text-muted">
-          Vencimento todo mês no mesmo dia da contratação. Pagamento por PIX ou cartão de crédito.
+          Vencimento todo mês no mesmo dia da contratação. Pagamento por PIX.
         </p>
       </aside>
     </div>

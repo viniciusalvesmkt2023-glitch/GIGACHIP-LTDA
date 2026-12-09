@@ -43,7 +43,8 @@ export type CheckoutPlan = {
 
 type Dados = { fullName: string; cpf: string; birthDate: string; phone: string; email: string };
 type Chip = "esim" | "physical";
-type Metodo = "pix" | "credit_card";
+/** Só PIX (o cartão saiu do site a pedido do dono). */
+type Metodo = "pix";
 
 /* ---------------- máscaras e validações (as mesmas regras do servidor) ---------------- */
 
@@ -302,7 +303,7 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
   const [tocados, setTocados] = useState<Partial<Record<keyof Dados, boolean>>>({});
   const [tentou, setTentou] = useState(false);
   const [chip, setChip] = useState<Chip | null>(null);
-  const [metodo, setMetodo] = useState<Metodo | null>(null);
+  const [metodo, setMetodo] = useState<Metodo | null>("pix");
   const [whats, setWhats] = useState(true);
   const [tv, setTv] = useState(initialWatchTv);
   const [visto, setVisto] = useState<CheckoutFormState>(initial);
@@ -519,7 +520,7 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
             {etapa === 3 && (
               <div>
                 <p className="ck-kicker">Última etapa</p>
-                <h1 className="ck-title">Como prefere pagar?</h1>
+                <h1 className="ck-title">Pagamento por PIX</h1>
                 <p className="ck-sub">A 1ª mensalidade é paga agora. As próximas vencem todo mês no mesmo dia, sem fidelidade.</p>
 
                 <div className="ck-options" role="radiogroup" aria-label="Forma de pagamento">
@@ -529,13 +530,6 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
                     icone={<QrCode size={22} />}
                     titulo="PIX"
                     texto="Aprovação na hora. Todo mês você recebe um PIX novo para pagar."
-                  />
-                  <Opcao
-                    ativo={metodo === "credit_card"}
-                    onClick={() => setMetodo("credit_card")}
-                    icone={<CreditCard size={22} />}
-                    titulo="Cartão de crédito"
-                    texto="Cobrança automática todo mês. Você não precisa se lembrar de pagar."
                   />
                 </div>
                 {srv.billingType && <p className="ck-error">{srv.billingType}</p>}

@@ -12,7 +12,7 @@ import {
 /** Passos do fluxo oficial (D28). */
 const passos = [
   { titulo: "Escolha seu plano", texto: "200GB, 300GB ou 400GB. Escolha o que combina com você." },
-  { titulo: "Cadastre-se e pague", texto: "Preencha seus dados e pague com PIX ou cartão." },
+  { titulo: "Cadastre-se e pague", texto: "Preencha seus dados e pague com PIX." },
   {
     titulo: "Envie os dados do chip",
     texto: "eSIM: digite *#06# e envie o print. Chip físico: envie a foto do verso da embalagem.",

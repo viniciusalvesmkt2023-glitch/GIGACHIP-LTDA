@@ -61,6 +61,12 @@ describe("formulário de contratação", () => {
       expect(r.errors.billingType).toBeDefined();
     }
   });
+
+  it("compra nova não aceita mais cartão (só PIX)", () => {
+    const r = parseCheckoutForm({ ...valid, billingType: "credit_card" }, today);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.billingType).toBeDefined();
+  });
 });
 
 describe("data de nascimento digitada com barras (D38)", () => {

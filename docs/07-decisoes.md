@@ -1012,3 +1012,10 @@ banco por tela**, que disputavam o banco (plano gratuito) com o clique de verdad
 - **Integrações → Velocidade do banco**: mostra onde roda o servidor, onde está o banco e quanto
   demora cada consulta e uma conexão nova — para achar demora de distância entre os dois.
 - Consulta que passar de 1 s vai para o log da Vercel (só o começo do texto, sem valores).
+
+## D73 — Site só com PIX (2026-12-09)
+
+A pedido do dono, compras novas só aceitam **PIX**: a opção de cartão saiu do formulário (o PIX
+já vem escolhido) e o servidor recusa cartão mesmo num envio forjado. Textos do site (planos,
+passo a passo e dúvidas) agora falam só em PIX. **Quem já paga no cartão continua igual** (fatura,
+Área do Cliente e painel seguem tratando cartão).
