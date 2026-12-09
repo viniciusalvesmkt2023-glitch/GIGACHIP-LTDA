@@ -331,3 +331,5 @@
 .ae-file input { display: none; }
 .ae-previa { max-height: 260px; width: auto; max-width: 100%; border-radius: 12px; border: 1px solid #e6ebf1; }
 .ae-lendo { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: #475569; }
+/* Dica das abas "Esperando o cliente" e "Aguardando pagamento" (D69) */
+.pl2-hint { margin: 0; padding: 10px 14px; border-radius: 12px; background: #f1f6fb; border: 1px solid #e3ebf3; color: #475569; font-size: 13px; line-height: 1.45; }

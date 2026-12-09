@@ -1841,6 +1841,11 @@ html[data-tema="escuro"] .ae-previa {
 html[data-tema="escuro"] .ae-lendo {
     color: #9caabd
 }
+html[data-tema="escuro"] .pl2-hint {
+    background: #212b3b;
+    border: 1px solid #384454;
+    color: #9caabd
+}
 
 /* ---- linhas/linhas.css ---- */
 html[data-tema="escuro"] .ln2 {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight, FileSignature, IdCard, Search, Smartphone } from "lucide-react";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
-import { listOrders, orderStatusCounts, STATUS_LABEL } from "@/lib/server/admin";
+import { listOrders, orderStatusCounts, ORDER_VIEWS, STATUS_LABEL, type OrderView } from "@/lib/server/admin";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { pendingWatchTv } from "@/lib/server/watch-tv";
 import { PanelShell, PanelLoading } from "../shell";
@@ -14,13 +14,19 @@ import { StatusBadge } from "../status-badge";
 
 export const metadata: Metadata = { title: "Pedidos" };
 
-/** Filtros rápidos (na ordem do dia a dia). "Em aberto" é o padrão; o arquivo fica por último (D56). */
-const CHIPS: { status: string; label: string }[] = [
-  { status: "pronto_para_ativacao", label: "Prontos para ativar" },
-  { status: "em_andamento", label: "Cliente concluindo" },
-  { status: "aguardando_pagamento", label: "Aguardando pagamento (24 h)" },
-  { status: "pendencia", label: "Pendência" },
-  { status: "ativado", label: "Ativados" },
+/**
+ * Abas (D69, na ordem do dia a dia). "Em aberto" é o padrão. "Prontos para ativar" e "Cliente
+ * concluindo" mostram só os dos últimos 5 dias; os mais antigos vão para "Esperando o cliente".
+ */
+const CHIPS: { key: string; label: string; status?: string; ver?: OrderView; hot?: boolean; muted?: boolean }[] = [
+  { key: "abertos", label: "Em aberto", ver: "abertos" },
+  { key: "pronto_para_ativacao", label: "Prontos para ativar", status: "pronto_para_ativacao", ver: "abertos", hot: true },
+  { key: "em_andamento", label: "Cliente concluindo", status: "em_andamento", ver: "abertos" },
+  { key: "pendencia", label: "Pendência", status: "pendencia" },
+  { key: "esperando", label: "Esperando o cliente (+5 dias)", ver: "esperando" },
+  { key: "aguardando", label: "Aguardando pagamento", ver: "aguardando" },
+  { key: "ativado", label: "Ativados", status: "ativado" },
+  { key: "arquivo", label: "Arquivo (expirados e cancelados)", ver: "arquivo", muted: true },
 ];
 
 /** Etapa do cliente: ok / esperando / problema / ainda não. */
@@ -47,9 +53,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
   const status = typeof sp.status === "string" && STATUS_LABEL[sp.status] ? sp.status : undefined;
   const q = typeof sp.q === "string" ? sp.q : undefined;
   const identidade = sp.identidade === "1";
-  const arquivo = sp.ver === "arquivo";
-  // Padrão: "Em aberto". A busca (sem filtro escolhido) procura em todos os pedidos.
-  const view = status || identidade ? null : arquivo ? "arquivo" : q ? null : "abertos";
+  const ver = (ORDER_VIEWS as readonly string[]).includes(String(sp.ver)) ? (sp.ver as OrderView) : undefined;
+  // Padrão: "Em aberto". A busca (sem aba escolhida) procura em todos os pedidos.
+  const view: OrderView | null = ver ?? (status || identidade || q ? null : "abertos");
+  const ativa = CHIPS.find((c) => (c.status ?? null) === (status ?? null) && (c.ver ?? null) === view)?.key;
   const [orders, counts, tvs] = await Promise.all([
     listOrders(staff, { status, q, identityReview: identidade, view }),
     orderStatusCounts(staff),
@@ -58,10 +65,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
   const total = counts.total ?? 0;
   const podeFechar = ["owner", "admin"].includes(staff.role);
   const podeAvancar = ["owner", "admin", "ativador"].includes(staff.role);
-  const href = (s?: string, ver?: string) => {
+  const href = (c: { status?: string; ver?: OrderView }) => {
     const u = new URLSearchParams();
-    if (s) u.set("status", s);
-    if (ver) u.set("ver", ver);
+    if (c.status) u.set("status", c.status);
+    if (c.ver && c.ver !== "abertos") u.set("ver", c.ver);
+    else if (c.ver === "abertos" && c.status) u.set("ver", "abertos");
     const t = u.toString();
     return `/painel/pedidos${t ? `?${t}` : ""}`;
   };
@@ -100,23 +108,30 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
         <Search size={18} aria-hidden="true" />
         <input name="q" defaultValue={q} placeholder="Buscar por número, nome ou e-mail" aria-label="Buscar pedidos" />
         {status && <input type="hidden" name="status" value={status} />}
-        {arquivo && <input type="hidden" name="ver" value="arquivo" />}
+        {ver && <input type="hidden" name="ver" value={ver} />}
         <button>Buscar</button>
       </form>
 
-      <div className="pd-chips" role="group" aria-label="Filtrar por status">
-        <Link href={href()} className={`sc-chip ${view === "abertos" ? "is-on" : ""}`}>
-          Em aberto <em>{counts.abertos ?? 0}</em>
-        </Link>
+      <div className="pd-chips" role="group" aria-label="Filtrar pedidos">
         {CHIPS.map((c) => (
-          <Link key={c.status} href={href(c.status)} className={`sc-chip ${status === c.status ? "is-on" : ""} ${c.status === "pronto_para_ativacao" && counts[c.status] ? "is-hot" : ""}`}>
-            {c.label} <em>{counts[c.status] ?? 0}</em>
+          <Link
+            key={c.key}
+            href={href(c)}
+            className={`sc-chip ${ativa === c.key ? "is-on" : ""} ${c.hot && counts[c.key] ? "is-hot" : ""} ${c.muted ? "is-muted" : ""}`}
+          >
+            {c.label} <em>{counts[c.key] ?? 0}</em>
           </Link>
         ))}
-        <Link href={href(undefined, "arquivo")} className={`sc-chip is-muted ${arquivo ? "is-on" : ""}`}>
-          Arquivo (expirados e cancelados) <em>{counts.arquivo ?? 0}</em>
-        </Link>
       </div>
+      {view === "esperando" && (
+        <p className="pl2-hint">
+          Pagos há mais de 5 dias e o cliente ainda não terminou (ou não mandou os dados no WhatsApp). Vale mandar uma mensagem
+          para ele. Quando andar, o pedido volta sozinho para a aba certa.
+        </p>
+      )}
+      {view === "aguardando" && (
+        <p className="pl2-hint">Pix gerado há mais de 24 h e ainda não pago. Se não pagar em 48 h, o pedido expira e vai para o arquivo.</p>
+      )}
 
       <div className="pl2-list">
         {orders.map((o) => {
@@ -147,7 +162,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/pedi
               </span>
               <span className="pl2-end">
                 <StatusBadge status={o.status} />
-                <small>{haQuanto(o.createdAt)}</small>
+                <small>{haQuanto(o.since)}</small>
               </span>
             </Link>
             <OrderMenu

@@ -18,7 +18,8 @@ async function menuBadges(): Promise<Record<string, number>> {
     const [[r], conversas] = await Promise.all([sql()<{ pedidos: number; inadimplencia: number }[]>`
       select
         (select count(*)::int from public.orders
-          where status = 'pronto_para_ativacao'
+          -- prontos há mais de 5 dias estão esperando o cliente (D69): não contam aqui
+          where (status = 'pronto_para_ativacao' and coalesce(ready_at, created_at) >= now() - interval '5 days')
              or (watch_tv_status = 'pendente' and payment_status in ('confirmed', 'received'))) as pedidos,
         (select count(distinct p.provider_customer_id)::int from public.overdue_payments p
           where p.status = 'em_aberto' and p.value_cents >= coalesce((select (s.value #>> '{}')::int from public.app_settings s where s.key = 'inadimplencia_valor_minimo_cents'), 10000)

@@ -125,7 +125,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
 
   // O que precisa de alguém da equipe agora
   const todo = [
-    { label: "Prontos para ativar", hint: "Ativar na Vivo e registrar", value: N?.prontos ?? 0, href: "/painel/pedidos?status=pronto_para_ativacao", icon: Zap, tone: "vg-g-brand" },
+    { label: "Prontos para ativar", hint: "Ativar na Vivo e registrar", value: N?.prontos ?? 0, href: "/painel/pedidos?status=pronto_para_ativacao&ver=abertos", icon: Zap, tone: "vg-g-brand" },
     { label: "Bloquear — sem pagamento", hint: "Bloquear na Vivo", value: N?.bloquear ?? 0, href: "/painel/inadimplencia", icon: Ban, tone: "vg-g-red" },
     { label: "Desbloquear — pagou", hint: "Desbloquear na Vivo", value: N?.desbloquear ?? 0, href: "/painel/inadimplencia", icon: Unlock, tone: "vg-g-green" },
     { label: "Identidades para analisar", hint: "Conferir documento", value: N?.identidades ?? 0, href: "/painel/pedidos?identidade=1", icon: IdCard, tone: "vg-g-purple" },

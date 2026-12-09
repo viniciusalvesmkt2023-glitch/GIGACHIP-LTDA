@@ -55,7 +55,7 @@ export async function overviewNumbers(de: string, ate: string) {
       (select count(*)::int from public.line_blocks b where b.unblocked_at is null
         and not exists (select 1 from public.overdue_dismissals x where x.provider_customer_id = b.provider_customer_id)) as bloqueios,
       -- "Para fazer agora" e total recebido (antes eram consultas separadas: cada uma é uma ida e volta ao banco)
-      (select count(*)::int from public.orders where status = 'pronto_para_ativacao') as prontos,
+      (select count(*)::int from public.orders where status = 'pronto_para_ativacao' and coalesce(ready_at, created_at) >= now() - interval '5 days') as prontos,
       (select count(*)::int from public.orders where status = 'pendencia') as pendencias,
       (select count(*)::int from public.orders where identity_status = 'in_review') as identidades,
       (select coalesce(sum(amount_cents), 0)::int from public.payments where status in ('confirmed', 'received')) as recebido_total,

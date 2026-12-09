@@ -54,18 +54,33 @@ export type OrderListItem = {
   contractStatus: string;
   deviceStatus: string;
   createdAt: Date;
+  /** Desde quando está nesta etapa (pronto, pago, ativado ou criado). */
+  since: Date;
   watchTvStatus: string | null;
   /** Mensalidade (linha + Watch TV, se não cancelada). */
   monthlyCents: number;
 };
 
 /**
- * Visões da tela Pedidos (D56). "abertos" (padrão): o que está andando + ativados nos últimos 7 dias;
- * aguardando pagamento só nas primeiras 24 h. "arquivo": expirados, cancelados, rascunhos e
- * aguardando pagamento há mais de 24 h. A busca procura em todos.
+ * Abas da tela Pedidos (D69 — regra em `lib/domain/order-views.ts`, aqui em SQL).
+ * abertos / esperando (+5 dias com o cliente) / aguardando (Pix há +24 h) / arquivo / ativados (+7 dias).
  */
-export const ORDER_VIEWS = ["abertos", "arquivo"] as const;
+export const ORDER_VIEWS = ["abertos", "esperando", "aguardando", "arquivo"] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number];
+
+const ORDERS_WITH_BUCKET = `
+  select o.*, case
+    when o.status in ('expirado', 'cancelado', 'cancelado_reembolso', 'rascunho') then 'arquivo'
+    when o.status = 'aguardando_pagamento' then
+      case when o.created_at < now() - interval '24 hours' then 'aguardando' else 'abertos' end
+    when o.status = 'pronto_para_ativacao' then
+      case when coalesce(o.ready_at, o.created_at) < now() - interval '5 days' then 'esperando' else 'abertos' end
+    when o.status = 'em_andamento' then
+      case when coalesce(o.paid_at, o.created_at) < now() - interval '5 days' then 'esperando' else 'abertos' end
+    when o.status = 'ativado' then
+      case when coalesce(o.activated_at, o.created_at) < now() - interval '7 days' then 'ativados' else 'abertos' end
+    else 'abertos' end as bucket
+  from public.orders o`;
 
 export async function listOrders(staff: Staff, filter: { status?: string; q?: string; identityReview?: boolean; view?: OrderView | null }) {
   void staff;
@@ -74,36 +89,33 @@ export async function listOrders(staff: Staff, filter: { status?: string; q?: st
   const q = filter.q?.trim() || null;
   // "8" ou "#8" → só o pedido de número 8 (fim do código GC-AAAA-00008)
   const numero = q && /^#?\d{1,7}$/.test(q) ? String(Number(q.replace("#", ""))) : null;
-  const rows = await sql()<
+  const db = sql();
+  const rows = await db<
     {
       id: string; code: string; status: string; full_name: string; plan_name: string; sim_type: string;
       identity_status: string; contract_status: string; device_status: string; created_at: Date;
       watch_tv_status: string | null; monthly_price_cents: number; watch_tv_cents: number | null;
+      since: Date;
     }[]
   >`
     select o.id, o.code, o.status::text, c.full_name, o.plan_snapshot->>'name' as plan_name, o.sim_type::text,
            o.identity_status::text, o.contract_status::text, o.device_status::text, o.created_at, o.watch_tv_status,
-           o.monthly_price_cents, o.watch_tv_cents
-    from public.orders o join public.customers c on c.id = o.customer_id
+           o.monthly_price_cents, o.watch_tv_cents,
+           case o.status::text when 'pronto_para_ativacao' then coalesce(o.ready_at, o.created_at)
+                               when 'em_andamento' then coalesce(o.paid_at, o.created_at)
+                               when 'ativado' then coalesce(o.activated_at, o.created_at)
+                               else o.created_at end as since
+    from (${db.unsafe(ORDERS_WITH_BUCKET)}) o join public.customers c on c.id = o.customer_id
     where (${status}::text is null or o.status::text = ${status})
-      and (${status}::text is distinct from 'aguardando_pagamento' or o.created_at > now() - interval '24 hours')
-      and (${view}::text is distinct from 'abertos' or (
-            o.status in ('pronto_para_ativacao', 'em_ativacao', 'em_andamento', 'pendencia')
-            or (o.status = 'aguardando_pagamento' and o.created_at > now() - interval '24 hours')
-            or (o.status = 'ativado' and o.activated_at > now() - interval '7 days')))
-      and (${view}::text is distinct from 'arquivo' or (
-            o.status in ('expirado', 'cancelado', 'cancelado_reembolso', 'rascunho')
-            or (o.status = 'aguardando_pagamento' and o.created_at <= now() - interval '24 hours')))
+      and (${view}::text is null or o.bucket = ${view})
       and (${filter.identityReview ?? false} = false or o.identity_status = 'in_review')
       and (${q}::text is null
            or (${numero}::text is not null and ltrim(split_part(o.code, '-', 3), '0') = ${numero})
            or (${numero}::text is null and (o.code ilike ${"%" + (q ?? "") + "%"} or c.full_name ilike ${"%" + (q ?? "") + "%"}
                or c.email::text ilike ${"%" + (q ?? "") + "%"})))
-    -- "Em aberto": primeiro o que precisa do dono, depois o que está com o cliente, por último os ativados
-    order by case when ${view}::text = 'abertos' then
-               case o.status::text when 'pronto_para_ativacao' then 0 when 'pendencia' then 1 when 'em_ativacao' then 2
-                                   when 'em_andamento' then 3 when 'aguardando_pagamento' then 4 else 5 end
-             else 0 end,
+    -- primeiro o que precisa do dono, depois o que está com o cliente, por último os ativados
+    order by case o.status::text when 'pronto_para_ativacao' then 0 when 'pendencia' then 1 when 'em_ativacao' then 2
+                                 when 'em_andamento' then 3 when 'aguardando_pagamento' then 4 else 5 end,
              o.created_at desc
     limit 200`;
   return rows.map<OrderListItem>((r) => ({
@@ -117,6 +129,7 @@ export async function listOrders(staff: Staff, filter: { status?: string; q?: st
     contractStatus: r.contract_status,
     deviceStatus: r.device_status,
     createdAt: r.created_at,
+    since: r.since,
     watchTvStatus: r.watch_tv_status,
     monthlyCents: r.monthly_price_cents + (r.watch_tv_status && r.watch_tv_status !== "cancelado" ? (r.watch_tv_cents ?? 0) : 0),
   }));
@@ -224,20 +237,18 @@ export async function salesSeries(staff: Staff, de: string, ate: string, agrupar
 /** Quantos pedidos em cada status (filtros da lista de pedidos). */
 export async function orderStatusCounts(staff: Staff): Promise<Record<string, number>> {
   void staff;
-  const rows = await sql()<{ status: string; n: number }[]>`
-    select status::text, count(*)::int as n from public.orders
-    where status <> 'aguardando_pagamento' or created_at > now() - interval '24 hours'
-    group by status
-    union all
-    select 'abertos', count(*)::int from public.orders o
-    where o.status in ('pronto_para_ativacao', 'em_ativacao', 'em_andamento', 'pendencia')
-       or (o.status = 'aguardando_pagamento' and o.created_at > now() - interval '24 hours')
-       or (o.status = 'ativado' and o.activated_at > now() - interval '7 days')
-    union all
-    select 'arquivo', count(*)::int from public.orders o
-    where o.status in ('expirado', 'cancelado', 'cancelado_reembolso', 'rascunho')
-       or (o.status = 'aguardando_pagamento' and o.created_at <= now() - interval '24 hours')
-    union all
-    select 'total', count(*)::int from public.orders`;
-  return Object.fromEntries(rows.map((r) => [r.status, r.n]));
+  const db = sql();
+  const rows = await db<{ status: string; bucket: string; n: number }[]>`
+    select o.status::text, o.bucket, count(*)::int as n from (${db.unsafe(ORDERS_WITH_BUCKET)}) o group by 1, 2`;
+  const c: Record<string, number> = { total: 0 };
+  const add = (k: string, n: number) => (c[k] = (c[k] ?? 0) + n);
+  for (const r of rows) {
+    add("total", r.n);
+    add(r.bucket === "ativados" ? "ativado_antigo" : r.bucket, r.n);
+    // Abas por status: "Prontos para ativar" e "Cliente concluindo" só com os recentes (os parados ficam em "esperando")
+    if (r.status === "aguardando_pagamento") continue;
+    if (["pronto_para_ativacao", "em_andamento"].includes(r.status) && r.bucket !== "abertos") continue;
+    add(r.status, r.n);
+  }
+  return c;
 }

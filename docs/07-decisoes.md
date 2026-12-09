@@ -969,3 +969,21 @@ sistema segue o mesmo caminho do formulário do cliente: grava cifrado, marca o 
 confirmado e, com o pagamento confirmado, o contrato vai para o e-mail do cliente. O fluxo D28 não
 muda. Só vale para pedidos em andamento/pendência ainda sem os dados. Registro em `audit_log`
 (`aparelho_enviado_pela_equipe`) sem os números.
+
+## D69 — Pedidos: aba "Esperando o cliente (+5 dias)" e "Aguardando pagamento" depois de 24 h (2026-12-09)
+
+Substitui a divisão de abas do D56. Regra em `lib/domain/order-views.ts` (mesma regra em SQL em
+`lib/server/admin.ts`).
+
+- **Em aberto** (padrão): pronto para ativar e cliente concluindo **há até 5 dias**, em ativação,
+  pendência, Pix gerado **nas primeiras 24 h** e ativados nos últimos 7 dias.
+- **Esperando o cliente (+5 dias)**: pronto para ativar há mais de 5 dias (conta de quando ficou
+  pronto) ou cliente concluindo há mais de 5 dias (conta do pagamento) — o cliente ainda não mandou o
+  que falta. Quando o pedido anda, volta sozinho para a aba certa. Não entram no contador do menu nem
+  no "Prontos para ativar" da Visão geral.
+- **Aguardando pagamento**: Pix gerado há mais de 24 h e ainda não pago. Em 48 h expira sozinho
+  (já existia) e vai para o **Arquivo**.
+- **Arquivo**: expirados, cancelados e rascunhos.
+- "Prontos para ativar" e "Cliente concluindo" mostram só os dos últimos 5 dias. Pendência e Ativados
+  mostram todos. A busca continua procurando em todos os pedidos. O tempo mostrado em cada pedido
+  conta desde que entrou na etapa (pronto, pago ou ativado).
