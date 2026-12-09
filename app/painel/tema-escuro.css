@@ -2159,6 +2159,21 @@ html[data-tema="escuro"] .ig2-help code {
     background: #212c3b;
     color: #b5c8e3
 }
+html[data-tema="escuro"] .ig2-vel {
+    border: 1px solid #3a4656;
+    background: #1f2a39;
+    color: #a5b4c8
+}
+html[data-tema="escuro"] .ig2-vel.is-bad {
+    border-color: #53472f;
+    background: #202a3a
+}
+html[data-tema="escuro"] .ig2-vel strong {
+    color: #bec8df
+}
+html[data-tema="escuro"] .ig2-vel small {
+    color: #8d9cb0
+}
 
 /* ---- conversas/conversas.css ---- */
 html[data-tema="escuro"] .gc-wc {

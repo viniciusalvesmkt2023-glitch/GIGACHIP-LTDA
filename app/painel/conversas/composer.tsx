@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, LoaderCircle, Mic, Paperclip, SendHorizontal, Square, Trash2, X } from "lucide-react";

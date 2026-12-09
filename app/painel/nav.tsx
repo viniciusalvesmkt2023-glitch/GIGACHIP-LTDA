@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -23,7 +23,11 @@ import {
 } from "lucide-react";
 import { TemaBotao, TemaPainel } from "./tema";
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group?: string; badge?: number; tone?: "red" | "green" };
+export type NavItem = {
+  href: string; label: string; icon: keyof typeof ICONS; group?: string;
+  /** Contador do menu (chega depois da tela, sem segurar o conteúdo). */
+  badgeKey?: string; badge?: number; tone?: "red" | "green";
+};
 
 const ICONS = {
   home: LayoutDashboard,
@@ -44,8 +48,18 @@ const MINI_KEY = "gc-menu-mini";
  * contadores e opção de recolher (só ícones) no computador — a escolha fica guardada no navegador.
  * No celular vira gaveta.
  */
-export function PanelNav({ items, footer }: { items: NavItem[]; footer: React.ReactNode }) {
+export function PanelNav({ items: base, footer, badges }: { items: NavItem[]; footer: React.ReactNode; badges?: Promise<Record<string, number>> }) {
   const path = usePathname();
+  const [contas, setContas] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let vivo = true;
+    // A promessa vem do servidor (React): Promise.resolve garante .then/.catch de verdade
+    if (badges) Promise.resolve(badges).then((b) => vivo && setContas(b ?? {}), () => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [badges]);
+  const items = base.map((it) => (it.badgeKey && contas[it.badgeKey] ? { ...it, badge: contas[it.badgeKey] } : it));
   const [open, setOpen] = useState(false);
   const [mini, setMini] = useState(false);
   const active = (href: string) => (href === "/painel" ? path === "/painel" : path.startsWith(href));

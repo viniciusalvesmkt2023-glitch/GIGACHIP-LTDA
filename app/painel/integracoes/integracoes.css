@@ -49,3 +49,8 @@
 .ig2-help p { margin: 0; }
 .ig2-help code { font-size: 11.5px; padding: 1px 5px; border-radius: 6px; background: #f1f5f9; color: #0b1b33; word-break: break-all; }
 .ig2-help .ig-robot { margin: 0; }
+/* Velocidade do banco (D71) */
+.ig2-vel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 16px; border-radius: 14px; border: 1px solid #d7eadf; background: #f3faf6; font-size: 13px; color: #334155; }
+.ig2-vel.is-bad { border-color: #f3d9a8; background: #fdf7ea; }
+.ig2-vel strong { color: #0f172a; }
+.ig2-vel small { flex-basis: 100%; color: #64748b; }

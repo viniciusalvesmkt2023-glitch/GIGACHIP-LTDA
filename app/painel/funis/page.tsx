@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { Suspense } from "react";
 import { AlertTriangle, MessageCircle, RefreshCw, Send } from "lucide-react";
 import { EXAMPLE, FUNNELS, fillBody, messagesOfStep, STEPS, type FunnelMessage } from "@/lib/domain/funis";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { Suspense } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Paperclip, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/server/staff-auth";

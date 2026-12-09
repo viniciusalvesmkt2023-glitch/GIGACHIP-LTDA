@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { Suspense } from "react";
 import { Ban, Check, ChevronLeft, RotateCcw, Search, User } from "lucide-react";
 import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";

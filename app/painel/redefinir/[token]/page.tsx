@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { Suspense } from "react";
 import { AlertCircle } from "lucide-react";
 import { passwordResetValid } from "@/lib/server/staff-auth";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { Suspense } from "react";
 import { CheckCircle2, History, LockKeyhole, ShieldCheck } from "lucide-react";
 import { loginAction } from "../actions";

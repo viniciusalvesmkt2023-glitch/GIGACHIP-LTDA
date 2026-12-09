@@ -12,6 +12,7 @@ import { serviceAccountEmail, sheetsConfigured } from "@/lib/integrations/google
 import { getSheetConfig } from "@/lib/server/planilha";
 import { pendingMigrations } from "@/lib/server/schema-check";
 import { requireStaff } from "@/lib/server/staff-auth";
+import { dbSpeed } from "@/lib/server/velocidade";
 import { listSafesAction, testClicksignAction, testSheetAction, testWhatsAppAction } from "../actions";
 import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { ActionButton } from "../forms";
@@ -76,7 +77,12 @@ async function Content() {
   const configured = d4signConfigured();
   const budget = configured ? await d4signBudget() : null;
   const robot = serviceAccountEmail();
-  const [sheet, migrations, clickAuth] = await Promise.all([getSheetConfig(), pendingMigrations(), getClicksignAuth().catch(() => null)]);
+  const [sheet, migrations, clickAuth, vel] = await Promise.all([
+    getSheetConfig(),
+    pendingMigrations(),
+    getClicksignAuth().catch(() => null),
+    dbSpeed().catch(() => null),
+  ]);
   const clickOn = clicksignConfigured();
   const webhookClicksign = `${e.APP_URL.replace(/\/$/, "")}/api/webhooks/clicksign`;
   const webhookWhatsApp = `${e.APP_URL.replace(/\/$/, "")}/api/webhooks/whatsapp`;
@@ -124,6 +130,23 @@ async function Content() {
           <Database size={14} /> {migrations.length ? `${migrations.length} migração pendente` : "Banco atualizado"}
         </span>
       </div>
+
+      {vel && (
+        <section className={`ig2-vel ${vel.consultaMs > 30 || !vel.mesmaCidade ? "is-bad" : "is-ok"}`}>
+          <strong>Velocidade do banco</strong>
+          <span>Servidor: {vel.servidor}</span>
+          <span>Banco: {vel.banco}</span>
+          <span>Cada consulta: {vel.consultaMs} ms</span>
+          <span>Conexão nova: {vel.conexaoNovaMs === null ? "falhou" : `${vel.conexaoNovaMs} ms`}</span>
+          <small>
+            {vel.mesmaCidade || vel.servidor.startsWith("local")
+              ? vel.consultaMs > 30
+                ? "O banco está respondendo devagar."
+                : "Servidor e banco perto um do outro — tudo certo."
+              : "Servidor e banco estão em lugares diferentes: cada consulta atravessa essa distância. Mande um print disso para o Claude."}
+          </small>
+        </section>
+      )}
 
       {migrations.length > 0 ? (
         <section className="ln-alert ig-db" role="alert">

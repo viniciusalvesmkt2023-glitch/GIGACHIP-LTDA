@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { Suspense } from "react";

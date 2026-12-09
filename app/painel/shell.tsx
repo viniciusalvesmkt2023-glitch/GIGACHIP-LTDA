@@ -41,15 +41,16 @@ async function menuBadges(): Promise<Record<string, number>> {
 
 /** Moldura do painel: menu lateral (com contadores) + conteúdo. */
 export async function PanelShell({ staff, children }: { staff: Staff; children: ReactNode; badges?: Partial<Record<string, number>> }) {
-  const badges = await menuBadges();
+  // Contadores do menu: a tela não espera por eles (chegam logo depois)
+  const badges = menuBadges();
   const gestor = staff.role === "owner" || staff.role === "admin";
   const items: NavItem[] = [
     { href: "/painel", label: "Visão geral", icon: "home", group: "Dia a dia" },
-    { href: "/painel/pedidos", label: "Pedidos", icon: "pedidos", group: "Dia a dia", ...(badges?.pedidos ? { badge: badges.pedidos } : {}) },
-    { href: "/painel/conversas", label: "Conversas", icon: "conversas", group: "Dia a dia", ...(badges?.conversas ? { badge: badges.conversas, tone: "green" as const } : {}) },
+    { href: "/painel/pedidos", label: "Pedidos", icon: "pedidos", group: "Dia a dia", badgeKey: "pedidos" },
+    { href: "/painel/conversas", label: "Conversas", icon: "conversas", group: "Dia a dia", badgeKey: "conversas", tone: "green" as const },
     { href: "/painel/linhas", label: "Linhas", icon: "linhas", group: "Dia a dia" },
     ...(staff.role !== "atendente"
-      ? [{ href: "/painel/inadimplencia", label: "Inadimplência", icon: "inadimplencia" as const, group: "Dia a dia", ...(badges?.inadimplencia ? { badge: badges.inadimplencia } : {}) }]
+      ? [{ href: "/painel/inadimplencia", label: "Inadimplência", icon: "inadimplencia" as const, group: "Dia a dia", badgeKey: "inadimplencia" }]
       : []),
     ...(gestor ? [{ href: "/painel/funis", label: "Funis de WhatsApp", icon: "funis" as const, group: "Vendas" }] : []),
     ...(staff.role === "owner"
@@ -65,6 +66,7 @@ export async function PanelShell({ staff, children }: { staff: Staff; children: 
     <div className="pn-root">
       <PanelNav
         items={items}
+        badges={badges}
         footer={
           <div className="pn-user">
             <span className="pn-avatar" title={`${staff.name} · ${ROLE_LABEL[staff.role]}`}>{initials}</span>

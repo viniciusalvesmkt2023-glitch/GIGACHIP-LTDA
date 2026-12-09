@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
@@ -119,39 +119,44 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
   const { id } = await params;
   const o = await getOrderDetail(staff, id);
   if (!o) notFound();
-  const identity = await getIdentityReview(id);
-  const contract = await getContractInfo(id);
   const identityModeLabel = identityMode();
   const canActivate = ["owner", "admin", "ativador"].includes(staff.role) && ["pronto_para_ativacao", "em_ativacao"].includes(o.status);
   // "Trocar número" (D67): pedido ativado, para quem pode ativar
   const canSwap = ["owner", "admin", "ativador"].includes(staff.role) && o.status === "ativado";
-  const [act, estoque, naPlanilha] = canActivate || canSwap
-    ? await Promise.all([activationDefaults(id), availableNumbers(), sheetLinesForCustomer(o.full_name)])
-    : [null, [], []];
+  const canSee = ["owner", "admin", "ativador"].includes(staff.role);
+  const temLinha = ["ativado", "pronto_para_ativacao", "em_ativacao"].includes(o.status);
+  const ip = canSee ? ((await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null) : null;
+  // Tudo ao mesmo tempo (antes era uma consulta depois da outra — cada uma é uma ida e volta ao banco)
+  const [identity, contract, [act, estoque, naPlanilha], line, qr, ind, sheetLigada, reopen, nums, cpf] = await Promise.all([
+    getIdentityReview(id),
+    getContractInfo(id),
+    canActivate || canSwap
+      ? Promise.all([activationDefaults(id), availableNumbers(), sheetLinesForCustomer(o.full_name)])
+      : Promise.resolve([null, [], []] as const),
+    temLinha ? lineForOrder(id) : Promise.resolve(null),
+    o.sim_type === "esim" && o.status === "ativado" ? esimQrState(id).catch(() => null) : Promise.resolve(null),
+    referralForOrder(id).catch(() => null),
+    canActivate || temLinha ? sheetEnabled() : Promise.resolve(false),
+    // "Desfazer cancelamento" (D67): só dono/administrador, em pedido cancelado há pouco
+    o.status === "cancelado" && ["owner", "admin"].includes(staff.role) ? reopenInfo(id).catch(() => null) : Promise.resolve(null),
+    // CPF e números do aparelho já abertos (sem precisar clicar em "ver") para quem pode ver — ficam na auditoria
+    canSee && o.has_device ? deviceNumbers(staff, id, ip).catch(() => null) : Promise.resolve(null),
+    canSee ? revealSensitive(staff, id, "cpf", ip).catch(() => null) : Promise.resolve(null),
+  ]);
+  const sheetOn = sheetLigada && (canActivate || Boolean(line));
   // Linhas que já estão na planilha com o nome do cliente vêm primeiro
   const numbers = [
     ...naPlanilha.map((n) => ({ id: n.id, label: `${formatMsisdn(n.msisdn)} — já na planilha com "${n.name}"${n.sheet_row ? ` (linha ${n.sheet_row})` : ""}` })),
     ...estoque.map((n) => ({ id: n.id, label: formatMsisdn(n.msisdn) })),
   ];
   const brMoney = (c: number) => (c / 100).toFixed(2).replace(".", ",");
-  const canSee = ["owner", "admin", "ativador"].includes(staff.role);
   // "Assinou fora do sistema" (D46): só dono/administrador, com pagamento confirmado e contrato ainda não assinado
   const canManualSign =
     ["owner", "admin"].includes(staff.role) &&
     ["confirmed", "received"].includes(o.payment_status) &&
     o.contract_status !== "signed" &&
     ["em_andamento", "pendencia"].includes(o.status);
-  const line = ["ativado", "pronto_para_ativacao", "em_ativacao"].includes(o.status) ? await lineForOrder(id) : null;
-  const qr = o.sim_type === "esim" && o.status === "ativado" ? await esimQrState(id).catch(() => null) : null;
-  const ind = await referralForOrder(id).catch(() => null);
-  const sheetOn = canActivate || line ? await sheetEnabled() : false;
-  // "Desfazer cancelamento" (D67): só dono/administrador, em pedido cancelado há pouco
-  const reopen = o.status === "cancelado" && ["owner", "admin"].includes(staff.role) ? await reopenInfo(id).catch(() => null) : null;
   const passo = proximoPasso(o);
-  // CPF e números do aparelho já abertos (sem precisar clicar em "ver") para quem pode ver — ficam na auditoria
-  const ip = canSee ? ((await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null) : null;
-  const nums = canSee && o.has_device ? await deviceNumbers(staff, id, ip).catch(() => null) : null;
-  const cpf = canSee ? await revealSensitive(staff, id, "cpf", ip).catch(() => null) : null;
   const cpfFmt = cpf && /^\d{11}$/.test(cpf) ? `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}` : cpf;
   const bad = (v: string) => ["rejected", "error", "refused", "invalid", "retry_required", "overdue", "chargeback"].includes(v);
   const etapasBase: { label: string; v: string; okV: string[]; Icon: LucideIcon; when: string | null }[] = [

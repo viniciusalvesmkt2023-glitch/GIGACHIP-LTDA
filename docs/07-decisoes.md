@@ -999,3 +999,16 @@ de muitos celulares salva em HEIC, que o navegador do Android não abre para red
   JPG ou WEBP). No painel, a foto HEIC é baixada para abrir no computador.
 - Se nem assim der, a mensagem orienta: abrir a foto na galeria, tirar um print da tela e enviar o
   print. A leitura automática dos números não quebra a tela; o cliente digita olhando a foto.
+
+## D71 — Painel mais rápido (2026-12-09)
+
+Medido numa versão de produção local, cada tela aberta disparava em segundo plano o
+pré-carregamento de todas as telas do menu e dos pedidos da lista — umas **40 consultas extras ao
+banco por tela**, que disputavam o banco (plano gratuito) com o clique de verdade.
+- Links do painel **sem pré-carregamento** (`app/painel/link.tsx`). O clique mostra a tela de espera
+  na hora e os dados chegam em seguida: **1 pedido ao servidor por clique**.
+- Contadores do menu não seguram mais a tela: chegam logo depois.
+- Detalhe do pedido: as ~10 consultas rodam **ao mesmo tempo** (antes, uma depois da outra).
+- **Integrações → Velocidade do banco**: mostra onde roda o servidor, onde está o banco e quanto
+  demora cada consulta e uma conexão nova — para achar demora de distância entre os dois.
+- Consulta que passar de 1 s vai para o log da Vercel (só o começo do texto, sem valores).

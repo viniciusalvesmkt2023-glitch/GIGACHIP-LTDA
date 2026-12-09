@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { Suspense } from "react";
 import { ChevronRight, FileSignature, IdCard, Search, Smartphone } from "lucide-react";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";

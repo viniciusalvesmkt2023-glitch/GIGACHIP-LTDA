@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { ArrowLeft, BadgeCheck, ClipboardList, FileSpreadsheet, ShieldCheck, Zap } from "lucide-react";
 import "./auth.css";
 

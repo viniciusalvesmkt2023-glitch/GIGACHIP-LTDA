@@ -90,9 +90,17 @@ function guarded(): Sql {
       const full = Array.isArray(args[0]) ? (args[0] as string[]).join("?") : "";
       // No log vai só o começo do texto da consulta (sem os valores), para saber qual travou
       const texto = full.replace(/\s+/g, " ").trim().slice(0, 90);
+      if (process.env.DB_TRACE) console.error(`[dbtrace] ${Math.round(performance.timeOrigin + performance.now())} ${texto}`);
       const run = (ms: number) => withTimeout(Reflect.apply(raw(), thisArg, args) as PromiseLike<unknown>, ms, `consulta [${texto}]`);
-      if (!isReadOnlyQuery(full)) return run(QUERY_TIMEOUT_MS);
-      return run(READ_RETRY_AFTER_MS).catch(async (e: unknown) => {
+      // Consulta lenta (mais de 1 s) vai para o log da Vercel, só com o começo do texto (D71)
+      const inicio = performance.now();
+      const avisaLenta = <T,>(r: T) => {
+        const ms = performance.now() - inicio;
+        if (ms > 1000) console.warn(`[db] consulta lenta (${Math.round(ms)} ms): [${texto}]`);
+        return r;
+      };
+      if (!isReadOnlyQuery(full)) return run(QUERY_TIMEOUT_MS).then(avisaLenta);
+      return run(READ_RETRY_AFTER_MS).then(avisaLenta, async (e: unknown) => {
         if (!(e instanceof DatabaseTimeoutError) && !isTransientDbError(e)) throw e;
         // Conexão caiu (não foi demora): troca as conexões e espera um instante antes de tentar
         if (!(e instanceof DatabaseTimeoutError)) {

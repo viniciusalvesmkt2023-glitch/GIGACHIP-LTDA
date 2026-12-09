@@ -138,7 +138,9 @@ export async function listOrders(staff: Staff, filter: { status?: string; q?: st
 export async function getOrderDetail(staff: Staff, orderId: string) {
   void staff;
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return null;
-  const [o] = await sql()<
+  // Pedido e histórico ao mesmo tempo
+  const [[o], events] = await Promise.all([
+    sql()<
     {
       id: string; code: string; status: string; payment_status: string; identity_status: string;
       contract_status: string; device_status: string; problem_reason: string | null; sim_type: string;
@@ -159,11 +161,12 @@ export async function getOrderDetail(staff: Staff, orderId: string) {
     from public.orders o
     join public.customers c on c.id = o.customer_id
     left join public.device_info d on d.order_id = o.id
-    where o.id = ${orderId}`;
+    where o.id = ${orderId}`,
+    sql()<{ field: string; from_value: string | null; to_value: string | null; actor_type: string; reason: string | null; created_at: Date }[]>`
+      select field, from_value, to_value, actor_type::text, reason, created_at
+      from public.order_events where order_id = ${orderId} order by id desc limit 50`,
+  ]);
   if (!o) return null;
-  const events = await sql()<{ field: string; from_value: string | null; to_value: string | null; actor_type: string; reason: string | null; created_at: Date }[]>`
-    select field, from_value, to_value, actor_type::text, reason, created_at
-    from public.order_events where order_id = ${orderId} order by id desc limit 50`;
   return { ...o, cpfMasked: `***.***.***-${o.cpf_last_digits}`, events };
 }
 

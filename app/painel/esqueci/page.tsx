@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { forgotPasswordAction } from "../actions";
 import { AuthForgotForm } from "../auth-forms";
 import { AuthShell, AuthTitle } from "../auth-shell";

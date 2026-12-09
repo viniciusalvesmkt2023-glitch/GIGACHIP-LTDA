@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/painel/link";
 import { Suspense } from "react";
 import { Ban, CircleDollarSign, Download, ExternalLink, FileSpreadsheet, ListTodo, PhoneCall, Plus, Search, Smartphone, TriangleAlert } from "lucide-react";
 import { formatMsisdn } from "@/lib/domain/lines";
