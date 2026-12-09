@@ -5,7 +5,7 @@ import { syncOverdue } from "@/lib/server/inadimplencia";
 import { expireUnpaidOrders } from "@/lib/server/payments";
 import { importFromSheetIfDue, pushPendingToSheet } from "@/lib/server/planilha";
 import { downloadPendingMedia } from "@/lib/server/whatsapp";
-import { runFunnels } from "@/lib/server/funis";
+import { runFunnels, runReferrals } from "@/lib/server/funis";
 
 /**
  * Rotina agendada (Vercel Cron). A Vercel envia "Authorization: Bearer <CRON_SECRET>".
@@ -40,7 +40,9 @@ export async function GET(request: Request) {
   const waMedia = await step("whatsapp (arquivos)", () => downloadPendingMedia(5));
   // Funis automáticos no WhatsApp (D51): só os passos ligados no painel
   const funis = await step("funis", () => runFunnels(20));
-  return Response.json({ contracts, synced, emails, expired, overdue, sheetWrite, sheetRead, waMedia, funis });
+  // Indicação (D72): R$ 50 por amigo ativado, liberados em 7 dias; desconto pedido entra na fatura
+  const indicacao = await step("indicação", () => runReferrals());
+  return Response.json({ contracts, synced, emails, expired, overdue, sheetWrite, sheetRead, waMedia, funis, indicacao });
 }
 
 async function step<T>(name: string, fn: () => Promise<T>): Promise<T | { error: string }> {

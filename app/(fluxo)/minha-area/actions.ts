@@ -2,6 +2,8 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { refresh } from "next/cache";
+import { customerWithActiveLine, requestRedemption } from "@/lib/server/indicacao";
 import { asaas } from "@/lib/integrations/asaas/client";
 import { ACCESS_COOKIE, currentOrderId } from "@/lib/server/customer-access";
 import { faturaDoPedido } from "@/lib/server/customer-area";
@@ -49,4 +51,24 @@ export async function pixDaFaturaAction(paymentId: string): Promise<PixState> {
   } catch {
     return { message: "Não conseguimos gerar o PIX agora. Use o botão “Outras formas de pagar”.", invoiceUrl: f.invoice_url };
   }
+}
+
+export type ResgateState = { ok?: boolean; message?: string };
+
+/**
+ * Indicação (D72): usar o saldo como desconto na mensalidade ou pedir o Pix. Só o dono do pedido
+ * aberto neste navegador, com linha ativa; o banco não deixa resgatar mais do que o saldo.
+ */
+export async function resgatarIndicacaoAction(_p: ResgateState, fd: FormData): Promise<ResgateState> {
+  const orderId = await currentOrderId();
+  const dono = orderId ? await customerWithActiveLine(orderId) : null;
+  if (!dono) return { message: "Entre de novo na Área do Cliente para continuar." };
+  const kind = fd.get("tipo") === "pix" ? "pix" : "desconto";
+  const r = await requestRedemption(
+    dono,
+    kind,
+    kind === "pix" ? { type: String(fd.get("chaveTipo") ?? ""), key: String(fd.get("chave") ?? "") } : undefined,
+  );
+  if (r.ok) refresh();
+  return r;
 }

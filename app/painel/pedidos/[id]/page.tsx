@@ -561,15 +561,17 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
           )}
         </Card>
       {(ind || ["owner", "admin"].includes(staff.role)) && !["expirado", "cancelado", "cancelado_reembolso"].includes(o.status) && (
-        <Card title="Indicação" icon={Gift} badge={ind ? { text: ind.reward_status === "aplicado" ? "20% aplicado" : "Indicado", tone: ind.reward_status === "aplicado" ? "ok" : "wait" } : undefined}>
+        <Card title="Indicação" icon={Gift} badge={ind ? { text: ind.reward_status === "disponivel" || ind.reward_status === "aplicado" ? "R$ 50 liberados" : ind.reward_status === "aguardando" ? "R$ 50 a liberar" : ind.reward_status === "cancelada" ? "Não valeu" : "Indicado", tone: ind.reward_status === "disponivel" || ind.reward_status === "aplicado" ? "ok" : ind.reward_status === "cancelada" ? "bad" : "wait" } : undefined}>
           {ind ? (
             <p className="text-sm">
               Indicado por <strong>{ind.name}</strong> ({ind.via === "manual" ? "vinculado no painel" : "pelo link"}).{" "}
-              {ind.reward_status === "aplicado"
-                ? "✓ Os 20% já foram aplicados na fatura de quem indicou."
-                : ind.reward_status === "pendente"
-                  ? "Os 20% vão para a próxima fatura em aberto de quem indicou."
-                  : "Quando a linha for ativada, quem indicou ganha 20% na fatura em aberto."}
+              {ind.reward_status === "disponivel" || ind.reward_status === "aplicado"
+                ? "✓ Os R$ 50 já estão no saldo de quem indicou (desconto ou Pix, ele escolhe)."
+                : ind.reward_status === "aguardando"
+                  ? "Linha ativada: os R$ 50 de quem indicou são liberados 7 dias depois da ativação."
+                  : ind.reward_status === "cancelada"
+                    ? "A linha foi cancelada antes de 7 dias: a indicação não valeu."
+                    : "Quando a linha for ativada, quem indicou ganha R$ 50 (liberados 7 dias depois)."}
             </p>
           ) : (
             <ReferralForm action={linkReferralAction} orderId={o.id} />

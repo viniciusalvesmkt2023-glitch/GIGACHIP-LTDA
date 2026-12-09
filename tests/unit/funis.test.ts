@@ -135,8 +135,8 @@ describe("funis (D51)", () => {
     const t = referralShareText("https://www.gigachip.com.br/i/ana7k2");
     expect(t).toContain("https://www.gigachip.com.br/i/ana7k2");
     expect(t).not.toMatch(/desconto|%/);
-    expect(INVITE_REPLY("Ana", "https://x/i/ana7k2")).toContain("20% de desconto");
-    expect(REFERRAL.percent).toBe(20);
+    expect(INVITE_REPLY("Ana", "https://x/i/ana7k2")).toContain("R$ 50");
+    expect(REFERRAL.cookieDays).toBe(30);
     expect(STEPS.filter((s) => s.funnel === "indicacao").map((s) => s.key)).toEqual(["indicacao_convite", "indicacao_lembrete"]);
   });
 

@@ -111,6 +111,16 @@ async function record(orderId: string, step: string, status: "enviada" | "pulada
           message_id = excluded.message_id, link_token_hash = coalesce(excluded.link_token_hash, public.wa_funnel_sends.link_token_hash)`;
 }
 
+/**
+ * Indicação (D72), na rotina de cada minuto — roda mesmo sem WhatsApp: linha do amigo ativada →
+ * R$ 50 para quem indicou, liberados em 7 dias. Avisos só com o funil "Indique e ganhe" ligado.
+ */
+export async function runReferrals() {
+  const [on] = await sql()<{ on: boolean }[]>`
+    select exists (select 1 from public.wa_funnel_steps where key = 'indicacao_convite' and enabled) as on`;
+  return processReferralRewards(Boolean(on?.on) && whatsappConfigured());
+}
+
 /** Rotina de cada minuto. */
 export async function runFunnels(limit = 20): Promise<{ enviadas: number; puladas: number; falhas: number; skipped?: string }> {
   const out = { enviadas: 0, puladas: 0, falhas: 0 };
@@ -120,10 +130,6 @@ export async function runFunnels(limit = 20): Promise<{ enviadas: number; pulada
   const now = new Date();
   await purgeOldQrCodes().catch(() => 0);
   await revertExpiredDiscounts().catch(() => 0);
-  // Indicação: linha do amigo ativada → 20% na fatura de quem indicou (+ aviso, se o funil estiver ligado)
-  await processReferralRewards(enabled.some((e) => e.key === "indicacao_convite")).catch((e) =>
-    console.error(`[indicação] ${e instanceof Error ? e.message : String(e)}`),
-  );
   let budget = limit;
   for (const row of enabled) {
     const step = stepByKey(row.key);
@@ -198,7 +204,16 @@ export async function resolveFunnelLink(token: string): Promise<string | null> {
   if (!s) return resolveOverdueLink(hashToken(token)); // botões dos avisos de fatura em atraso
   // Acesso novo ao pedido, criado só na hora do clique (como o link do e-mail)
   const step = stepByKey(s.step_key);
-  const target = s.step_key === "indicacao_ganhou" ? "compartilhar" : step ? messagesOfStep(step).find((m) => m.link)?.link?.target : "ativacao";
+  // Avisos de indicação (D72): o botão abre a Área do Cliente de QUEM INDICOU (o pedido é do amigo)
+  if (s.step_key === "indicacao_ganhou" || s.step_key === "indicacao_liberado") {
+    const [ref] = await sql()<{ id: string }[]>`
+      select o2.id from public.orders o join public.orders o2 on o2.customer_id = o.referred_by
+      where o.id = ${s.order_id} and o2.status = 'ativado' order by o2.activated_at desc nulls last limit 1`;
+    if (!ref) return "/minha-area";
+    const t = await sql().begin((tx) => issueAccessToken(tx, ref.id, "whatsapp"));
+    return `/acesso/${t}?para=area#indique`;
+  }
+  const target = step ? messagesOfStep(step).find((m) => m.link)?.link?.target : "ativacao";
   if (target === "refazer") {
     // Pedido expirado: refaz com os mesmos dados e o cupom já aplicado (ou abre o que ele já refez)
     const novo = await redoOrderWithCoupon(s.order_id);
@@ -214,7 +229,7 @@ export async function resolveFunnelLink(token: string): Promise<string | null> {
   if (target === "compartilhar") {
     // Abre o WhatsApp do cliente com a mensagem pronta e o link pessoal de indicação
     const [o] = await sql()<{ customer_id: string; referred_by: string | null }[]>`select customer_id, referred_by from public.orders where id = ${s.order_id}`;
-    const who = s.step_key === "indicacao_ganhou" ? o?.referred_by : o?.customer_id;
+    const who = o?.customer_id;
     const code = who ? await ensureReferralCode(who) : null;
     return code ? `https://wa.me/?text=${encodeURIComponent(referralShareText(referralLink(code)))}` : "/";
   }

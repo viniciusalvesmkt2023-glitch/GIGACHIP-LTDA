@@ -64,9 +64,9 @@ begin
   exception when check_violation then null;
   end;
   insert into public.referral_codes (customer_id, code) values ('10000000-0000-0000-0000-0000000000f1', 'clientef1');
-  insert into public.referral_rewards (referrer_id, referred_order_id) values ('10000000-0000-0000-0000-0000000000f1', oid);
+  insert into public.referral_rewards (referrer_id, referred_order_id, amount_cents, available_at) values ('10000000-0000-0000-0000-0000000000f1', oid, 5000, now());
   begin
-    insert into public.referral_rewards (referrer_id, referred_order_id) values ('10000000-0000-0000-0000-0000000000f1', oid);
+    insert into public.referral_rewards (referrer_id, referred_order_id, amount_cents, available_at) values ('10000000-0000-0000-0000-0000000000f1', oid, 5000, now());
     raise exception 'deveria recusar 2 recompensas pela mesma indicação';
   exception when unique_violation then null;
   end;

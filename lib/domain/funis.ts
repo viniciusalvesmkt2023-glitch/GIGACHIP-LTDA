@@ -237,31 +237,44 @@ export const MESSAGES = {
       "Posso te perguntar o que faltou? Sua resposta me ajuda muito 🙏",
     quick: ["O preço", "Dúvida sobre a Vivo", "Vou comprar depois"],
   },
+  // Indicação R$ 50 (D72): nomes novos porque o texto mudou (a Meta aprova cada modelo de novo)
   indicacaoConvite: {
-    name: "funil_indicacao_convite",
-    label: "Indique e ganhe",
+    name: "funil_indicacao_convite_50",
+    label: "Indique e ganhe R$ 50",
     category: "MARKETING",
     body:
-      "💙 *{nome}, quer pagar menos na sua mensalidade?*\n\n" +
-      "Indique a Gigachip para amigos e família: a cada amigo que *ativar a linha* pelo seu link, você ganha *20% de desconto* na sua mensalidade. 🎉\n\n" +
+      "💙 *{nome}, que tal ganhar R$ 50?*\n\n" +
+      "Indique a Gigachip para amigos e família: a cada amigo que *ativar a linha* pelo seu link, você ganha *R$ 50*. " +
+      "Use como *desconto na mensalidade* ou receba por *Pix*. 🎉\n\n" +
       "É só tocar no botão abaixo e mandar o seu link.",
     link: { text: "Compartilhar meu link", target: "compartilhar" },
   },
   indicacaoGanhou: {
-    name: "funil_indicacao_ganhou",
-    label: "Seu amigo ativou (ganhou 20%)",
+    name: "funil_indicacao_ganhou_50",
+    label: "Seu amigo ativou (R$ 50 em 7 dias)",
     category: "UTILITY",
     body:
       "🎉 {nome}, seu amigo *{amigo}* ativou a linha com o seu link!\n\n" +
-      "Você ganhou *20% de desconto* na sua mensalidade. Já são *{indicacoes}* indicações. Continue indicando! 💙",
-    link: { text: "Compartilhar de novo", target: "compartilhar" },
+      "Em *7 dias* você recebe *R$ 50*: dá para usar como desconto na mensalidade ou receber por Pix. " +
+      "Já são *{indicacoes}* indicações. Continue indicando! 💙",
+    link: { text: "Ver minhas indicações", target: "area" },
+  },
+  indicacaoLiberado: {
+    name: "funil_indicacao_liberado_50",
+    label: "R$ 50 liberados",
+    category: "UTILITY",
+    body:
+      "💰 {nome}, os *R$ 50* da indicação de *{amigo}* foram liberados!\n\n" +
+      "Seu saldo agora é de *{saldo}*. Escolha na Área do Cliente: *desconto na mensalidade* ou *Pix* na sua conta.",
+    link: { text: "Usar meu saldo", target: "area" },
   },
   indicacaoLembrete: {
-    name: "funil_indicacao_lembrete",
+    name: "funil_indicacao_lembrete_50",
     label: "Lembrete da indicação",
     category: "MARKETING",
     body:
-      "Oi, {nome}! Lembrete rápido: cada amigo que ativar uma linha Gigachip com o seu link vale *20% OFF* na sua mensalidade. 🎁",
+      "Oi, {nome}! Lembrete rápido: cada amigo que ativar uma linha Gigachip com o seu link vale *R$ 50* para você — " +
+      "em desconto na mensalidade ou por Pix. 🎁",
     link: { text: "Compartilhar meu link", target: "compartilhar" },
   },
   faturaAtrasada: {
@@ -357,8 +370,8 @@ export const QR_CAPTION = (nome: string, pdf = false) =>
   "*Android:* Configurações › Conexões › Gerenciador de SIM › Adicionar eSIM\n\n" +
   "Depois de instalar, toque em *Instalei* que eu confirmo sua linha. ✅";
 
-/** Indicação (D54): 20% na fatura em aberto de quem indicou, quando a linha do amigo é ativada. */
-export const REFERRAL = { percent: 20, cookieDays: 30, cookie: "gc_ind" } as const;
+/** Indicação (D54/D72): link guardado 30 dias no navegador de quem abriu. Valor em `lib/domain/indicacao.ts`. */
+export const REFERRAL = { cookieDays: 30, cookie: "gc_ind" } as const;
 
 /** Código do link pessoal: primeiro nome (sem acento, até 8 letras) + 3 letras/números. */
 export function makeReferralCode(fullName: string, random: string): string {
@@ -379,7 +392,7 @@ export const referralShareText = (link: string) =>
 /** Resposta automática ao "Tudo ótimo": agradece e já convida para indicar (dentro da janela, de graça). */
 export const INVITE_REPLY = (nome: string, link: string) =>
   `Que ótimo${nome ? `, ${nome}` : ""}! 💙\n\n` +
-  "Quer pagar menos na mensalidade? A cada amigo que *ativar a linha* pelo seu link, você ganha *20% de desconto* na sua mensalidade. 🎉\n\n" +
+  "Quer ganhar *R$ 50*? A cada amigo que *ativar a linha* pelo seu link, você ganha R$ 50 — em desconto na mensalidade ou por Pix. 🎉\n\n" +
   `Seu link: ${link}`;
 
 /** Resposta automática ao "Tudo ótimo" (quando o convite de indicação está desligado). */
@@ -528,7 +541,7 @@ export const FUNNELS: { key: FunnelKey; title: string; description: string }[] =
   },
   {
     key: "indicacao", title: "Indicação",
-    description: "Link pessoal de cada cliente. Quando a linha do amigo é ativada, quem indicou ganha 20% na fatura em aberto (o amigo paga o valor cheio). O aviso \"Seu amigo ativou\" sai sozinho.",
+    description: "Link pessoal de cada cliente. Cada amigo que ativa a linha vale R$ 50 para quem indicou, liberados 7 dias depois (desconto na mensalidade ou Pix, ele escolhe). O amigo paga o valor cheio. Os avisos \"Seu amigo ativou\" e \"R$ 50 liberados\" saem sozinhos.",
   },
   {
     key: "inadimplencia", title: "Inadimplência (recuperar)",
@@ -538,7 +551,7 @@ export const FUNNELS: { key: FunnelKey; title: string; description: string }[] =
 
 export const stepByKey = (key: string) => STEPS.find((s) => s.key === key);
 
-const EXTRA_LABELS: Record<string, string> = { esim_qr: "QR code do eSIM", esim_pronto: "eSIM pronto", linha_3dias_ok: "Resposta automática", indicacao_ganhou: "Seu amigo ativou" };
+const EXTRA_LABELS: Record<string, string> = { esim_qr: "QR code do eSIM", esim_pronto: "eSIM pronto", linha_3dias_ok: "Resposta automática", indicacao_ganhou: "Seu amigo ativou", indicacao_liberado: "R$ 50 liberados" };
 /** Nome do passo para a etiqueta da Conversas. */
 export const funnelLabel = (key: string) => stepByKey(key)?.label ?? EXTRA_LABELS[key] ?? key;
 

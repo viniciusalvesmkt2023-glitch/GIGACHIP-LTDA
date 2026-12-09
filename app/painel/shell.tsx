@@ -33,7 +33,10 @@ async function menuBadges(): Promise<Record<string, number>> {
       // Conversas com mensagem não lida (separado: antes da migração 0018 a tabela não existe)
       unreadConversations().catch(() => 0),
     ]);
-    return { pedidos: r?.pedidos ?? 0, inadimplencia: r?.inadimplencia ?? 0, conversas };
+    // Pix de indicação para o dono pagar (D72; antes da migração 0028 a tabela não existe)
+    const [px] = await sql()<{ n: number }[]>`
+      select count(*)::int as n from public.referral_redemptions where kind = 'pix' and status = 'pedido'`.catch(() => [{ n: 0 }]);
+    return { pedidos: r?.pedidos ?? 0, inadimplencia: r?.inadimplencia ?? 0, conversas, pix: px?.n ?? 0 };
   } catch {
     return {}; // contador nunca derruba a página
   }
@@ -52,7 +55,12 @@ export async function PanelShell({ staff, children }: { staff: Staff; children: 
     ...(staff.role !== "atendente"
       ? [{ href: "/painel/inadimplencia", label: "Inadimplência", icon: "inadimplencia" as const, group: "Dia a dia", badgeKey: "inadimplencia" }]
       : []),
-    ...(gestor ? [{ href: "/painel/funis", label: "Funis de WhatsApp", icon: "funis" as const, group: "Vendas" }] : []),
+    ...(gestor
+      ? [
+          { href: "/painel/funis", label: "Funis de WhatsApp", icon: "funis" as const, group: "Vendas" },
+          { href: "/painel/indicacoes", label: "Indicações", icon: "indicacoes" as const, group: "Vendas", badgeKey: "pix" },
+        ]
+      : []),
     ...(staff.role === "owner"
       ? [
           { href: "/painel/equipe", label: "Equipe", icon: "equipe" as const, group: "Gestão" },

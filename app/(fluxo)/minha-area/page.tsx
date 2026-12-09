@@ -26,6 +26,8 @@ import { currentOrderId } from "@/lib/server/customer-access";
 import { referralForCustomerOfOrder } from "@/lib/server/indicacao";
 import { referralShareText } from "@/lib/domain/funis";
 import { Indique } from "./indique";
+
+const dataCurta = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
 import { getAreaView, getClientDashboard, type AreaView } from "@/lib/server/customer-area";
 import { formatBRL } from "@/lib/domain/money";
 import { sairAction, trocarPedidoAction } from "./actions";
@@ -250,9 +252,11 @@ async function Area() {
         <Indique
           link={ind.link}
           shareUrl={`https://wa.me/?text=${encodeURIComponent(referralShareText(ind.link))}`}
-          ativadas={ind.ativadas}
-          economizado={ind.economizado ? formatBRL(ind.economizado) : null}
-          amigos={ind.amigos.map((a) => ({ nome: a.nome, ativada: a.ativada }))}
+          saldo={formatBRL(Math.max(ind.saldoCents, 0))}
+          saldoCents={ind.saldoCents}
+          aguardando={ind.aguardandoCents > 0 ? formatBRL(ind.aguardandoCents) : null}
+          amigos={ind.amigos.map((a) => ({ nome: a.nome, situacao: a.situacao, liberaEm: a.liberaEm ? dataCurta(a.liberaEm) : null }))}
+          resgates={ind.resgates.map((r) => ({ kind: r.kind, valor: formatBRL(r.valor), status: r.status, quando: dataCurta(r.quando), chave: r.chave }))}
         />
       )}
 

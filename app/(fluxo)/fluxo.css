@@ -2476,3 +2476,24 @@
 .cl-indique-total { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: #075985; }
 /* Foto que o navegador não mostra (ex.: HEIC no Android): ícone no lugar da prévia */
 .gc-site .ac-upload-noprev { display: grid; place-items: center; color: #0a82c7; background: #eef6fc; }
+/* Indicação R$ 50 (D72): saldo, resgate e histórico */
+.cl-indique-mais { color: #0369a1; font-weight: 700; text-decoration: underline; }
+.cl-indique-saldo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 12px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #bae6fd; }
+.cl-indique-saldo span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #475569; }
+.cl-indique-saldo strong { font-size: 24px; font-weight: 800; color: #075985; }
+.cl-indique-saldo small { font-size: 12.5px; color: #64748b; }
+.cl-indique-msg { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; }
+.cl-indique-msg.is-ok { background: #ecfdf5; color: #166534; border: 1px solid #bbf7d0; }
+.cl-indique-msg.is-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.cl-indique-resgate { display: grid; gap: 8px; margin-bottom: 14px; }
+.cl-indique-btn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #0a82c7, #075985); color: #fff; font-weight: 800; font-size: 14.5px; cursor: pointer; text-align: center; }
+.cl-indique-btn.is-alt { background: #fff; color: #075985; border: 1.5px solid #0a82c7; }
+.cl-indique-btn:disabled { opacity: .6; cursor: wait; }
+.cl-indique-pix { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: #fff; border: 1px solid #bae6fd; }
+.cl-indique-pix label { display: grid; gap: 5px; font-size: 13px; font-weight: 700; color: #334155; }
+.cl-indique-pix select, .cl-indique-pix input { height: 44px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 15px; background: #fff; color: #0f172a; }
+.cl-indique-pix p { margin: 0; font-size: 12.5px; color: #64748b; }
+.cl-indique-pix-acts { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.cl-indique-voltar { padding: 0 14px; border: 0; border-radius: 12px; background: #f1f5f9; color: #334155; font-weight: 700; cursor: pointer; }
+.cl-indique-sub { margin: 14px 0 0; font-size: 12.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: #64748b; }
+.cl-indique-amigos span.off { color: #94a3b8; }

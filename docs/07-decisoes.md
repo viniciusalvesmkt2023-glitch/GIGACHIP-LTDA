@@ -1038,3 +1038,21 @@ passo a passo e dúvidas) agora falam só em PIX. **Quem já paga no cartão con
   primeiro depois do último. Só quando a seção está na tela e os vídeos não cabem; pausa com o
   mouse em cima, por 8 s depois de a pessoa tocar/arrastar/clicar, de vez quando um vídeo começa
   a tocar, e não roda para quem pediu "menos movimento" no aparelho.
+
+## D72 — Indique e ganhe R$ 50 (2026-12-09)
+
+Substitui os 20% de desconto por indicação. Pedido do dono:
+- Cada amigo que **ativa a linha** pelo link de quem indicou vale **R$ 50**, liberados **7 dias depois
+  da ativação** (se o pedido for cancelado/estornado nesse prazo, a recompensa é cancelada).
+- Só indica quem tem **linha ativa**. O amigo indicado paga o **valor cheio**.
+- Na **Área do Cliente**: link pessoal (`/i/<código>`, cookie de 30 dias), botão de WhatsApp, lista
+  dos amigos indicados com a situação, saldo e "a liberar".
+- O cliente escolhe usar o saldo como **desconto na próxima mensalidade** (aplicado na cobrança do
+  Asaas; a fatura nunca fica abaixo de R$ 5 — a sobra continua no saldo) ou **receber por Pix**.
+- **Pix é pago à mão pelo dono**: aparece em Painel → Indicações → "Pix para pagar"; o dono faz o
+  Pix pelo banco e marca "Paguei". O sistema nunca move dinheiro sozinho. A chave Pix é cifrada;
+  abrir a lista grava auditoria.
+- O banco impede resgatar mais do que o saldo (gatilho com trava).
+- Recompensas antigas de 20% ainda pendentes viraram R$ 50 disponíveis.
+- Página pública **/indique** explica o programa; link no menu do site.
+- Avisos de WhatsApp com modelos novos (`_50`), que precisam ser aprovados pela Meta em Funis.

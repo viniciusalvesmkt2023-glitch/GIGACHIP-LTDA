@@ -141,6 +141,9 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
               </div>
             </div>
           </div>
+          <Link href="/indique" className={link}>
+            Indique e ganhe
+          </Link>
           <Link href="/perguntas-frequentes" className={link}>
             Dúvidas
           </Link>
@@ -176,6 +179,9 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
             <div className="mb-2 text-lg font-bold text-slate-900">Planos</div>
             <div className="flex flex-col gap-1">{plans.map((p, i) => planItem(p, i, true))}</div>
           </div>
+          <Link href="/indique" onClick={close} className="px-2 text-lg font-bold text-slate-900">
+            Indique e ganhe R$ 50
+          </Link>
           <Link href="/perguntas-frequentes" onClick={close} className="px-2 text-lg font-bold text-slate-900">
             Dúvidas
           </Link>

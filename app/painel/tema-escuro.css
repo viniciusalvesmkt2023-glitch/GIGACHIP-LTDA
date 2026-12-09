@@ -2910,6 +2910,106 @@ html[data-tema="escuro"] .gc-wc .fn-how ul {
     color: var(--fg)
 }
 
+/* ---- indicacoes/indicacoes.css ---- */
+html[data-tema="escuro"] .ix-card {
+    background: #1b2635;
+    border: 1px solid #384354
+}
+html[data-tema="escuro"] .ix-card small {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .ix-card strong {
+    color: #bec8df
+}
+html[data-tema="escuro"] .ix-box {
+    background: #1b2635;
+    border: 1px solid #384354
+}
+html[data-tema="escuro"] .ix-box h2 {
+    color: #bec8df
+}
+html[data-tema="escuro"] .ix-box h2 em {
+    background: #3e2d2d;
+    color: #f57367
+}
+html[data-tema="escuro"] .ix-empty {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .ix-hint {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .ix-pix {
+    background: #1e2938;
+    border: 1px solid #384354
+}
+html[data-tema="escuro"] .ix-pix.is-done {
+    color: #7cb98b;
+    background: #1f2939;
+    border-color: #334b3b
+}
+html[data-tema="escuro"] .ix-pix-who small {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .ix-pix-val {
+    color: #bec8df
+}
+html[data-tema="escuro"] .ix-pix-key small {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .ix-pix-key code {
+    background: #1b2635;
+    border: 1px solid #394555
+}
+html[data-tema="escuro"] .ix-pix-key button {
+    border: 0;
+    background: #253038;
+    color: #77b0da
+}
+html[data-tema="escuro"] .ix-pix-acts span {
+    color: #9caabd
+}
+html[data-tema="escuro"] .ix-btn {
+    border: 0;
+    background: #269047;
+    color: #fff
+}
+html[data-tema="escuro"] .ix-btn.is-ghost {
+    background: #212c3b;
+    color: #9caabd
+}
+html[data-tema="escuro"] .ix-btn.is-danger {
+    background: #bf2e29
+}
+html[data-tema="escuro"] .ix-pix-err {
+    color: #f57367
+}
+html[data-tema="escuro"] .ix-table th {
+    color: #8d9cb0;
+    border-bottom: 1px solid #384354
+}
+html[data-tema="escuro"] .ix-table td {
+    border-bottom: 1px solid #343f50;
+    color: #bec8df
+}
+html[data-tema="escuro"] .ix-rec li {
+    background: #1e2938
+}
+html[data-tema="escuro"] .ix-rec a {
+    color: #bec8df
+}
+html[data-tema="escuro"] .ix-tag.is-ok {
+    background: #1e3226;
+    color: #7cb98b
+}
+html[data-tema="escuro"] .ix-tag.is-wait {
+    background: #322d18;
+    color: #dc906b
+}
+html[data-tema="escuro"] .ix-tag.is-off {
+    background: #212c3b;
+    color: #8d9cb0
+}
+
 /* ---- ajustes feitos à mão (fundo da página, Tailwind e campos) ---- */
 html[data-tema="escuro"] {
   color-scheme: dark;
