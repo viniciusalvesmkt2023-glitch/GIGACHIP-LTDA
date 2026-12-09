@@ -45,7 +45,7 @@ export async function submitActivationDevice(formData: FormData): Promise<Activa
   if (!r.ok) {
     return {
       errors: r.code === "print_invalido"
-        ? { print: "Não conseguimos abrir esse arquivo. Envie uma imagem (PNG ou JPG)." }
+        ? { print: "Não conseguimos abrir essa foto. Abra a foto na galeria, tire um print da tela (com os números aparecendo) e envie o print." }
         : { form: "Este pedido já está em ativação. Para corrigir, fale com a gente." },
     };
   }

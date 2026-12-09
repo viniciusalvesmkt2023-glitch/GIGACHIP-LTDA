@@ -12,6 +12,23 @@ export function sniffImage(bytes: Uint8Array): ImageMime | null {
   return null;
 }
 
+/**
+ * Foto do aparelho/chip: aceita também HEIC/HEIF (padrão da câmera de muitos celulares), que o
+ * navegador do Android não consegue abrir para reduzir — aí a foto vai como está.
+ */
+export type DeviceImageMime = ImageMime | "image/heic";
+export function sniffDeviceImage(bytes: Uint8Array): DeviceImageMime | null {
+  const known = sniffImage(bytes);
+  if (known) return known;
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === "ftyp") {
+    const brand = String.fromCharCode(...bytes.slice(8, 12));
+    if (["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"].includes(brand)) return "image/heic";
+  }
+  return null;
+}
+/** Foto original (sem reduzir) que o navegador não conseguiu abrir. A Vercel aceita até 4,5 MB por envio. */
+export const MAX_DEVICE_ORIGINAL_BYTES = 3_800_000;
+
 export const MAX_IDENTITY_FILE_BYTES = 1_500_000;
 export const IDENTITY_KINDS = ["doc_front", "doc_back", "selfie"] as const;
 export type IdentityKind = (typeof IDENTITY_KINDS)[number];

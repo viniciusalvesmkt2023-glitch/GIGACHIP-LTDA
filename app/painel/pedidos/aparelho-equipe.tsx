@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { ImageUp, LoaderCircle, Send } from "lucide-react";
-import { readNumbers, shrink } from "@/app/(fluxo)/ativacao/registro";
+import { imagemParaEnviar, readNumbers } from "@/app/(fluxo)/ativacao/registro";
 import { deviceByStaffAction, type DeviceStaffState } from "./actions";
 
 /**
@@ -31,7 +31,7 @@ export function AparelhoPelaEquipe({ orderId, esim }: { orderId: string; esim: b
   const escolher = async (f: File | undefined) => {
     if (!f) return;
     setPrevia(URL.createObjectURL(f));
-    arquivo.current = await shrink(f).catch(() => f);
+    arquivo.current = await imagemParaEnviar(f);
     setLendo("lendo");
     try {
       const found = await readNumbers(f);
@@ -44,7 +44,7 @@ export function AparelhoPelaEquipe({ orderId, esim }: { orderId: string; esim: b
   };
 
   const enviar = (fd: FormData) => {
-    if (arquivo.current) fd.set("print", new File([arquivo.current], "print.jpg", { type: "image/jpeg" }));
+    if (arquivo.current) fd.set("print", arquivo.current, "print");
     a(fd);
   };
 

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { ArrowRight, Check, Clock, Copy, ImageUp, LoaderCircle, ScanLine } from "lucide-react";
 import { extractDeviceNumbers } from "@/lib/domain/ocr-extract";
+import { MAX_DEVICE_ORIGINAL_BYTES } from "@/lib/domain/image-check";
 import { submitActivationDevice, type ActivationDeviceState } from "./actions";
 import { CelularGuia, detectarSistema, type Sistema } from "./esim-guia";
 
@@ -16,21 +17,62 @@ import { CelularGuia, detectarSistema, type Sistema } from "./esim-guia";
  * confere antes de enviar. O servidor valida tudo de novo.
  */
 
+/** Abre a imagem para desenhar: primeiro do jeito rápido; se o celular não conseguir, pelo <img>. */
+async function abrirImagem(file: Blob): Promise<{ img: CanvasImageSource; w: number; h: number }> {
+  try {
+    const b = await createImageBitmap(file, { imageOrientation: "from-image" });
+    return { img: b, w: b.width, h: b.height };
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const el = new Image();
+      el.decoding = "async";
+      el.src = url;
+      await el.decode();
+      return { img: el, w: el.naturalWidth, h: el.naturalHeight };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
 /** Reduz a imagem no próprio celular antes de enviar. */
 export async function shrink(file: File, maxSide = 1600, quality = 0.85): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const { img, w, h } = await abrirImagem(file);
+  if (!w || !h) throw new Error("imagem vazia");
+  const scale = Math.min(1, maxSide / Math.max(w, h));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", quality));
-  if (!blob) throw new Error("falha ao processar imagem");
+  if (!blob || blob.size < 1000) {
+    if (maxSide > 1000) return shrink(file, maxSide - 400, quality);
+    throw new Error("falha ao processar imagem");
+  }
   return blob.size > 1_400_000 && maxSide > 1000 ? shrink(file, maxSide - 400, quality - 0.1) : blob;
 }
 
+/**
+ * Imagem para enviar: reduzida no celular; se o celular não conseguir abrir (ex.: foto HEIC da
+ * câmera no Android), vai a foto original, se não for grande demais. null = não dá para enviar.
+ */
+export async function imagemParaEnviar(file: File): Promise<Blob | null> {
+  try {
+    return await shrink(file);
+  } catch {
+    return file.size > 0 && file.size <= MAX_DEVICE_ORIGINAL_BYTES ? file : null;
+  }
+}
+
+export const ERRO_IMAGEM =
+  "Não conseguimos abrir essa foto. Abra a foto na galeria, tire um print da tela (com os números aparecendo) e envie o print.";
+
 /** Lê o texto da imagem no próprio navegador (arquivos do OCR servidos pelo site, sem CDN). */
 export async function readNumbers(file: File) {
+  // Foto que o navegador não abre (ex.: HEIC no Android): nem tenta ler — o cliente digita
+  const aberta = await abrirImagem(file);
+  if ("close" in aberta.img) aberta.img.close();
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker("eng", 1, {
     workerPath: "/ocr/worker.min.js",
@@ -38,6 +80,7 @@ export async function readNumbers(file: File) {
     langPath: "/ocr/lang",
     gzip: true,
     workerBlobURL: false,
+    errorHandler: () => {}, // erro de leitura vira "não conseguimos ler", sem quebrar a página
   });
   try {
     const { data } = await worker.recognize(file);
@@ -54,6 +97,8 @@ type Found = Awaited<ReturnType<typeof readNumbers>>;
 function EnviarImagem({ rotulo, erro, onArquivo }: { rotulo: string; erro?: string; onArquivo: (f: File, found: Found | null) => void }) {
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
   const [leitura, setLeitura] = useState<Leitura>("idle");
+  // Algumas fotos (ex.: HEIC no Android) o navegador não mostra — mas ainda dá para enviar
+  const [semPrevia, setSemPrevia] = useState(false);
   useEffect(
     () => () => {
       if (arquivo) URL.revokeObjectURL(arquivo.url);
@@ -64,7 +109,13 @@ function EnviarImagem({ rotulo, erro, onArquivo }: { rotulo: string; erro?: stri
     <label className={`ac-upload ${arquivo ? "has-file" : ""} ${erro ? "has-error" : ""}`}>
       {arquivo ? (
         <>
-          <img src={arquivo.url} alt="" className="ac-upload-preview" />
+          {semPrevia ? (
+            <span className="ac-upload-preview ac-upload-noprev">
+              <ImageUp size={22} />
+            </span>
+          ) : (
+            <img src={arquivo.url} alt="" className="ac-upload-preview" onError={() => setSemPrevia(true)} />
+          )}
           <span className="ac-upload-body">
             <strong>{arquivo.nome}</strong>
             {leitura === "lendo" ? (
@@ -97,6 +148,7 @@ function EnviarImagem({ rotulo, erro, onArquivo }: { rotulo: string; erro?: stri
         onChange={async (e) => {
           const f = e.target.files?.[0];
           if (!f) return;
+          setSemPrevia(false);
           setArquivo({ nome: f.name, url: URL.createObjectURL(f) });
           setLeitura("lendo");
           let found: Found | null = null;
@@ -144,12 +196,12 @@ function useEnvio() {
       const fd = new FormData();
       for (const [k, v] of Object.entries(campos)) if (v) fd.set(k, v);
       if (arquivo) {
-        try {
-          fd.set("print", await shrink(arquivo), nome);
-        } catch {
-          setState({ errors: { print: "Não conseguimos processar a imagem. Tente outra." } });
+        const img = await imagemParaEnviar(arquivo);
+        if (!img) {
+          setState({ errors: { print: ERRO_IMAGEM } });
           return;
         }
+        fd.set("print", img, nome);
       }
       const r = await submitActivationDevice(fd);
       setState(r);

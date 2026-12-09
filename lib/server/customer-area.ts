@@ -3,7 +3,7 @@ import { totalMensalCents, type WatchTvStatus } from "@/lib/domain/watch-tv";
 import { plataformaDoContrato } from "./signature-platform";
 import type { DeviceInput } from "@/lib/domain/device-input";
 import { createHash } from "node:crypto";
-import { sniffImage } from "@/lib/domain/image-check";
+import { MAX_DEVICE_ORIGINAL_BYTES, sniffDeviceImage } from "@/lib/domain/image-check";
 import { queueContract } from "./contracts";
 import { encryptBytes, encryptField } from "./crypto";
 import { sql, withActor } from "./db";
@@ -77,7 +77,8 @@ export type SaveDeviceResult = { ok: true } | { ok: false; code: "pedido_nao_edi
 
 /** Prazo provisório de guarda do print do *#06# (definir com o advogado). */
 const SCREENSHOT_RETENTION_DAYS = 90;
-const MAX_SCREENSHOT_BYTES = 1_500_000;
+/** Normalmente a imagem chega reduzida (< 1,5 MB); a foto original só vai quando o celular não consegue reduzir. */
+const MAX_SCREENSHOT_BYTES = MAX_DEVICE_ORIGINAL_BYTES;
 
 export async function saveDevice(
   orderId: string,
@@ -95,7 +96,7 @@ export async function saveDevice(
   if (extra.screenshot && extra.screenshot.size > 0) {
     if (extra.screenshot.size > MAX_SCREENSHOT_BYTES) return { ok: false, code: "print_invalido" };
     const bytes = Buffer.from(await extra.screenshot.arrayBuffer());
-    const mime = sniffImage(bytes);
+    const mime = sniffDeviceImage(bytes);
     if (!mime) return { ok: false, code: "print_invalido" };
     shot = { bytes, mime };
   }

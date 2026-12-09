@@ -2474,3 +2474,5 @@
 .cl-indique-amigos li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.7); }
 .cl-indique-amigos span { color: #64748b; font-size: 12.5px; } .cl-indique-amigos span.ok { color: #15803d; font-weight: 700; }
 .cl-indique-total { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: #075985; }
+/* Foto que o navegador não mostra (ex.: HEIC no Android): ícone no lugar da prévia */
+.gc-site .ac-upload-noprev { display: grid; place-items: center; color: #0a82c7; background: #eef6fc; }

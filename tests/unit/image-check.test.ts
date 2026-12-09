@@ -13,3 +13,15 @@ describe("tipo real do arquivo", () => {
     expect(sniffImage(new Uint8Array([]))).toBeNull();
   });
 });
+
+describe("foto do aparelho: HEIC da câmera do celular", () => {
+  const ftyp = (brand: string) => new Uint8Array([0, 0, 0, 0x18, ...Buffer.from("ftyp" + brand)]);
+  it("aceita HEIC/HEIF só para a foto do aparelho", async () => {
+    const { sniffDeviceImage, sniffImage } = await import("@/lib/domain/image-check");
+    expect(sniffDeviceImage(ftyp("heic"))).toBe("image/heic");
+    expect(sniffDeviceImage(ftyp("mif1"))).toBe("image/heic");
+    expect(sniffImage(ftyp("heic"))).toBeNull();
+    expect(sniffDeviceImage(ftyp("isom"))).toBeNull(); // vídeo MP4
+    expect(sniffDeviceImage(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe("image/jpeg");
+  });
+});

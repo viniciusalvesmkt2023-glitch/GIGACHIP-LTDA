@@ -984,6 +984,18 @@ Substitui a divisão de abas do D56. Regra em `lib/domain/order-views.ts` (mesma
 - **Aguardando pagamento**: Pix gerado há mais de 24 h e ainda não pago. Em 48 h expira sozinho
   (já existia) e vai para o **Arquivo**.
 - **Arquivo**: expirados, cancelados e rascunhos.
-- "Prontos para ativar" e "Cliente concluindo" mostram só os dos últimos 5 dias. Pendência e Ativados
-  mostram todos. A busca continua procurando em todos os pedidos. O tempo mostrado em cada pedido
-  conta desde que entrou na etapa (pronto, pago ou ativado).
+- Só **5 abas**: Em aberto, Esperando o cliente (+5 dias), Aguardando pagamento, Ativados e Arquivo.
+  "Prontos para ativar", "Cliente concluindo" e "Pendência" saíram (o "Em aberto" já vem nessa
+  ordem); os atalhos da Visão geral ainda abrem a lista filtrada, com "ver todos em aberto". A busca
+  continua procurando em todos os pedidos. O tempo mostrado em cada pedido conta desde que entrou na
+  etapa (pronto, pago ou ativado).
+
+## D70 — Foto do chip/print que o celular não abre (HEIC) (2026-12-09)
+
+Clientes no Android não conseguiam enviar a foto ("Não conseguimos processar a imagem"): a câmera
+de muitos celulares salva em HEIC, que o navegador do Android não abre para reduzir. Agora:
+- O celular tenta abrir a foto de dois jeitos; se não conseguir, envia a **foto original** (até 3,8 MB).
+- O servidor aceita HEIC/HEIF **só** na foto do aparelho/chip (documentos e selfie continuam PNG,
+  JPG ou WEBP). No painel, a foto HEIC é baixada para abrir no computador.
+- Se nem assim der, a mensagem orienta: abrir a foto na galeria, tirar um print da tela e enviar o
+  print. A leitura automática dos números não quebra a tela; o cliente digita olhando a foto.
