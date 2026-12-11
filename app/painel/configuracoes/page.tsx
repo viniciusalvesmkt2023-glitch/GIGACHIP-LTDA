@@ -32,7 +32,7 @@ async function Content() {
       <Card title="Depoimentos em vídeo (site)" className="mt-4">
         <p className="mb-3 text-sm text-muted">
           Suba o vídeo no YouTube como <b>Shorts</b> ou <b>Não listado</b>, copie o link e cole aqui. Eles aparecem na página
-          inicial, nesta ordem, logo depois dos planos. O vídeo só carrega quando o visitante toca para assistir.
+          inicial, nesta ordem, logo depois dos planos. O nome do cliente não aparece no site. O vídeo só carrega quando o visitante toca para assistir.
         </p>
         <DepoimentosEditor action={setDepoimentosAction} initial={depoimentos} />
       </Card>

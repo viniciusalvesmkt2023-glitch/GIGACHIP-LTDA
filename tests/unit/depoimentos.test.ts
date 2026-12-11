@@ -31,7 +31,7 @@ describe("parseDepoimentos", () => {
     expect(r.lista).toEqual([{ video: ID, nome: "Maria Silva", frase: null }]);
   });
 
-  it("aponta link inválido, repetido e nome vazio", () => {
+  it("aponta link inválido e repetido; nome é opcional", () => {
     const r = parseDepoimentos([
       { link: ID, nome: "A" },
       { link: `https://youtube.com/shorts/${ID}`, nome: "B" },
@@ -41,8 +41,8 @@ describe("parseDepoimentos", () => {
     expect(r.erros).toEqual([
       "Vídeo 2: esse vídeo já está na lista.",
       "Vídeo 3: link do YouTube inválido.",
-      "Vídeo 4: escreva o nome do cliente.",
     ]);
+    expect(r.lista.map((d) => d.nome)).toEqual(["A", ""]);
   });
 
   it("dados estranhos no banco não quebram o site", () => {

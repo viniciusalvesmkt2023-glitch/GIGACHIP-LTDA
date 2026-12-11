@@ -7,9 +7,9 @@
 export type Depoimento = {
   /** ID do vídeo no YouTube (11 caracteres). */
   video: string;
-  /** Nome do cliente como vai aparecer (ex.: "Maria, Juazeiro do Norte"). */
+  /** Identificação só para o painel (não aparece no site). Opcional. */
   nome: string;
-  /** Frase curta opcional embaixo do nome. */
+  /** Frase curta opcional, mostrada sobre o vídeo. */
   frase: string | null;
 };
 
@@ -62,7 +62,6 @@ export function parseDepoimentos(raw: unknown): { lista: Depoimento[]; erros: st
     const frase = limpa(o.frase, 140) || null;
     if (!video) return erros.push(`Vídeo ${n}: link do YouTube inválido.`);
     if (vistos.has(video)) return erros.push(`Vídeo ${n}: esse vídeo já está na lista.`);
-    if (!nome) return erros.push(`Vídeo ${n}: escreva o nome do cliente.`);
     vistos.add(video);
     lista.push({ video, nome, frase });
   });

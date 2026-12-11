@@ -60,11 +60,11 @@ export function DepoimentosEditor({ action, initial }: { action: Action; initial
                 />
               </label>
               <label className="rp-field">
-                <span>Nome do cliente</span>
-                <input value={l.nome} onChange={(e) => set(l.key, { nome: e.target.value })} placeholder="Ex.: Maria, Juazeiro do Norte" maxLength={60} />
+                <span>Identificação <em>(só no painel)</em></span>
+                <input value={l.nome} onChange={(e) => set(l.key, { nome: e.target.value })} placeholder="Ex.: Pedido #27 — não aparece no site" maxLength={60} />
               </label>
               <label className="rp-field">
-                <span>Frase <em>(opcional)</em></span>
+                <span>Frase sobre o vídeo <em>(opcional)</em></span>
                 <input value={l.frase} onChange={(e) => set(l.key, { frase: e.target.value })} placeholder="Ex.: Internet rápida e sem fidelidade" maxLength={140} />
               </label>
             </div>
