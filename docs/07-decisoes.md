@@ -1031,5 +1031,6 @@ passo a passo e dúvidas) agora falam só em PIX. **Quem já paga no cartão con
 - Aceita links youtube.com/shorts, youtu.be, watch?v=, embed e live. Até 30 vídeos.
 - **O nome do cliente não aparece no site** (pedido do dono): o campo vira "Identificação (só no
   painel)", opcional. O cartão mostra o selo "Cliente Gigachip" e a frase, se houver.
-- Visual: faixa azul da marca, cartões com borda em degradê e leve inclinação, play com pulso,
-  pontinhos no celular, setas com 4+ vídeos e botão "Quero ser o próximo" levando aos planos.
+- Visual (refeito a pedido do dono, seção mais baixa): faixa azul da marca; no computador,
+  textos e botão "Quero contratar" à esquerda e vídeos à direita; no celular, um embaixo do outro
+  com o botão depois dos vídeos. Setas e pontinhos aparecem só quando os vídeos não cabem.
