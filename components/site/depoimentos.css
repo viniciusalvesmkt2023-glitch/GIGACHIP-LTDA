@@ -5,40 +5,27 @@
   overflow: hidden;
   padding-block: 64px;
   color: #fff;
-  background:
-    radial-gradient(50% 70% at 80% 10%, rgb(51 201 255 / 0.3), transparent 70%),
-    linear-gradient(160deg, #0870b4 0%, #064a7e 60%, #053a63 100%);
+  /* mesmo fundo da chamada final ("Chega de ficar sem internet"), mas parado: sem grade nem movimento */
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.14) 1px, transparent 1.2px),
+    linear-gradient(120deg, #0868a8, #0a82c7, #01a3ec, #33c9ff, #0a82c7, #0868a8);
+  background-size:
+    7px 7px,
+    250% 250%;
+  background-position: 0 0, 30% center;
 }
+/* luz suave no meio, como na chamada final */
 .gc-site .dv-section::before {
   content: "";
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
   z-index: -1;
+  width: min(900px, 120%);
+  height: 420px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.18), transparent);
   pointer-events: none;
-  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.08) 1px, transparent 1.2px);
-  background-size: 8px 8px;
-  mask-image: linear-gradient(180deg, #000, transparent 90%);
-}
-.gc-site .dv-glow {
-  position: absolute;
-  z-index: -1;
-  width: 380px;
-  height: 380px;
-  border-radius: 999px;
-  filter: blur(80px);
-  pointer-events: none;
-}
-.gc-site .dv-glow-a {
-  left: -140px;
-  top: 20%;
-  background: #01bafe;
-  opacity: 0.4;
-}
-.gc-site .dv-glow-b {
-  right: -140px;
-  bottom: -100px;
-  background: #34fba6;
-  opacity: 0.2;
 }
 
 .gc-site .dv-grid {

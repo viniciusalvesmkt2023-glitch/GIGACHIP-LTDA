@@ -44,8 +44,6 @@ export function DepoimentosVideo({ lista }: { lista: Depoimento[] }) {
 
   return (
     <section id="depoimentos" className="dv-section scroll-mt-24" aria-labelledby="dv-titulo">
-      <div className="dv-glow dv-glow-a" aria-hidden="true" />
-      <div className="dv-glow dv-glow-b" aria-hidden="true" />
       <div className="container-site dv-grid">
         <div className="dv-texto">
           <span className="dv-pill">
