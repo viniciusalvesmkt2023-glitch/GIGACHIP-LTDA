@@ -26,6 +26,8 @@ import { parseTemplates } from "@/lib/domain/planilha-modelos";
 import { cancelWatchTv, markWatchTvActive } from "@/lib/server/watch-tv";
 import { sendEsimQr } from "@/lib/server/funis";
 import { linkReferralManually } from "@/lib/server/indicacao";
+import { parseDepoimentos } from "@/lib/domain/depoimentos";
+import { saveDepoimentos } from "@/lib/server/depoimentos";
 
 export type FormState = { message?: string; ok?: boolean; value?: string; email?: string };
 
@@ -441,4 +443,22 @@ export async function updateLineAction(_p: FormState, fd: FormData): Promise<For
   if (r.ok && writeToSheet) after(() => pushPendingToSheet().catch((e) => console.error(`[planilha] ${e instanceof Error ? e.message : e}`)));
   refresh();
   return { ok: r.ok, message: r.message };
+}
+
+export async function setDepoimentosAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireStaff(["owner"]);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(str(fd, "lista") || "[]");
+  } catch {
+    return { message: "Não consegui ler a lista. Recarregue a página e tente de novo." };
+  }
+  const { lista, erros } = parseDepoimentos(raw);
+  if (erros.length) return { message: erros.join(" ") };
+  await saveDepoimentos(me, lista);
+  refresh();
+  return {
+    ok: true,
+    message: lista.length ? `Salvo! ${lista.length} vídeo(s) já aparecem no site.` : "Salvo. A seção de depoimentos saiu do site (lista vazia).",
+  };
 }

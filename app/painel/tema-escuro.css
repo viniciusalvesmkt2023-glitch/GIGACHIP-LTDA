@@ -865,6 +865,28 @@ html[data-tema="escuro"] .pd-chips .sc-chip.is-muted:not(.is-on) {
     color: #8d9cb0;
     background: transparent
 }
+html[data-tema="escuro"] .dp-item {
+    border: 1px solid var(--pn-line);
+    background: #1d2736
+}
+html[data-tema="escuro"] .dp-thumb {
+    background: #293444;
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .dp-fields input[aria-invalid="true"] {
+    border-color: #694c4b
+}
+html[data-tema="escuro"] .dp-tools button,
+html[data-tema="escuro"] .dp-tools a {
+    border: 1px solid var(--pn-line);
+    background: #1b2635;
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .dp-tools .dp-del:hover {
+    border-color: #5e4141;
+    background: #212c3b;
+    color: #f57367
+}
 
 /* ---- visao-geral.css ---- */
 html[data-tema="escuro"] .vg {

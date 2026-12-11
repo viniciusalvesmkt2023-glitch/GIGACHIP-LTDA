@@ -1019,3 +1019,13 @@ A pedido do dono, compras novas só aceitam **PIX**: a opção de cartão saiu d
 já vem escolhido) e o servidor recusa cartão mesmo num envio forjado. Textos do site (planos,
 passo a passo e dúvidas) agora falam só em PIX. **Quem já paga no cartão continua igual** (fatura,
 Área do Cliente e painel seguem tratando cartão).
+
+## D74 — Depoimentos em vídeo na página inicial (2026-12-11)
+
+- O dono sobe o vídeo no **YouTube** (Shorts ou "Não listado") e cola o link em **Painel →
+  Configurações → Depoimentos em vídeo**, com o nome do cliente e uma frase opcional. Dá para
+  mudar a ordem e tirar vídeos; salvar grava auditoria. Sem migração (fica em `app_settings`).
+- No site, a seção "Quem já é Gigachip" aparece logo depois dos planos, com cartões em pé (9:16)
+  numa faixa que arrasta para o lado. Só a capa carrega com a página; o vídeo do YouTube
+  (youtube-nocookie) entra quando o visitante toca. Lista vazia = seção some.
+- Aceita links youtube.com/shorts, youtu.be, watch?v=, embed e live. Até 30 vídeos.

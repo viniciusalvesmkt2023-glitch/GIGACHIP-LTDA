@@ -1,28 +1,41 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { configPageSettings } from "@/lib/server/planilha";
+import { listDepoimentos } from "@/lib/server/depoimentos";
 import { effectiveTemplates } from "@/lib/domain/planilha-modelos";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { getClicksignAuth } from "@/lib/server/contracts";
 import { CLICKSIGN_AUTH_LABEL } from "@/lib/integrations/clicksign/mapping";
-import { setClicksignAuthAction, setColumnNamesAction, setCostAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction } from "../actions";
+import { setClicksignAuthAction, setColumnNamesAction, setCostAction, setDepoimentosAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction } from "../actions";
 import { ClicksignAuthForm, CostForm, MinOverdueForm, SheetConfigForm } from "../forms";
 import { Card, PanelShell, PanelLoading } from "../shell";
 import { SheetRulesEditor } from "./regras-planilha";
 import { ColumnNamesForm } from "./nomes-colunas";
 import { TemplatesForm } from "./modelos-planilha";
+import { DepoimentosEditor } from "./depoimentos";
 
 export const metadata: Metadata = { title: "Configurações" };
 
 async function Content() {
   const staff = await requireStaff(["owner"]);
-  const [{ costCents: cost, minOverdueCents, sheet, rules, names, templates }, clickAuth] = await Promise.all([configPageSettings(), getClicksignAuth()]);
+  const [{ costCents: cost, minOverdueCents, sheet, rules, names, templates }, clickAuth, depoimentos] = await Promise.all([
+    configPageSettings(),
+    getClicksignAuth(),
+    listDepoimentos(),
+  ]);
   return (
     <PanelShell staff={staff}>
       <div className="pn-head">
         <h1>Configurações</h1>
         <p>Só o dono vê esta página.</p>
       </div>
+      <Card title="Depoimentos em vídeo (site)" className="mt-4">
+        <p className="mb-3 text-sm text-muted">
+          Suba o vídeo no YouTube como <b>Shorts</b> ou <b>Não listado</b>, copie o link e cole aqui. Eles aparecem na página
+          inicial, nesta ordem, logo depois dos planos. O vídeo só carrega quando o visitante toca para assistir.
+        </p>
+        <DepoimentosEditor action={setDepoimentosAction} initial={depoimentos} />
+      </Card>
       <Card title="Valor do gestor" className="mt-4">
         <p className="mb-3 text-sm text-muted">
           Valor pago ao gestor por linha (coluna “Valor” da planilha). Usado como padrão nas próximas ativações — as linhas já

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ArrowRight, BadgeCheck, Tag, Unlock } from "lucide-react";
 import { BarraBeneficios } from "@/components/site/beneficios";
 import { DesfoqueRodape } from "@/components/site/desfoque";
+import { DepoimentosVideo } from "@/components/site/depoimentos";
 import { Destaques } from "@/components/site/destaques";
 import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
@@ -12,6 +13,7 @@ import { PlanCards, PlanCardsSkeleton } from "@/components/site/plan-cards";
 import { whatsappLink } from "@/components/whatsapp";
 import { formatBRL } from "@/lib/domain/money";
 import { listActivePlans } from "@/lib/server/catalog";
+import { listDepoimentos } from "@/lib/server/depoimentos";
 
 /**
  * Página inicial — desenhada no Lovable (projeto screenshot-perfect) e aprovada pelos sócios.
@@ -21,6 +23,12 @@ import { listActivePlans } from "@/lib/server/catalog";
 async function Planos() {
   const plans = await listActivePlans();
   return <PlanCards plans={plans} />;
+}
+
+/** Depoimentos em vídeo (D74): some do site se a lista do painel estiver vazia. */
+async function Depoimentos() {
+  const lista = await listDepoimentos().catch(() => []);
+  return lista.length ? <DepoimentosVideo lista={lista} /> : null;
 }
 
 async function APartirDe() {
@@ -100,6 +108,10 @@ export default function Home() {
           </Suspense>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <Depoimentos />
+      </Suspense>
 
       <Destaques />
 
