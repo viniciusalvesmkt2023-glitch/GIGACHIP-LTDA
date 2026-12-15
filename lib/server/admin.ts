@@ -215,6 +215,14 @@ export async function deviceNumbers(staff: Staff, orderId: string, ip: string | 
  */
 export async function salesSeries(staff: Staff, de: string, ate: string, agrupar: "hora" | "dia") {
   void staff; // exige chamador autenticado (requireStaff)
+  return vendasPorPeriodo(de, ate, agrupar);
+}
+
+/**
+ * Mesma série de `salesSeries`, sem exigir a equipe logada: só números, sem dado de cliente.
+ * Usada também pelo widget de métricas (/api/metricas, protegido por token).
+ */
+export async function vendasPorPeriodo(de: string, ate: string, agrupar: "hora" | "dia") {
   const passo = agrupar === "hora" ? "1 hour" : "1 day";
   const rows = await sql()<{ bucket: string; receita_cents: number; vendas: number }[]>`
     with janela as (

@@ -35,6 +35,22 @@ Estrutura:
 
 Segredos: copie `.env.example` para `.env.local`. **Nunca** faça commit de chaves.
 
+## Métricas para o widget (`/api/metricas`)
+
+Números do dia para o widget de área de trabalho do dono (consultado a cada 1–2 minutos). Só
+leitura, só números (nenhum nome, telefone, CPF ou id) e os mesmos critérios da Visão geral do painel.
+
+- Configure `METRICS_TOKEN` na Vercel (24+ caracteres; gere com `openssl rand -hex 32`). Sem ele: `503 {"erro":"nao_configurado"}`.
+- Token só no cabeçalho `Authorization: Bearer …` (nunca na URL). Errado ou ausente: `401 {"erro":"nao_autorizado"}`.
+- Resposta (versão 1, `Cache-Control: no-store`): `dia` (horário de Brasília); `vendas` (novas vendas, receita,
+  receita por hora de hoje e de ontem, receita de ontem até a mesma hora); `metricas` (pedidos para ativar e a
+  maior espera, ativadas hoje, inadimplentes e valor em aberto, conversas sem resposta e os 5 mais antigos da
+  fila de ativação, só com tempo de espera e situação).
+
+```bash
+curl -H "Authorization: Bearer $METRICS_TOKEN" https://SEU-DOMINIO/api/metricas
+```
+
 ## Documentação
 
 | # | Documento | Conteúdo |
