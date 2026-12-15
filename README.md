@@ -45,10 +45,16 @@ leitura, só números (nenhum nome, telefone, CPF ou id) e os mesmos critérios 
 - Resposta (versão 1, `Cache-Control: no-store`): `dia` (horário de Brasília); `vendas` (novas vendas, receita,
   receita por hora de hoje e de ontem, receita de ontem até a mesma hora); `metricas` (pedidos para ativar e a
   maior espera, ativadas hoje, inadimplentes e valor em aberto, conversas sem resposta e os 5 mais antigos da
-  fila de ativação, só com tempo de espera e situação).
+  fila de ativação, só com tempo de espera e situação; `conversas_espera_max_min` = minutos desde a última mensagem
+  do cliente na conversa sem resposta mais antiga, `null` sem nenhuma); `links` (caminhos relativos das telas do
+  painel para o widget abrir: `ativar`, `conversas`, `inadimplentes`, `vendas`).
+- `?historico=1` (único parâmetro aceito na URL) acrescenta `serie_diaria`: os últimos 62 dias até hoje (horário de
+  Brasília, do mais antigo ao mais novo, dia sem movimento = 0) com `dia`, `vendas`, `receita_cents` e `ativadas`,
+  pelos mesmos critérios dos números de hoje. Sem o parâmetro, essas consultas nem rodam.
 
 ```bash
 curl -H "Authorization: Bearer $METRICS_TOKEN" https://SEU-DOMINIO/api/metricas
+curl -H "Authorization: Bearer $METRICS_TOKEN" "https://SEU-DOMINIO/api/metricas?historico=1"
 ```
 
 ## Documentação

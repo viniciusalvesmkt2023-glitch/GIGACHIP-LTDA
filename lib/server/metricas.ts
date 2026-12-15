@@ -1,5 +1,15 @@
 import "server-only";
-import { diaAnterior, diaSp, montaMetricas, type RespostaMetricas, type SituacaoFila } from "@/lib/domain/metricas";
+import {
+  diaAnterior,
+  diasAte,
+  diaSp,
+  HISTORICO_DIAS,
+  montaMetricas,
+  serieDiaria,
+  type ContagemDia,
+  type RespostaMetricas,
+  type SituacaoFila,
+} from "@/lib/domain/metricas";
 import { vendasPorPeriodo } from "./admin";
 import { sql } from "./db";
 import { overviewKpis } from "./visao-geral";
@@ -9,16 +19,74 @@ import { overviewKpis } from "./visao-geral";
  * as consultas da Visão geral (vendas, receita, ativadas, inadimplência, conversas) e do gráfico
  * por hora, para o widget mostrar exatamente o que o painel mostra.
  */
-export async function metricasDoDia(agora: Date = new Date()): Promise<RespostaMetricas> {
+export async function metricasDoDia(
+  agora: Date = new Date(),
+  opcoes: { historico?: boolean } = {},
+): Promise<RespostaMetricas> {
   const hoje = diaSp(agora);
   const ontem = diaAnterior(hoje);
-  const [numeros, serie, fila] = await Promise.all([
+  const [numeros, serie, fila, conversaMaisAntiga, historico] = await Promise.all([
     overviewKpis(hoje, hoje),
     // ontem + hoje numa consulta só: 48 baldes de 1 hora (horário de São Paulo)
     vendasPorPeriodo(ontem, hoje, "hora"),
     filaDeAtivacao(),
+    conversaSemRespostaMaisAntiga(),
+    // O histórico só é consultado quando o widget pede (?historico=1)
+    opcoes.historico ? historicoDiario(hoje) : Promise.resolve(undefined),
   ]);
-  return montaMetricas({ agora, numeros, serie, fila });
+  return montaMetricas({ agora, numeros, serie, fila, conversaMaisAntiga, serieDiaria: historico });
+}
+
+/**
+ * Conversa sem resposta há mais tempo, com a mesma regra de "conversas sem resposta" da Visão
+ * geral (nova, ou aberta com mensagem não lida). Conta desde a última mensagem do cliente.
+ */
+async function conversaSemRespostaMaisAntiga(): Promise<Date | null> {
+  const [r] = await sql()<{ desde: Date | null }[]>`
+    select min(coalesce(last_inbound_at, created_at)) as desde from public.wa_conversations
+    where status = 'nova' or (status = 'aberta' and unread_count > 0)`;
+  return r?.desde ? new Date(r.desde) : null;
+}
+
+/**
+ * Últimos HISTORICO_DIAS dias (horário de São Paulo), com os mesmos critérios dos números de hoje:
+ * vendas = primeiros pagamentos confirmados/recebidos; receita = todos os pagamentos
+ * confirmados/recebidos (ambos pelo paid_at); ativadas = orders.activated_at. Uma consulta
+ * agrupada por métrica; os dias sem movimento são preenchidos com 0 em `serieDiaria`.
+ */
+async function historicoDiario(hoje: string) {
+  const de = diasAte(hoje, HISTORICO_DIAS)[0];
+  const db = sql();
+  const [vendas, receita, ativadas] = await Promise.all([
+    db<ContagemDia[]>`
+      with j as (
+        select (${de}::date)::timestamp at time zone 'America/Sao_Paulo' as ini,
+               (${hoje}::date + 1)::timestamp at time zone 'America/Sao_Paulo' as fim
+      )
+      select to_char(date_trunc('day', p.paid_at at time zone 'America/Sao_Paulo'), 'YYYY-MM-DD') as dia, count(*)::int as n
+      from public.payments p, j
+      where p.status in ('confirmed', 'received') and p.is_first_payment and p.paid_at >= j.ini and p.paid_at < j.fim
+      group by 1`,
+    db<ContagemDia[]>`
+      with j as (
+        select (${de}::date)::timestamp at time zone 'America/Sao_Paulo' as ini,
+               (${hoje}::date + 1)::timestamp at time zone 'America/Sao_Paulo' as fim
+      )
+      select to_char(date_trunc('day', p.paid_at at time zone 'America/Sao_Paulo'), 'YYYY-MM-DD') as dia, coalesce(sum(p.amount_cents), 0)::int as n
+      from public.payments p, j
+      where p.status in ('confirmed', 'received') and p.paid_at >= j.ini and p.paid_at < j.fim
+      group by 1`,
+    db<ContagemDia[]>`
+      with j as (
+        select (${de}::date)::timestamp at time zone 'America/Sao_Paulo' as ini,
+               (${hoje}::date + 1)::timestamp at time zone 'America/Sao_Paulo' as fim
+      )
+      select to_char(date_trunc('day', o.activated_at at time zone 'America/Sao_Paulo'), 'YYYY-MM-DD') as dia, count(*)::int as n
+      from public.orders o, j
+      where o.activated_at >= j.ini and o.activated_at < j.fim
+      group by 1`,
+  ]);
+  return serieDiaria(hoje, { vendas, receita, ativadas });
 }
 
 /**

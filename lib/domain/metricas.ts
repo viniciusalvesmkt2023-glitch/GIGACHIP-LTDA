@@ -25,6 +25,8 @@ export function confereToken(authorization: string | null | undefined, token: st
   return timingSafeEqual(h(recebido), h(`Bearer ${esperado}`)) ? "ok" : "nao_autorizado";
 }
 
+const int = (n: number | bigint | null | undefined) => Math.round(Number(n ?? 0)) || 0;
+
 /** Data (YYYY-MM-DD) no horário de São Paulo. */
 export function diaSp(agora: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(agora);
@@ -61,6 +63,61 @@ export function minutosDesde(desde: Date, agora: Date): number {
 
 export type SituacaoFila = "pronto_para_ativacao" | "em_ativacao";
 
+/**
+ * Telas do painel que o widget abre (caminhos relativos, sem domínio). Os filtros são os mesmos
+ * atalhos da Visão geral: fixos, sem nenhum dado do cliente.
+ */
+export const LINKS_PAINEL = {
+  ativar: "/painel/pedidos?status=pronto_para_ativacao&ver=abertos",
+  conversas: "/painel/conversas?t=novas",
+  inadimplentes: "/painel/inadimplencia",
+  vendas: "/painel/pedidos",
+} as const;
+
+export type LinksPainel = { [K in keyof typeof LINKS_PAINEL]: string };
+
+/** Quantos dias vêm no histórico (`?historico=1`): uns dois meses, terminando hoje. */
+export const HISTORICO_DIAS = 62;
+
+export type DiaHistorico = { dia: string; vendas: number; receita_cents: number; ativadas: number };
+
+/** Os `n` dias (YYYY-MM-DD) que terminam em `ate`, do mais antigo para o mais novo. */
+export function diasAte(ate: string, n: number): string[] {
+  const dias: string[] = [];
+  let d = ate;
+  for (let i = 0; i < n; i++) {
+    dias.push(d);
+    d = diaAnterior(d);
+  }
+  return dias.reverse();
+}
+
+/** Linhas de uma consulta agrupada por dia (dias sem movimento simplesmente não vêm). */
+export type ContagemDia = { dia: string; n: number };
+
+/**
+ * Monta a série diária com todos os dias presentes (dia sem movimento = 0). Linhas fora da
+ * janela são ignoradas; linhas repetidas do mesmo dia somam.
+ */
+export function serieDiaria(
+  ate: string,
+  dados: { vendas: ContagemDia[]; receita: ContagemDia[]; ativadas: ContagemDia[] },
+  n: number = HISTORICO_DIAS,
+): DiaHistorico[] {
+  const dias = diasAte(ate, n);
+  const porDia = new Map(dias.map((dia) => [dia, { dia, vendas: 0, receita_cents: 0, ativadas: 0 }]));
+  const soma = (linhas: ContagemDia[], campo: "vendas" | "receita_cents" | "ativadas") => {
+    for (const l of linhas) {
+      const alvo = porDia.get(l.dia);
+      if (alvo) alvo[campo] += int(l.n);
+    }
+  };
+  soma(dados.vendas, "vendas");
+  soma(dados.receita, "receita_cents");
+  soma(dados.ativadas, "ativadas");
+  return dias.map((dia) => porDia.get(dia)!);
+}
+
 export type EntradaMetricas = {
   agora: Date;
   /** Números da Visão geral de hoje (mesma consulta do painel). */
@@ -77,6 +134,10 @@ export type EntradaMetricas = {
   serie: { bucket: string; receitaCents: number }[];
   /** Pedidos esperando ativação: total, o mais antigo e os 5 mais antigos (só status e desde quando). */
   fila: { total: number; maisAntigo: Date | null; primeiros: { desde: Date; status: SituacaoFila }[] };
+  /** Desde quando espera a conversa sem resposta mais antiga (null = nenhuma). */
+  conversaMaisAntiga?: Date | null;
+  /** Só com `?historico=1`: série dos últimos dias já preenchida (ver `serieDiaria`). */
+  serieDiaria?: DiaHistorico[];
 };
 
 export type RespostaMetricas = {
@@ -98,11 +159,13 @@ export type RespostaMetricas = {
     inadimplentes: number;
     inadimplentes_em_aberto_cents: number;
     conversas_sem_resposta: number;
+    conversas_espera_max_min: number | null;
     fila: { espera_min: number; situacao: SituacaoFila }[];
   };
+  links: LinksPainel;
+  serie_diaria?: DiaHistorico[];
 };
 
-const int = (n: number | bigint | null | undefined) => Math.round(Number(n ?? 0)) || 0;
 
 /** Monta a resposta escolhendo campo por campo (nada além do combinado sai daqui). */
 export function montaMetricas(e: EntradaMetricas): RespostaMetricas {
@@ -127,11 +190,16 @@ export function montaMetricas(e: EntradaMetricas): RespostaMetricas {
       inadimplentes: int(e.numeros.inadimplentes),
       inadimplentes_em_aberto_cents: int(e.numeros.em_aberto_cents),
       conversas_sem_resposta: int(e.numeros.nao_lidas),
+      conversas_espera_max_min: e.conversaMaisAntiga ? minutosDesde(e.conversaMaisAntiga, e.agora) : null,
       fila: e.fila.primeiros
         .slice()
         .sort((a, b) => a.desde.getTime() - b.desde.getTime())
         .slice(0, 5)
         .map((f) => ({ espera_min: minutosDesde(f.desde, e.agora), situacao: f.status })),
     },
+    links: { ...LINKS_PAINEL },
+    ...(e.serieDiaria
+      ? { serie_diaria: e.serieDiaria.map((d) => ({ dia: d.dia, vendas: int(d.vendas), receita_cents: int(d.receita_cents), ativadas: int(d.ativadas) })) }
+      : {}),
   };
 }

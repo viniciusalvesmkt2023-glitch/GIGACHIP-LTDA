@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   confereToken,
   diaAnterior,
+  diasAte,
   diaSp,
+  HISTORICO_DIAS,
+  LINKS_PAINEL,
   minutosDesde,
   montaMetricas,
   receitaPorHora,
+  serieDiaria,
   type EntradaMetricas,
 } from "@/lib/domain/metricas";
 
@@ -134,5 +138,90 @@ describe("montaMetricas", () => {
     expect(r.metricas.para_ativar).toBe(0);
     expect(r.metricas.para_ativar_espera_max_min).toBeNull();
     expect(r.metricas.fila).toEqual([]);
+  });
+});
+
+describe("conversas_espera_max_min", () => {
+  const base: EntradaMetricas = {
+    agora: new Date("2026-12-15T15:00:00Z"),
+    numeros: { vendas: 0, receita: 0, receita_ant: 0, ativadas: 0, inadimplentes: 0, em_aberto_cents: 0, nao_lidas: 2 },
+    serie: [],
+    fila: { total: 0, maisAntigo: null, primeiros: [] },
+  };
+  it("minutos desde a conversa sem resposta mais antiga", () => {
+    const r = montaMetricas({ ...base, conversaMaisAntiga: new Date("2026-12-15T14:17:40Z") });
+    expect(r.metricas.conversas_espera_max_min).toBe(42);
+  });
+  it("sem conversa esperando = null", () => {
+    expect(montaMetricas(base).metricas.conversas_espera_max_min).toBeNull();
+    expect(montaMetricas({ ...base, conversaMaisAntiga: null }).metricas.conversas_espera_max_min).toBeNull();
+  });
+});
+
+describe("links do painel", () => {
+  const r = montaMetricas({
+    agora: new Date("2026-12-15T15:00:00Z"),
+    numeros: { vendas: 0, receita: 0, receita_ant: 0, ativadas: 0, inadimplentes: 0, em_aberto_cents: 0, nao_lidas: 0 },
+    serie: [],
+    fila: { total: 0, maisAntigo: null, primeiros: [] },
+  });
+  it("tem as 4 telas, todas caminhos relativos do painel", () => {
+    expect(Object.keys(r.links).sort()).toEqual(["ativar", "conversas", "inadimplentes", "vendas"]);
+    for (const href of Object.values(r.links)) {
+      expect(href).toMatch(/^\/painel(\/[a-z]+)*(\?[a-z_]+=[a-z_]+(&[a-z_]+=[a-z_]+)*)?$/);
+      expect(href).not.toContain("//");
+    }
+    expect(r.links).toEqual(LINKS_PAINEL);
+  });
+  it("sem histórico, não manda serie_diaria", () => {
+    expect(r).not.toHaveProperty("serie_diaria");
+  });
+});
+
+describe("série diária (?historico=1)", () => {
+  it("diasAte: n dias terminando no dia pedido, do mais antigo ao mais novo", () => {
+    expect(diasAte("2027-01-02", 4)).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+    const d = diasAte("2026-12-15", HISTORICO_DIAS);
+    expect(d).toHaveLength(62);
+    expect(d[0]).toBe("2026-10-15");
+    expect(d[61]).toBe("2026-12-15");
+  });
+  it("todos os dias presentes, dia sem movimento = 0", () => {
+    const s = serieDiaria("2026-12-15", { vendas: [], receita: [], ativadas: [] });
+    expect(s).toHaveLength(62);
+    expect(new Set(s.map((x) => x.dia)).size).toBe(62);
+    for (const x of s) expect(x).toEqual({ dia: x.dia, vendas: 0, receita_cents: 0, ativadas: 0 });
+  });
+  it("junta as três consultas pelo dia, soma repetidos e ignora fora da janela", () => {
+    const s = serieDiaria(
+      "2026-12-15",
+      {
+        vendas: [{ dia: "2026-12-15", n: 2 }, { dia: "2026-10-15", n: 1 }, { dia: "2026-10-14", n: 9 }],
+        receita: [{ dia: "2026-12-15", n: 29998 }, { dia: "2026-12-14", n: 4999 }, { dia: "2026-12-14", n: 1 }],
+        ativadas: [{ dia: "2026-12-13", n: 3 }, { dia: "2026-12-16", n: 5 }],
+      },
+      HISTORICO_DIAS,
+    );
+    const por = Object.fromEntries(s.map((x) => [x.dia, x]));
+    expect(por["2026-12-15"]).toEqual({ dia: "2026-12-15", vendas: 2, receita_cents: 29998, ativadas: 0 });
+    expect(por["2026-12-14"]).toEqual({ dia: "2026-12-14", vendas: 0, receita_cents: 5000, ativadas: 0 });
+    expect(por["2026-12-13"].ativadas).toBe(3);
+    expect(por["2026-10-15"].vendas).toBe(1);
+    expect(por["2026-10-14"]).toBeUndefined();
+    expect(por["2026-12-16"]).toBeUndefined();
+    expect(s.reduce((a, x) => a + x.vendas, 0)).toBe(3);
+  });
+  it("vai para a resposta só quando pedida, campo por campo", () => {
+    const serie = serieDiaria("2026-12-15", { vendas: [{ dia: "2026-12-15", n: 1 }], receita: [], ativadas: [] });
+    const r = montaMetricas({
+      agora: new Date("2026-12-15T15:00:00Z"),
+      numeros: { vendas: 1, receita: 0, receita_ant: 0, ativadas: 0, inadimplentes: 0, em_aberto_cents: 0, nao_lidas: 0 },
+      serie: [],
+      fila: { total: 0, maisAntigo: null, primeiros: [] },
+      serieDiaria: serie,
+    });
+    expect(r.serie_diaria).toHaveLength(62);
+    expect(r.serie_diaria?.at(-1)).toEqual({ dia: "2026-12-15", vendas: 1, receita_cents: 0, ativadas: 0 });
+    expect(r.versao).toBe(1);
   });
 });
