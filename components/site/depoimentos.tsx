@@ -11,23 +11,37 @@ import "./depoimentos.css";
  * direita. Celular: um embaixo do outro. Quando os vídeos não cabem, aparecem setas e pontinhos
  * para passar para o lado. Só a capa carrega com a página; o YouTube entra quando o visitante
  * toca. O nome do cliente não aparece no site — só a frase, se o dono escreveu uma.
+ *
+ * Passa sozinho a cada 4 s (o pontinho ativo enche como uma barrinha), só quando os vídeos não
+ * cabem e a seção está na tela. Para enquanto o mouse está em cima, depois que a pessoa mexe
+ * (volta 8 s depois), de vez quando um vídeo começa a tocar e para quem pede menos movimento.
  */
+const AUTO_MS = 4000;
+const PAUSA_MS = 8000;
 export function DepoimentosVideo({ lista }: { lista: Depoimento[] }) {
   const [tocando, setTocando] = useState<string | null>(null);
   const [atual, setAtual] = useState(0);
   const [rola, setRola] = useState({ pode: false, inicio: true, fim: false });
   const faixa = useRef<HTMLDivElement>(null);
+  const secao = useRef<HTMLElement>(null);
+  const [visivel, setVisivel] = useState(false);
+  const [emCima, setEmCima] = useState(false);
+  const [mexeu, setMexeu] = useState(0);
 
   const largura = () => {
-    const card = faixa.current?.querySelector<HTMLElement>(".dv-card");
-    return (card?.offsetWidth ?? 220) + 18;
+    const el = faixa.current;
+    const card = el?.querySelector<HTMLElement>(".dv-card");
+    const gap = el ? parseFloat(getComputedStyle(el).columnGap) || 18 : 18;
+    return (card?.offsetWidth ?? 220) + gap;
   };
   const medir = () => {
     const el = faixa.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    setRola({ pode: max > 4, inicio: el.scrollLeft <= 4, fim: el.scrollLeft >= max - 4 });
-    setAtual(Math.min(lista.length - 1, Math.round(el.scrollLeft / largura())));
+    const fim = el.scrollLeft >= max - 4;
+    setRola({ pode: max > 4, inicio: el.scrollLeft <= 4, fim });
+    // no fim da faixa, o último pontinho acende (o último passo pode ser menor que um cartão)
+    setAtual(max > 4 && fim ? lista.length - 1 : Math.min(lista.length - 1, Math.round(el.scrollLeft / largura())));
   };
   useEffect(() => {
     medir();
@@ -41,9 +55,43 @@ export function DepoimentosVideo({ lista }: { lista: Depoimento[] }) {
 
   const irPara = (i: number) => faixa.current?.scrollTo({ left: i * largura(), behavior: "smooth" });
   const passo = (d: -1 | 1) => faixa.current?.scrollBy({ left: d * largura(), behavior: "smooth" });
+  /** A pessoa mexeu: segura a passagem automática por um tempo. */
+  const interagiu = () => setMexeu(Date.now());
+
+  useEffect(() => {
+    const el = secao.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisivel(!!e?.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const pausado = mexeu > 0;
+  const auto = rola.pode && visivel && !emCima && !pausado && !tocando;
+
+  // passa para o próximo; no último, volta ao primeiro
+  useEffect(() => {
+    if (!auto) return;
+    // quem pediu menos movimento no celular/computador não vê nada passando sozinho
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => {
+      const el = faixa.current;
+      if (!el) return;
+      if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 4) el.scrollTo({ left: 0, behavior: "smooth" });
+      else el.scrollBy({ left: largura(), behavior: "smooth" });
+    }, AUTO_MS);
+    return () => window.clearInterval(t);
+  }, [auto, atual]);
+
+  // depois que a pessoa mexe, volta a passar sozinho em 8 s
+  useEffect(() => {
+    if (!mexeu) return;
+    const t = window.setTimeout(() => setMexeu(0), PAUSA_MS);
+    return () => window.clearTimeout(t);
+  }, [mexeu]);
 
   return (
-    <section id="depoimentos" className="dv-section scroll-mt-24" aria-labelledby="dv-titulo">
+    <section ref={secao} id="depoimentos" className="dv-section scroll-mt-24" aria-labelledby="dv-titulo">
       <div className="container-site dv-grid">
         <div className="dv-texto">
           <span className="dv-pill">
@@ -63,10 +111,17 @@ export function DepoimentosVideo({ lista }: { lista: Depoimento[] }) {
           </div>
         </div>
 
-        <div className="dv-videos">
+        <div
+          className="dv-videos"
+          onPointerEnter={(e) => e.pointerType === "mouse" && setEmCima(true)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setEmCima(false)}
+          onFocus={interagiu}
+        >
           <div
             ref={faixa}
             onScroll={medir}
+            onPointerDown={interagiu}
+            onWheel={interagiu}
             className={`dv-faixa${rola.pode ? " is-rola" : ""}${rola.fim ? " is-fim" : ""}${rola.inicio ? " is-inicio" : ""}`}
           >
             {lista.map((d, i) => {
@@ -110,23 +165,23 @@ export function DepoimentosVideo({ lista }: { lista: Depoimento[] }) {
 
           {rola.pode && (
             <div className="dv-controles">
-              <button type="button" className="dv-nav" onClick={() => passo(-1)} disabled={rola.inicio} aria-label="Vídeos anteriores">
+              <button type="button" className="dv-nav" onClick={() => { interagiu(); passo(-1); }} disabled={rola.inicio} aria-label="Vídeos anteriores">
                 <ChevronLeft size={20} />
               </button>
-              <div className="dv-dots" role="tablist" aria-label="Escolher vídeo">
+              <div className={`dv-dots${auto ? " is-auto" : ""}`} role="tablist" aria-label="Escolher vídeo">
                 {lista.map((d, i) => (
                   <button
-                    key={d.video}
+                    key={i === atual ? `${d.video}-${atual}` : d.video}
                     type="button"
                     role="tab"
                     aria-selected={i === atual}
                     aria-label={`Vídeo ${i + 1}`}
                     className={i === atual ? "is-on" : ""}
-                    onClick={() => irPara(i)}
+                    onClick={() => { interagiu(); irPara(i); }}
                   />
                 ))}
               </div>
-              <button type="button" className="dv-nav" onClick={() => passo(1)} disabled={rola.fim} aria-label="Próximos vídeos">
+              <button type="button" className="dv-nav" onClick={() => { interagiu(); passo(1); }} disabled={rola.fim} aria-label="Próximos vídeos">
                 <ChevronRight size={20} />
               </button>
             </div>

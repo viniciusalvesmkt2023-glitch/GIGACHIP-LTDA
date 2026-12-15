@@ -320,6 +320,29 @@
   width: 24px;
   background: #fff;
 }
+/* passando sozinho: o pontinho ativo enche como uma barrinha de 4 s */
+.gc-site .dv-dots.is-auto button.is-on {
+  position: relative;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.4);
+}
+.gc-site .dv-dots.is-auto button.is-on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  transform-origin: left;
+  animation: dv-enche 4s linear forwards;
+}
+@keyframes dv-enche {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
 
 @media (max-width: 960px) {
   .gc-site .dv-grid {
@@ -379,6 +402,11 @@
     transition: none;
   }
   .gc-site .dv-play::before {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-site .dv-dots.is-auto button.is-on::after {
     animation: none;
   }
 }

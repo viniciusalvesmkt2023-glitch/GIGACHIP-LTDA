@@ -1034,3 +1034,7 @@ passo a passo e dúvidas) agora falam só em PIX. **Quem já paga no cartão con
 - Visual (refeito a pedido do dono, seção mais baixa): faixa azul da marca; no computador,
   textos e botão "Quero contratar" à esquerda e vídeos à direita; no celular, um embaixo do outro
   com o botão depois dos vídeos. Setas e pontinhos aparecem só quando os vídeos não cabem.
+- Os vídeos **passam sozinhos a cada 4 s** (o pontinho ativo enche como barrinha) e voltam ao
+  primeiro depois do último. Só quando a seção está na tela e os vídeos não cabem; pausa com o
+  mouse em cima, por 8 s depois de a pessoa tocar/arrastar/clicar, de vez quando um vídeo começa
+  a tocar, e não roda para quem pediu "menos movimento" no aparelho.
