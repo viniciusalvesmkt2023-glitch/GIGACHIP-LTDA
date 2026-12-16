@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { processQueuedContracts, syncPendingSignatures } from "@/lib/server/contracts";
 import { processEmails } from "@/lib/server/email";
 import { syncOverdue } from "@/lib/server/inadimplencia";
@@ -6,6 +5,7 @@ import { expireUnpaidOrders } from "@/lib/server/payments";
 import { importFromSheetIfDue, pushPendingToSheet } from "@/lib/server/planilha";
 import { downloadPendingMedia } from "@/lib/server/whatsapp";
 import { runFunnels } from "@/lib/server/funis";
+import { recusaCron } from "@/lib/server/cron-auth";
 
 /**
  * Rotina agendada (Vercel Cron). A Vercel envia "Authorization: Bearer <CRON_SECRET>".
@@ -15,14 +15,8 @@ import { runFunnels } from "@/lib/server/funis";
 export const maxDuration = 60;
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim();
-  // Diferencia "não configurado" de "senha errada" para facilitar o diagnóstico (sem revelar a senha)
-  if (!secret) return new Response("cron_secret_nao_configurado_na_vercel", { status: 503 });
-  const got = (request.headers.get("authorization") ?? "").trim();
-  const expected = `Bearer ${secret}`;
-  if (got.length !== expected.length || !timingSafeEqual(Buffer.from(got), Buffer.from(expected))) {
-    return new Response("senha_diferente_da_vercel", { status: 401 });
-  }
+  const recusa = recusaCron(request);
+  if (recusa) return recusa;
   // Cada etapa roda separada: um erro numa (ex.: D4Sign ou Google fora do ar) não impede as outras.
   // E-mails primeiro: são rápidos e o cliente está esperando.
   const emails = await step("e-mails", () => processEmails(20));

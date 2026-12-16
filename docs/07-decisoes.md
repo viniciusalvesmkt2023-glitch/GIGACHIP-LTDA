@@ -1038,3 +1038,20 @@ passo a passo e dúvidas) agora falam só em PIX. **Quem já paga no cartão con
   primeiro depois do último. Só quando a seção está na tela e os vídeos não cabem; pausa com o
   mouse em cima, por 8 s depois de a pessoa tocar/arrastar/clicar, de vez quando um vídeo começa
   a tocar, e não roda para quem pediu "menos movimento" no aparelho.
+
+## D75 — Central de avisos no celular e no Galaxy Watch (ntfy) (2026-12-16)
+
+O dono quer receber no celular (S26 Ultra) e no relógio (Galaxy Watch 8) as vendas e os alertas
+importantes dos três negócios (GigaChip, HoraBoa e Publizo), escolhendo o app **ntfy**.
+- Rotina própria do Vercel Cron, **a cada 2 minutos** (`/api/cron/avisos`), separada das rotinas: uma
+  demora ou erro nos avisos nunca atrasa nem derruba as outras etapas.
+- Lê o GigaChip direto no banco e os outros dois pelo `GET /api/metricas` de cada um (10 s de limite;
+  sem URL/token, o negócio fica de fora). Compara com a verificação anterior, guardada em
+  `app_settings` (`avisos_estado`) — **sem migração**.
+- Avisos: venda nova; linha esperando ativação há 2 h; conversa sem resposta há 30 min (GigaChip e
+  HoraBoa); 10 postagens com falha no dia (Publizo); sistema sem responder em 3 verificações seguidas
+  (e quando volta); meta do dia (opcional); resumo do dia às 23h. Limites mudam por variável.
+- Cada alerta avisa uma vez e só repete depois de normalizar e voltar. Primeira verificação não manda
+  nada. **Só números**: nenhum nome, telefone, CPF ou id de cliente nos avisos nem no log; o tópico e os
+  tokens nunca vão para o log. Detalhes e passo a passo no README.
+

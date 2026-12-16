@@ -57,6 +57,43 @@ curl -H "Authorization: Bearer $METRICS_TOKEN" https://SEU-DOMINIO/api/metricas
 curl -H "Authorization: Bearer $METRICS_TOKEN" "https://SEU-DOMINIO/api/metricas?historico=1"
 ```
 
+## Central de avisos no celular e no relógio (ntfy)
+
+A cada 2 minutos (Vercel Cron em `/api/cron/avisos`, separado das rotinas) o sistema lê os números do
+GigaChip (direto no banco) e, se configurados, do HoraBoa e do Publizo (`GET <URL>/api/metricas`, mesmo
+contrato acima), compara com a verificação anterior (`app_settings` → `avisos_estado`, sem migração) e
+publica no [ntfy](https://ntfy.sh). Só números do negócio: nenhum nome, telefone, CPF ou id de cliente.
+
+| Aviso | Quando | Prioridade |
+|-------|--------|------------|
+| 💰 Nova venda | a quantidade de vendas do dia subiu (`R$ <valor> · hoje R$ <total> em N vendas`) | normal |
+| ⚠️ Linha esperando ativação | GigaChip, espera ≥ `AVISOS_ATIVACAO_MIN` (120 min) | alta |
+| ⚠️ Conversa sem resposta | GigaChip ou HoraBoa, espera ≥ `AVISOS_CONVERSA_MIN` (30 min) | alta |
+| ⚠️ Postagens falhando | Publizo, falhas hoje ≥ `AVISOS_POSTAGENS_FALHAS` (10) | alta |
+| ⚠️ Não está respondendo / ✅ voltou | `AVISOS_FALHAS_SEGUIDAS` (3) verificações seguidas sem resposta / respondeu de novo | alta / normal |
+| 🎯 Meta do dia batida | receita de hoje somando os negócios chega em `AVISOS_META_DIARIA_CENTS` (uma vez por dia) | normal |
+| 📊 Resumo do dia | a partir das 23h (Brasília), uma vez por dia: receita e vendas de cada um e comparação com ontem | baixa |
+
+Cada alerta avisa **uma vez**; só avisa de novo depois de normalizar e voltar a acontecer. Na primeira
+verificação o sistema só guarda os números (não manda nada). Se o ntfy estiver fora, os avisos ficam
+guardados e são tentados de novo por até 30 min.
+
+**Como ligar**
+1. Gere um nome de tópico longo e aleatório: `echo gc-$(openssl rand -hex 12)`. No ntfy.sh **qualquer
+   pessoa que souber o nome lê os avisos**, por isso não use um nome fácil e não compartilhe.
+2. Na Vercel, cadastre `NTFY_TOPIC` com esse nome (e, se quiser, `AVISOS_LINK`, `AVISOS_META_DIARIA_CENTS`
+   e os limites — veja `.env.example`). Para os outros negócios: `HORABOA_METRICS_URL` +
+   `HORABOA_METRICS_TOKEN` e `PUBLIZO_METRICS_URL` + `PUBLIZO_METRICS_TOKEN` (o `METRICS_TOKEN` de cada um).
+   Servidor próprio do ntfy: `NTFY_SERVER` (e `NTFY_TOKEN`, se ele exigir login).
+3. No celular (Android): instale o app **ntfy** (Play Store), toque em **+** e assine o mesmo tópico
+   (servidor ntfy.sh). Nas configurações do app, deixe as notificações liberadas e, se quiser, desligue a
+   otimização de bateria para o ntfy (os avisos chegam na hora).
+4. No Galaxy Watch: app **Galaxy Wearable** no celular → **Notificações do relógio** → ative o **ntfy**. Os
+   avisos do celular passam a aparecer no relógio.
+
+Teste rápido: `curl -H "Authorization: Bearer $CRON_SECRET" https://SEU-DOMINIO/api/cron/avisos`
+(responde o que foi lido e quantos avisos saíram; `{"ligado":false}` sem `NTFY_TOPIC`).
+
 ## Documentação
 
 | # | Documento | Conteúdo |
