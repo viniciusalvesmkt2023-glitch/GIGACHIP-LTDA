@@ -5,6 +5,7 @@ import { BarraBeneficios } from "@/components/site/beneficios";
 import { DesfoqueRodape } from "@/components/site/desfoque";
 import { DepoimentosVideo } from "@/components/site/depoimentos";
 import { Destaques } from "@/components/site/destaques";
+import { IndiqueHome } from "@/components/site/indique-home";
 import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
@@ -114,6 +115,7 @@ export default function Home() {
       </Suspense>
 
       <Destaques />
+      <IndiqueHome />
 
       <section id="duvidas" className="section gc-faq-section scroll-mt-24">
         <div className="container-site faq-grid">

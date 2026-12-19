@@ -1,0 +1,219 @@
+/* "Indique e ganhe R$ 50" na página inicial (D72) */
+.gc-site .ih-section {
+  padding-block: 72px;
+  background: #fff;
+}
+.gc-site .ih-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: 40px;
+  padding: 48px;
+  border: 1px solid #d9eef7;
+  border-radius: 32px;
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgb(52 251 166 / 0.2), transparent 70%),
+    radial-gradient(60% 90% at 0% 100%, rgb(1 186 254 / 0.16), transparent 70%),
+    #f6fcff;
+}
+.gc-site .ih-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e6f7fd;
+  color: #0a6fa0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gc-site .ih-title {
+  margin-top: 16px;
+  color: #0f172a;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.gc-site .ih-valor {
+  background: linear-gradient(90deg, #0a82c7, #12b886);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gc-site .ih-sub {
+  max-width: 480px;
+  margin-top: 14px;
+  color: #475569;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.gc-site .ih-lista {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gc-site .ih-lista li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 600;
+}
+.gc-site .ih-lista svg {
+  flex: none;
+  color: #12b886;
+}
+.gc-site .ih-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 28px;
+}
+.gc-site .ih-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding-inline: 26px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0a82c7, #01a3ec);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 14px 30px -12px rgb(10 130 199 / 0.6);
+  transition: transform 0.2s ease;
+}
+.gc-site .ih-btn:hover {
+  transform: translateY(-2px);
+}
+.gc-site .ih-link {
+  color: #0a6fa0;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* cartão de exemplo do saldo */
+.gc-site .ih-visual {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.gc-site .ih-saldo {
+  width: min(100%, 340px);
+  padding: 22px;
+  border: 1px solid #e2eef5;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 30px 60px -30px rgb(15 23 42 / 0.35);
+  transform: rotate(2deg);
+}
+.gc-site .ih-saldo-rot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.gc-site .ih-saldo-val {
+  margin-top: 4px;
+  color: #0f172a;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.gc-site .ih-saldo ul {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gc-site .ih-saldo li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f4f9fc;
+  font-size: 13.5px;
+  animation: ih-entra 0.5s both ease-out;
+}
+.gc-site .ih-av {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #01bafe, #34d399);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.gc-site .ih-nome {
+  flex: 1;
+  color: #334155;
+}
+.gc-site .ih-saldo b {
+  color: #059669;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.gc-site .ih-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: #059669;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.gc-site .ih-exemplo {
+  color: #94a3b8;
+  font-size: 12px;
+}
+@keyframes ih-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 900px) {
+  .gc-site .ih-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding: 32px 22px;
+    border-radius: 26px;
+  }
+  .gc-site .ih-title {
+    font-size: 29px;
+  }
+  .gc-site .ih-saldo {
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .gc-site .ih-section {
+    padding-block: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-site .ih-saldo li {
+    animation: none;
+  }
+}
