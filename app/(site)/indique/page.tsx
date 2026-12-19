@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BadgePercent, CalendarClock, Gift, InfinityIcon as Sem, Link2, Plus, Send, Smartphone, Wallet } from "lucide-react";
-import { SimuladorBox } from "@/components/site/indique-home";
+import { IndiqueAnimacao } from "@/components/site/indique-animacao";
+import "@/components/site/indique-home.css";
 import "./indique.css";
 
 export const metadata: Metadata = {
@@ -71,7 +72,7 @@ export default function IndiquePage() {
               </Link>
             </div>
           </div>
-          <SimuladorBox />
+          <IndiqueAnimacao />
         </div>
       </section>
 

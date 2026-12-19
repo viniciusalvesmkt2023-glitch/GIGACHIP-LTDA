@@ -33,6 +33,7 @@ import { formatBRL } from "@/lib/domain/money";
 import { sairAction, trocarPedidoAction } from "./actions";
 import { Faturas } from "./faturas";
 import { ClienteLogin } from "./entrar/login-form";
+import "./area.css";
 
 export const metadata: Metadata = { title: "Área do Cliente", robots: { index: false } };
 
@@ -135,7 +136,7 @@ async function Area() {
   const cartao = d?.billingType === "credit_card";
 
   return (
-    <>
+    <div className="cl-dash">
       <div className="cl-head">
         <div>
           <p className="ck-kicker">ÁREA DO CLIENTE</p>
@@ -149,11 +150,14 @@ async function Area() {
       </div>
 
       {abertas.length > 0 && (
-        <p className="cl-aviso">
+        <a href="#faturas" className="cl-aviso cl-aviso-link">
           <CircleAlert size={18} />
-          {abertas.length === 1 ? "Você tem 1 fatura vencida." : `Você tem ${abertas.length} faturas vencidas.`} Pague abaixo para
-          não ter a linha bloqueada.
-        </p>
+          <span>
+            {abertas.length === 1 ? "Você tem 1 fatura vencida." : `Você tem ${abertas.length} faturas vencidas.`} Pague para não ter a
+            linha bloqueada.
+          </span>
+          <b>Pagar agora</b>
+        </a>
       )}
       {linha?.lineStatus === "suspensa" && abertas.length === 0 && (
         <p className="cl-aviso is-amber">
@@ -161,92 +165,103 @@ async function Area() {
         </p>
       )}
 
-      {/* Meu plano */}
-      <section className="cl-plano">
-        <div className="cl-plano-top">
-          <span className="cl-plano-logo">
-            {/* eslint-disable-next-line @next/next/no-img-element -- logo pequena e estática */}
-            <img src="/vivo-logo.png" alt="Rede Vivo" width={64} height={20} />
-          </span>
-          {ls ? <span className={`cl-tag is-${ls.tone}`}>{ls.label}</span> : <span className="cl-tag is-amber">{ativado ? "Linha ativa" : "Em ativação"}</span>}
-        </div>
-        <p className="cl-plano-nome">{d?.planName ?? v.planName}</p>
-        <div className="cl-plano-main">
-          <span className="cl-plano-gb">
-            {d?.gb ?? "—"}
-            <small>GB/mês</small>
-          </span>
-          <span className="cl-plano-preco">
-            {d ? formatBRL(d.monthlyCents) : ""}
-            <small>/mês</small>
-          </span>
-        </div>
-        <dl className="cl-plano-dados">
-          <div>
-            <dt>Número da linha</dt>
-            <dd>{linha?.msisdn ? formatMsisdn(linha.msisdn) : "Aparece aqui quando a linha for ativada"}</dd>
-          </div>
-          <div>
-            <dt>Próximo vencimento</dt>
-            <dd>{dataBr(d?.nextDueDate ?? null)}</dd>
-          </div>
-          <div>
-            <dt>Pagamento</dt>
-            <dd>{cartao ? "Cartão de crédito (automático)" : "PIX todo mês"}</dd>
-          </div>
-          <div>
-            <dt>Chip</dt>
-            <dd>{v.simType === "esim" ? "eSIM" : "Chip físico"}</dd>
-          </div>
-          {d?.watchTv && (
-            <div>
-              <dt>Watch TV</dt>
-              <dd>
-                {d.watchTv.status === "ativo"
-                  ? "Liberada · o acesso foi para o seu e-mail"
-                  : d.watchTv.status === "cancelado"
-                    ? "Cancelada"
-                    : paid
-                      ? "Liberando · o acesso chega no seu e-mail"
-                      : "Liberada depois do pagamento"}
-              </dd>
+      <div className="cl-dash-grid">
+        <div className="cl-dash-col">
+          {/* Meu plano */}
+          <section className="cl-plano">
+            <div className="cl-plano-top">
+              <span className="cl-plano-logo">
+                {/* eslint-disable-next-line @next/next/no-img-element -- logo pequena e estática */}
+                <img src="/vivo-logo.png" alt="Rede Vivo" width={64} height={20} />
+              </span>
+              {ls ? <span className={`cl-tag is-${ls.tone}`}>{ls.label}</span> : <span className="cl-tag is-amber">{ativado ? "Linha ativa" : "Em ativação"}</span>}
+            </div>
+            <p className="cl-plano-nome">{d?.planName ?? v.planName}</p>
+            <div className="cl-plano-main">
+              <span className="cl-plano-gb">
+                {d?.gb ?? "—"}
+                <small>GB/mês</small>
+              </span>
+              <span className="cl-plano-preco">
+                {d ? formatBRL(d.monthlyCents) : ""}
+                <small>/mês</small>
+              </span>
+            </div>
+            <dl className="cl-plano-dados">
+              <div>
+                <dt>Número da linha</dt>
+                <dd>{linha?.msisdn ? formatMsisdn(linha.msisdn) : "Aparece aqui quando a linha for ativada"}</dd>
+              </div>
+              <div>
+                <dt>Próximo vencimento</dt>
+                <dd>{dataBr(d?.nextDueDate ?? null)}</dd>
+              </div>
+              <div>
+                <dt>Pagamento</dt>
+                <dd>{cartao ? "Cartão de crédito (automático)" : "PIX todo mês"}</dd>
+              </div>
+              <div>
+                <dt>Chip</dt>
+                <dd>{v.simType === "esim" ? "eSIM" : "Chip físico"}</dd>
+              </div>
+              {d?.watchTv && (
+                <div>
+                  <dt>Watch TV</dt>
+                  <dd>
+                    {d.watchTv.status === "ativo"
+                      ? "Liberada · o acesso foi para o seu e-mail"
+                      : d.watchTv.status === "cancelado"
+                        ? "Cancelada"
+                        : paid
+                          ? "Liberando · o acesso chega no seu e-mail"
+                          : "Liberada depois do pagamento"}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            <ul className="cl-plano-inclui">
+              <li>
+                <Wifi size={15} /> {d?.bonusGb ? `${d.baseGb} GB + ${d.bonusGb} GB de bônus` : `${d?.gb ?? ""} GB`} todo mês
+              </li>
+              <li>
+                <PhoneCall size={15} /> Ligações ilimitadas
+              </li>
+              <li>
+                <Unlock size={15} /> Sem fidelidade
+              </li>
+              {d?.watchTv && d.watchTv.status !== "cancelado" && (
+                <li>
+                  <Tv size={15} /> Watch TV em até 4 TVs (+ {formatBRL(d.watchTv.cents)})
+                </li>
+              )}
+            </ul>
+          </section>
+
+          {!ativado && (
+            <div className="cl-box">
+              <p className="cl-box-title">Andamento da ativação</p>
+              <Passos v={v} />
+              {faltaAtivacao && (
+                <Link href="/ativacao" className="ck-btn">
+                  Continuar a ativação <ArrowRight size={18} />
+                </Link>
+              )}
+              {!paid && v.status === "aguardando_pagamento" && (
+                <Link href={`/pedido/${orderId}/pagamento`} className="ck-btn">
+                  Ir para o pagamento <ArrowRight size={18} />
+                </Link>
+              )}
             </div>
           )}
-        </dl>
-        <ul className="cl-plano-inclui">
-          <li>
-            <Wifi size={15} /> {d?.bonusGb ? `${d.baseGb} GB + ${d.bonusGb} GB de bônus` : `${d?.gb ?? ""} GB`} todo mês
-          </li>
-          <li>
-            <PhoneCall size={15} /> Ligações ilimitadas
-          </li>
-          <li>
-            <Unlock size={15} /> Sem fidelidade
-          </li>
-          {d?.watchTv && d.watchTv.status !== "cancelado" && (
-            <li>
-              <Tv size={15} /> Watch TV em até 4 TVs (+ {formatBRL(d.watchTv.cents)})
-            </li>
-          )}
-        </ul>
-      </section>
+        </div>
 
-      {!ativado && (
-        <>
-          <p className="ac-how-title mt-6">Andamento da ativação</p>
-          <Passos v={v} />
-          {faltaAtivacao && (
-            <Link href="/ativacao" className="ck-btn">
-              Continuar a ativação <ArrowRight size={18} />
-            </Link>
-          )}
-          {!paid && v.status === "aguardando_pagamento" && (
-            <Link href={`/pedido/${orderId}/pagamento`} className="ck-btn">
-              Ir para o pagamento <ArrowRight size={18} />
-            </Link>
-          )}
-        </>
-      )}
+        <section className="cl-box cl-faturas-box" id="faturas" aria-labelledby="cl-faturas-titulo">
+          <p className="cl-box-title" id="cl-faturas-titulo">
+            <Receipt size={17} /> Minhas faturas
+          </p>
+          <Faturas faturas={d?.faturas ?? []} hoje={hoje} cartao={cartao} proximo={d?.nextDueDate ? dataBr(d.nextDueDate) : null} />
+        </section>
+      </div>
 
       {ind && (
         <Indique
@@ -260,14 +275,9 @@ async function Area() {
         />
       )}
 
-      <p className="ac-how-title mt-6">
-        <Receipt size={15} className="mr-1 inline" /> Minhas faturas
-      </p>
-      <Faturas faturas={d?.faturas ?? []} hoje={hoje} cartao={cartao} />
-
       {(d?.outrosPedidos.length ?? 0) > 0 && (
-        <>
-          <p className="ac-how-title mt-6">Suas outras linhas</p>
+        <div className="cl-box">
+          <p className="cl-box-title">Suas outras linhas</p>
           <ul className="cl-outros">
             {d!.outrosPedidos.map((p) => (
               <li key={p.id}>
@@ -284,7 +294,7 @@ async function Area() {
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
 
       {suporte && (
@@ -292,7 +302,7 @@ async function Area() {
           <CircleHelp size={18} /> Precisa de ajuda? Fale com a gente no WhatsApp
         </a>
       )}
-    </>
+    </div>
   );
 }
 

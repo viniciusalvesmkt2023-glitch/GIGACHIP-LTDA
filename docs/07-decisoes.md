@@ -1061,3 +1061,16 @@ Substitui os 20% de desconto por indicação. Pedido do dono:
   quanto ganharia, escrito "Simulação"), botões "Quero ser cliente e indicar" e "Como funciona"; e o
   selo "INDIQUE E GANHE R$ 50" na faixa de benefícios do topo. A página **/indique** usa o mesmo
   visual: topo azul com o simulador, linha do tempo dos 4 passos, "desconto ou Pix" e regras.
+
+## D75 — Área do Cliente com visual de painel (2026-12-19)
+
+- Mais larga no computador: o cartão do plano e **Minhas faturas** lado a lado; embaixo, o
+  **Indique e ganhe** em azul (mesmo estilo da página inicial), na largura toda.
+- Faturas: a fatura em aberto/vencida aparece em **destaque** (valor grande, vencimento e botão
+  de pagar); sem nada em aberto aparece "Tudo em dia!" com o próximo vencimento; as pagas ficam
+  num **histórico** compacto. O aviso de fatura vencida no topo tem o botão "Pagar agora".
+- Indique e ganhe: link com "Copiar", botão "Mandar meu link no WhatsApp", contadores (indicados
+  e ativaram), cartão do **saldo** com desconto/Pix e as listas de indicações e do que já usou.
+- Página **/indique**: no topo, no lugar do simulador, uma **animação** de celular (você manda o
+  link → amigo responde → ativa → "+ R$ 50 no seu saldo"), só CSS, parada para quem pede menos
+  movimento.

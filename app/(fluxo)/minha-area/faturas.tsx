@@ -81,28 +81,57 @@ function Pagar({ f, cartao }: { f: Fatura; cartao: boolean }) {
   );
 }
 
-export function Faturas({ faturas, hoje, cartao }: { faturas: Fatura[]; hoje: string; cartao: boolean }) {
-  if (!faturas.length) return <p className="ck-sub">Nenhuma fatura ainda.</p>;
+export function Faturas({ faturas, hoje, cartao, proximo }: { faturas: Fatura[]; hoje: string; cartao: boolean; proximo: string | null }) {
+  const lista = faturas.map((f) => ({ f, s: situacao(f, hoje) }));
+  const abertas = lista.filter((x) => x.s.aberta);
+  const fechadas = lista.filter((x) => !x.s.aberta);
   return (
-    <ul className="cl-faturas">
-      {faturas.map((f) => {
-        const s = situacao(f, hoje);
-        return (
-          <li key={f.id} className={`cl-fatura ${s.aberta ? "is-open" : ""}`}>
-            <div className="cl-fatura-top">
-              <span>
-                <b>{formatBRL(f.amountCents)}</b>
-                <small>
-                  {f.first ? "1ª mensalidade" : "Mensalidade"} · vence {data(f.dueDate)}
-                  {f.paidAt && ` · paga em ${f.paidAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
-                </small>
-              </span>
+    <>
+      {!faturas.length ? null : abertas.length === 0 ? (
+        <div className="cl-emdia">
+          <span className="cl-emdia-ic">
+            <Check size={22} strokeWidth={3} />
+          </span>
+          <span>
+            <b>Tudo em dia!</b>
+            <small>{proximo ? `A próxima fatura vence em ${proximo}.` : "Nenhuma fatura em aberto."}</small>
+          </span>
+        </div>
+      ) : (
+        abertas.map(({ f, s }) => (
+          <div key={f.id} className={`cl-fdestaque is-${s.tone}`}>
+            <div className="cl-fdestaque-top">
               <span className={`cl-tag is-${s.tone}`}>{s.label}</span>
+              <small>{f.first ? "1ª mensalidade" : "Mensalidade"}</small>
             </div>
-            {s.aberta && <Pagar f={f} cartao={cartao} />}
-          </li>
-        );
-      })}
-    </ul>
+            <strong className="cl-fdestaque-valor">{formatBRL(f.amountCents)}</strong>
+            <p className="cl-fdestaque-venc">
+              {s.label === "Vencida" ? "Venceu em" : "Vence em"} <b>{data(f.dueDate)}</b>
+            </p>
+            <Pagar f={f} cartao={cartao} />
+          </div>
+        ))
+      )}
+
+      {fechadas.length > 0 && (
+        <>
+          <p className="cl-hist-title">Histórico</p>
+          <ul className="cl-hist">
+            {fechadas.map(({ f, s }) => (
+              <li key={f.id}>
+                <span>
+                  <b>{formatBRL(f.amountCents)}</b>
+                  <small>
+                    {f.first ? "1ª mensalidade" : "Mensalidade"} · {data(f.dueDate)}
+                  </small>
+                </span>
+                <span className={`cl-tag is-${s.tone}`}>{s.label}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!faturas.length && <p className="ck-sub">Nenhuma fatura ainda.</p>}
+    </>
   );
 }
