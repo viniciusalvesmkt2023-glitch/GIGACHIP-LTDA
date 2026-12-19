@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { configPageSettings } from "@/lib/server/planilha";
 import { listDepoimentos } from "@/lib/server/depoimentos";
+import { getAlertEmail } from "@/lib/server/avisos";
+import { emailConfigured } from "@/lib/server/email";
 import { effectiveTemplates } from "@/lib/domain/planilha-modelos";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { getClicksignAuth } from "@/lib/server/contracts";
 import { CLICKSIGN_AUTH_LABEL } from "@/lib/integrations/clicksign/mapping";
-import { setClicksignAuthAction, setColumnNamesAction, setCostAction, setDepoimentosAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction } from "../actions";
-import { ClicksignAuthForm, CostForm, MinOverdueForm, SheetConfigForm } from "../forms";
+import { setClicksignAuthAction, setAlertEmailAction, setColumnNamesAction, setCostAction, setDepoimentosAction, testAlertEmailAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction } from "../actions";
+import { AlertEmailForm, ClicksignAuthForm, CostForm, MinOverdueForm, SheetConfigForm } from "../forms";
 import { Card, PanelShell, PanelLoading } from "../shell";
 import { SheetRulesEditor } from "./regras-planilha";
 import { ColumnNamesForm } from "./nomes-colunas";
@@ -23,12 +25,21 @@ async function Content() {
     getClicksignAuth(),
     listDepoimentos(),
   ]);
+  const alertEmail = await getAlertEmail();
   return (
     <PanelShell staff={staff}>
       <div className="pn-head">
         <h1>Configurações</h1>
         <p>Só o dono vê esta página.</p>
       </div>
+      <Card title="Avisos por e-mail" className="mt-4">
+        <p className="mb-3 text-sm text-muted">
+          Para onde o sistema manda avisos — por enquanto, quando um cliente pede o <b>Pix da indicação</b>. O e-mail não leva chave
+          Pix nem documentos: só o nome, o valor e o link do painel.
+          {!emailConfigured() && " ⚠️ O envio de e-mails ainda não está configurado na Vercel (Resend); os avisos só saem depois disso."}
+        </p>
+        <AlertEmailForm action={setAlertEmailAction} testAction={testAlertEmailAction} current={alertEmail ?? ""} />
+      </Card>
       <Card title="Depoimentos em vídeo (site)" className="mt-4">
         <p className="mb-3 text-sm text-muted">
           Suba o vídeo no YouTube como <b>Shorts</b> ou <b>Não listado</b>, copie o link e cole aqui. Eles aparecem na página

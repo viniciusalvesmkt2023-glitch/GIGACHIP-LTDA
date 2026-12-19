@@ -27,7 +27,13 @@ import { cancelWatchTv, markWatchTvActive } from "@/lib/server/watch-tv";
 import { sendEsimQr } from "@/lib/server/funis";
 import { linkReferralManually } from "@/lib/server/indicacao";
 import { parseDepoimentos } from "@/lib/domain/depoimentos";
+import { IDENTITY_KINDS, MAX_IDENTITY_FILE_BYTES, sniffImage, type IdentityKind } from "@/lib/domain/image-check";
+
+const IDENTITY_LABEL: Record<IdentityKind, string> = { doc_front: "Documento (frente)", doc_back: "Documento (verso)", selfie: "Selfie" };
 import { saveDepoimentos } from "@/lib/server/depoimentos";
+import { getAlertEmail, setAlertEmail } from "@/lib/server/avisos";
+import { parseAlertEmail } from "@/lib/domain/avisos";
+import { emailConfigured, renderAvisoInterno, sendEmailNow } from "@/lib/server/email";
 
 export type FormState = { message?: string; ok?: boolean; value?: string; email?: string };
 
@@ -138,7 +144,18 @@ export async function manualSignAction(_p: FormState, fd: FormData): Promise<For
     if (file.size > 15 * 1024 * 1024) return { message: "O PDF passa de 15 MB." };
     pdf = new Uint8Array(await file.arrayBuffer());
   }
-  const r = await markContractSignedManually(me.id, str(fd, "orderId"), { reason: str(fd, "motivo"), pdf });
+  // Fotos do documento e selfie que o cliente mandou pelo WhatsApp (opcionais, já reduzidas no navegador)
+  const images: { kind: IdentityKind; mime: string; bytes: Buffer }[] = [];
+  for (const kind of IDENTITY_KINDS) {
+    const f = fd.get(kind);
+    if (!(f instanceof File) || f.size === 0) continue;
+    if (f.size > MAX_IDENTITY_FILE_BYTES) return { message: `A foto "${IDENTITY_LABEL[kind]}" ficou grande demais. Tente outra.` };
+    const bytes = Buffer.from(await f.arrayBuffer());
+    const mime = sniffImage(bytes);
+    if (!mime) return { message: `A foto "${IDENTITY_LABEL[kind]}" precisa ser JPG, PNG ou WEBP.` };
+    images.push({ kind, mime, bytes });
+  }
+  const r = await markContractSignedManually(me.id, str(fd, "orderId"), { reason: str(fd, "motivo"), pdf, images });
   refresh();
   return r;
 }
@@ -461,4 +478,34 @@ export async function setDepoimentosAction(_p: FormState, fd: FormData): Promise
     ok: true,
     message: lista.length ? `Salvo! ${lista.length} vídeo(s) já aparecem no site.` : "Salvo. A seção de depoimentos saiu do site (lista vazia).",
   };
+}
+
+export async function setAlertEmailAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireStaff(["owner"]);
+  const r = parseAlertEmail(str(fd, "email"));
+  if (!r.ok) return { message: "E-mail inválido." };
+  await setAlertEmail(me, r.email);
+  refresh();
+  return { ok: true, message: r.email ? "Salvo. Os avisos vão para esse e-mail." : "Salvo. Avisos por e-mail desligados." };
+}
+
+export async function testAlertEmailAction(): Promise<FormState> {
+  await requireStaff(["owner"]);
+  if (!emailConfigured()) return { message: "O envio de e-mails ainda não está configurado (Resend) na Vercel." };
+  const to = await getAlertEmail();
+  if (!to) return { message: "Salve um e-mail primeiro." };
+  try {
+    await sendEmailNow(
+      to,
+      renderAvisoInterno({
+        title: "Teste de aviso da Gigachip",
+        lines: ["Se você recebeu este e-mail, os avisos do painel estão funcionando."],
+        link: `${env().APP_URL.replace(/\/$/, "")}/painel`,
+        linkLabel: "Abrir o painel",
+      }),
+    );
+    return { ok: true, message: `E-mail de teste enviado para ${to}. Confira a caixa de entrada (e o spam).` };
+  } catch (e) {
+    return { message: `Não consegui enviar: ${e instanceof Error ? e.message : String(e)}` };
+  }
 }

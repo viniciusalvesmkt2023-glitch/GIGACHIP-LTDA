@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { shrink } from "@/app/(fluxo)/ativacao/registro";
 import { buttonStyles } from "@/components/ui";
 import type { FormState } from "./actions";
 
@@ -212,6 +213,27 @@ export function CostForm({ action, current }: { action: Action; current: string 
   );
 }
 
+/** E-mail que recebe os avisos do sistema (D76), com botão de teste. */
+export function AlertEmailForm({ action, testAction, current }: { action: Action; testAction: Action; current: string }) {
+  const [s, a, pending] = useActionState(action, {});
+  const [t, ta, testing] = useActionState(testAction, {});
+  return (
+    <div className="space-y-3">
+      <form action={a} className="flex flex-wrap items-end gap-3">
+        <label className="min-w-64 flex-1 text-sm font-medium">E-mail para avisos
+          <input name="email" type="email" defaultValue={current} placeholder="Em branco = sem avisos" className={input} />
+        </label>
+        <button disabled={pending} className={`${buttonStyles.primary} py-3`}>{pending ? "Salvando..." : "Salvar"}</button>
+      </form>
+      <Msg s={s} />
+      <form action={ta}>
+        <button disabled={testing} className={`${buttonStyles.secondary} py-2`}>{testing ? "Enviando..." : "Mandar e-mail de teste"}</button>
+      </form>
+      <Msg s={t} />
+    </div>
+  );
+}
+
 /** Botão de ação com campos escondidos (ex.: desbloquear). */
 export function HiddenFieldsButton({ action, fields, label, variant = "secondary", confirm }: {
   action: Action; fields: Record<string, string>; label: string; variant?: "primary" | "secondary"; confirm?: string;
@@ -348,33 +370,83 @@ export function ClicksignAuthForm({ action, current, options }: { action: Action
   );
 }
 
-/** "Assinou fora do sistema? Avançar etapa" (D46): contrato + identidade concluídos à mão. */
+/** Campo de foto que reduz a imagem no navegador antes de enviar (cabe no limite do servidor). */
+function FotoCampo({ name, label }: { name: string; label: string }) {
+  const [estado, setEstado] = useState<{ previa: string | null; erro: string | null; ocupado: boolean }>({ previa: null, erro: null, ocupado: false });
+  return (
+    <label className="block rounded-lg border border-dashed border-border p-2 text-xs font-medium">
+      {label}
+      <input
+        name={name}
+        type="file"
+        accept="image/*"
+        className="mt-1 block w-full text-xs"
+        onChange={async (e) => {
+          const input = e.currentTarget;
+          const f = input.files?.[0];
+          if (!f) return setEstado({ previa: null, erro: null, ocupado: false });
+          setEstado({ previa: null, erro: null, ocupado: true });
+          let blob: Blob | null = null;
+          try {
+            blob = await shrink(f, 1400, 0.82);
+          } catch {
+            blob = f.size <= 1_400_000 ? f : null;
+          }
+          if (!blob || blob.size > 1_400_000) {
+            input.value = "";
+            return setEstado({ previa: null, erro: "Não consegui abrir esta foto. Salve como JPG (ou tire um print) e tente de novo.", ocupado: false });
+          }
+          const pronto = new File([blob], `${name}.jpg`, { type: blob.type || "image/jpeg" });
+          const dt = new DataTransfer();
+          dt.items.add(pronto);
+          input.files = dt.files;
+          setEstado({ previa: URL.createObjectURL(pronto), erro: null, ocupado: false });
+        }}
+      />
+      {estado.ocupado && <span className="mt-1 block text-muted">Preparando a foto...</span>}
+      {/* eslint-disable-next-line @next/next/no-img-element -- prévia local da foto escolhida */}
+      {estado.previa && <img src={estado.previa} alt="" className="mt-2 h-24 w-full rounded-md object-cover" />}
+      {estado.erro && <span className="mt-1 block text-danger">{estado.erro}</span>}
+    </label>
+  );
+}
+
+/**
+ * "Assinou fora do sistema ou mandou os documentos pelo WhatsApp? Avançar etapa" (D46/D76):
+ * contrato + identidade concluídos à mão, com o PDF do contrato e as fotos do documento/selfie
+ * (opcionais), guardados cifrados.
+ */
 export function ManualSignForm({ action, orderId }: { action: Action; orderId: string }) {
   const [s, a, pending] = useActionState(action, {});
   if (s.ok) return <Msg s={s} />;
   return (
     <details className="rounded-xl border border-border p-3 text-sm">
-      <summary className="cursor-pointer font-medium text-brand">Assinou fora do sistema? Avançar etapa</summary>
+      <summary className="cursor-pointer font-medium text-brand">Cliente mandou os documentos pelo WhatsApp ou assinou fora? Anexar e avançar</summary>
       <form action={a} className="mt-3 space-y-3">
         <input type="hidden" name="orderId" value={orderId} />
         <p className="text-xs text-muted">
-          Use quando o cliente assinou por outro caminho (ex.: contrato mandado à mão pela D4Sign). O contrato e a identidade ficam
-          como concluídos e o pedido vai para “Pronto para ativar”. O envio pendente na Clicksign é cancelado. Fica registrado na
-          auditoria com o seu nome.
+          Use quando o cliente não conseguiu assinar pelo sistema e mandou os documentos por outro caminho (WhatsApp, D4Sign à mão…).
+          Anexe as fotos e/ou o PDF: ficam guardados protegidos neste pedido. O contrato e a identidade ficam como concluídos e o
+          pedido vai para “Pronto para ativar”. O envio pendente na Clicksign é cancelado. Fica registrado na auditoria com o seu nome.
         </p>
         <label className="block font-medium">
           Motivo
-          <textarea name="motivo" required rows={2} className={input} placeholder="Ex.: biometria da Clicksign falhou; assinou pela D4Sign enviada à mão em 27/11" />
+          <textarea name="motivo" required rows={2} className={input} placeholder="Ex.: biometria falhou; cliente mandou documento e selfie pelo WhatsApp em 19/12" />
         </label>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <FotoCampo name="doc_front" label="Documento (frente)" />
+          <FotoCampo name="doc_back" label="Documento (verso)" />
+          <FotoCampo name="selfie" label="Selfie do cliente" />
+        </div>
         <label className="block font-medium">
           PDF do contrato assinado (opcional)
           <input name="pdf" type="file" accept="application/pdf" className="mt-1 block w-full text-sm" />
         </label>
         <label className="flex items-start gap-2">
           <input type="checkbox" name="conferi" value="sim" required className="mt-1" />
-          <span>Conferi o contrato assinado, o documento e o rosto do cliente.</span>
+          <span>Conferi o documento e o rosto do cliente (e o contrato, se tiver).</span>
         </label>
-        <button disabled={pending} className={`${buttonStyles.primary} py-2`}>{pending ? "Salvando..." : "Marcar como assinado e avançar"}</button>
+        <button disabled={pending} className={`${buttonStyles.primary} py-2`}>{pending ? "Salvando..." : "Anexar e avançar para ativação"}</button>
         <Msg s={s} />
       </form>
     </details>

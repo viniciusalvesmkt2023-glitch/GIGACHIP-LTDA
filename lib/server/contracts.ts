@@ -576,8 +576,9 @@ export type ManualSignResult = { ok: boolean; message: string };
 export async function markContractSignedManually(
   staffId: string,
   orderId: string,
-  input: { reason: string; pdf: Uint8Array | null },
+  input: { reason: string; pdf: Uint8Array | null; images?: { kind: "doc_front" | "doc_back" | "selfie"; mime: string; bytes: Buffer }[] },
 ): Promise<ManualSignResult> {
+  const images = input.images ?? [];
   const reason = input.reason.trim().slice(0, 500);
   if (reason.length < 5) return { ok: false, message: "Escreva o motivo (ex.: assinou pela D4Sign enviada à mão)." };
   if (input.pdf && Buffer.from(input.pdf.subarray(0, 5)).toString() !== "%PDF-") {
@@ -620,11 +621,24 @@ export async function markContractSignedManually(
         values (${contractId}, ${encryptBytes(input.pdf, env().FIELD_ENCRYPTION_KEY)}, ${createHash("sha256").update(input.pdf).digest("hex")})
         on conflict (contract_id) do update set content_encrypted = excluded.content_encrypted, sha256 = excluded.sha256`;
     }
-    await tx`
+    const [check] = await tx<{ id: string }[]>`
       insert into public.identity_checks (order_id, provider, provider_reference, status, attempts, reviewed_by, decided_at)
       values (${orderId}, 'manual_fora_do_sistema', null, 'approved', 1, ${staffId}, now())
       on conflict (order_id) do update
-        set provider = 'manual_fora_do_sistema', status = 'approved', reviewed_by = ${staffId}, decided_at = now()`;
+        set provider = 'manual_fora_do_sistema', status = 'approved', reviewed_by = ${staffId}, decided_at = now()
+      returning id`;
+    // Documento/selfie que o cliente mandou pelo WhatsApp: guardados cifrados como os do cliente (90 dias)
+    if (images.length) {
+      await tx`delete from public.identity_files where identity_check_id = ${check.id}`;
+      for (const f of images) {
+        const [row] = await tx<{ id: string }[]>`
+          insert into public.identity_files (identity_check_id, kind, sha256, mime_type, size_bytes, delete_after)
+          values (${check.id}, ${f.kind}, ${createHash("sha256").update(f.bytes).digest("hex")}, ${f.mime},
+                  ${f.bytes.length}, now() + interval '90 days')
+          returning id`;
+        await tx`insert into public.identity_file_blobs (file_id, content_encrypted) values (${row.id}, ${encryptBytes(f.bytes, env().FIELD_ENCRYPTION_KEY)})`;
+      }
+    }
     // O banco passa o pedido para "pronto para ativação" quando pagamento, aparelho, contrato e identidade estão ok
     await tx`
       update public.orders
@@ -634,7 +648,7 @@ export async function markContractSignedManually(
       where id = ${orderId}`;
     await tx`
       insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
-      values (${staffId}, 'contrato_assinado_fora_do_sistema', 'orders', ${orderId}, ${tx.json({ motivo: reason, pdf: input.pdf !== null })})`;
+      values (${staffId}, 'contrato_assinado_fora_do_sistema', 'orders', ${orderId}, ${tx.json({ motivo: reason, pdf: input.pdf !== null, fotos: images.map((f) => f.kind) })})`;
   });
 
   const falta = o.device_status !== "confirmed" ? " Falta o registro do chip/eSIM do cliente para ficar pronto para ativar." : "";

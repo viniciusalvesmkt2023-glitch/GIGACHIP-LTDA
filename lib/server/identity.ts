@@ -87,7 +87,7 @@ export async function getIdentityReview(orderId: string): Promise<IdentityReview
   if (!check) return null;
   const files = await sql()<{ id: string; kind: IdentityKind; created_at: Date }[]>`
     select id, kind, created_at from public.identity_files
-    where identity_check_id = ${check.id} and deleted_at is null order by kind`;
+    where identity_check_id = ${check.id} and deleted_at is null order by array_position(array['doc_front','doc_back','selfie'], kind::text)`;
   return {
     checkId: check.id,
     provider: check.provider,

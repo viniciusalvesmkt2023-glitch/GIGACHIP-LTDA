@@ -1074,3 +1074,17 @@ Substitui os 20% de desconto por indicação. Pedido do dono:
 - Página **/indique**: no topo, no lugar do simulador, uma **animação** de celular (você manda o
   link → amigo responde → ativa → "+ R$ 50 no seu saldo"), só CSS, parada para quem pede menos
   movimento.
+
+## D76 — Documentos pelo WhatsApp e avisos por e-mail (2026-12-19)
+
+- **Anexar documentos e avançar**: a opção do pedido (antes "Assinou fora do sistema?", D46) virou
+  "Cliente mandou os documentos pelo WhatsApp ou assinou fora? Anexar e avançar". Além do motivo e
+  do PDF opcional do contrato, aceita **fotos do documento (frente e verso) e selfie**. As fotos
+  são reduzidas no navegador, guardadas **cifradas** como as do cliente (identity_files, 90 dias) e
+  aparecem no cartão "Identidade" do pedido (abrir fica na auditoria). Só dono/admin; auditoria
+  `contrato_assinado_fora_do_sistema` registra quais fotos foram anexadas (sem conteúdo). O fluxo
+  D28 continua o mesmo para o cliente; isto é a saída manual quando a assinatura online falha.
+- **Avisos por e-mail para o dono**: Configurações → "Avisos por e-mail" (endereço guardado em
+  app_settings, com botão de teste). Primeiro aviso: **cliente pediu o Pix da indicação** (nome,
+  valor e link do painel — sem chave Pix nem dados sensíveis). Depende do envio de e-mails (Resend)
+  configurado na Vercel.

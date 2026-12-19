@@ -178,3 +178,12 @@ export async function processEmails(limit = 5): Promise<{ sent: number; failed: 
   }
   return { sent, failed };
 }
+
+/** Aviso interno para o dono (ex.: pedido de Pix da indicação). Sem dados sensíveis (D76). */
+export function renderAvisoInterno(p: { title: string; lines: string[]; link: string; linkLabel: string }) {
+  const html = layout(
+    esc(p.title),
+    `${p.lines.map((l) => `<p style="line-height:1.6;margin:0 0 10px">${esc(l)}</p>`).join("")}${button(p.link, p.linkLabel)}`,
+  );
+  return { subject: p.title, html, text: `${p.title}\n\n${p.lines.join("\n")}\n\n${p.linkLabel}: ${p.link}` };
+}

@@ -390,10 +390,26 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
 
       <Card title="Identidade" icon={IdCard} badge={pill(o.identity_status)}>
         {identity?.provider === "manual_fora_do_sistema" ? (
-          <p className="text-sm">
-            ✅ Aprovada pela equipe: o cliente assinou <strong>fora do sistema</strong> (ex.: contrato mandado à mão). O motivo e quem
-            aprovou ficam na auditoria.
-          </p>
+          <div className="space-y-3 text-sm">
+            <p>
+              ✅ Aprovada pela equipe: o cliente concluiu <strong>fora do sistema</strong> (documentos pelo WhatsApp ou contrato
+              mandado à mão). O motivo e quem aprovou ficam na auditoria.
+            </p>
+            {identity.files.length > 0 &&
+              (canSee ? (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {identity.files.map((f) => (
+                    <a key={f.id} href={`/painel/arquivos/${f.id}`} target="_blank" rel="noopener noreferrer" className="block">
+                      <p className="mb-1 text-xs text-muted">{KIND[f.kind]}</p>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- imagem protegida, servida pelo painel */}
+                      <img src={`/painel/arquivos/${f.id}`} alt={KIND[f.kind]} className="h-48 w-full rounded-lg border border-border object-contain bg-surface" />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted">Sua função não permite ver documentos.</p>
+              ))}
+          </div>
         ) : identity?.provider === "clicksign" ? (
           <p className="text-sm">
             ✅ Validada automaticamente na assinatura do contrato: a Clicksign fez a <strong>biometria facial</strong> (foto do

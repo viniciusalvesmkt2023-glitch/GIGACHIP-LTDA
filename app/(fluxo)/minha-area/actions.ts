@@ -3,7 +3,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { customerWithActiveLine, requestRedemption } from "@/lib/server/indicacao";
+import { avisarPixPedido } from "@/lib/server/avisos";
 import { asaas } from "@/lib/integrations/asaas/client";
 import { ACCESS_COOKIE, currentOrderId } from "@/lib/server/customer-access";
 import { faturaDoPedido } from "@/lib/server/customer-area";
@@ -69,6 +71,9 @@ export async function resgatarIndicacaoAction(_p: ResgateState, fd: FormData): P
     kind,
     kind === "pix" ? { type: String(fd.get("chaveTipo") ?? ""), key: String(fd.get("chave") ?? "") } : undefined,
   );
-  if (r.ok) refresh();
+  if (r.ok) {
+    if (kind === "pix") after(() => avisarPixPedido(dono).catch((e) => console.error(`[aviso pix] ${e instanceof Error ? e.message : e}`)));
+    refresh();
+  }
   return r;
 }
