@@ -1056,7 +1056,8 @@ Substitui os 20% de desconto por indicação. Pedido do dono:
 - Recompensas antigas de 20% ainda pendentes viraram R$ 50 disponíveis.
 - Página pública **/indique** explica o programa; link no menu do site.
 - Avisos de WhatsApp com modelos novos (`_50`), que precisam ser aprovados pela Meta em Funis.
-- **Página inicial** (pedido do dono, para atrair quem quer contratar para indicar): bloco
-  "Cliente Gigachip ganha R$ 50 por amigo indicado" depois de "Por que a Gigachip", com um cartão
-  de saldo marcado como **exemplo**, botões "Quero ser cliente" e "Como funciona" (/indique), e o
-  selo "INDIQUE E GANHE R$ 50" na faixa de benefícios do topo.
+- **Página inicial** (pedido do dono, para atrair quem quer contratar para indicar): bloco azul
+  "Indicou, ativou, ganhou." depois de "Por que a Gigachip", com um **simulador** (1 a 10 amigos →
+  quanto ganharia, escrito "Simulação"), botões "Quero ser cliente e indicar" e "Como funciona"; e o
+  selo "INDIQUE E GANHE R$ 50" na faixa de benefícios do topo. A página **/indique** usa o mesmo
+  visual: topo azul com o simulador, linha do tempo dos 4 passos, "desconto ou Pix" e regras.

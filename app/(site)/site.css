@@ -2922,14 +2922,3 @@ html:has(.gc-site) {
   font-weight: 800;
   color: #e2440d;
 }
-/* Página "Indique e ganhe R$ 50" (D72) */
-.gc-site .ind-hero { background: radial-gradient(900px 400px at 50% -10%, rgb(52 251 166 / 0.18), transparent 70%); }
-.gc-site .ind-valor { background: linear-gradient(90deg, #0a82c7, #12b886); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.gc-site .ind-formas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; margin-top: 28px; font-weight: 700; color: #0f172a; }
-.gc-site .ind-formas span { display: inline-flex; align-items: center; gap: 6px; }
-.gc-site .ind-formas span:nth-child(2) { color: #94a3b8; font-weight: 600; }
-.gc-site .ind-passos { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-.gc-site .ind-passos li { position: relative; display: grid; gap: 8px; padding: 22px 20px; border-radius: 20px; background: #fff; border: 1px solid #e6ebf1; box-shadow: 0 10px 30px -18px rgb(15 23 42 / 0.25); }
-.gc-site .ind-passos strong { font-size: 17px; color: #0f172a; }
-.gc-site .ind-passos p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #475569; }
-.gc-site .ind-num { position: absolute; top: 16px; right: 18px; font-weight: 800; font-size: 13px; color: #94a3b8; }

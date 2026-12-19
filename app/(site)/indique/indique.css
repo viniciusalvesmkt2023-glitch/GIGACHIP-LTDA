@@ -1,0 +1,370 @@
+/* Página "Indique e ganhe R$ 50" (D72) — mesmo visual azul do bloco da página inicial */
+.gc-site .ind-topo {
+  padding-block: 64px 72px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.14) 1px, transparent 1.2px) 0 0 / 8px 8px,
+    radial-gradient(50% 80% at 100% 0%, rgb(52 251 166 / 0.4), transparent 70%),
+    linear-gradient(120deg, #0868a8, #0a82c7 45%, #01a3ec);
+}
+.gc-site .ind-topo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 48px;
+}
+.gc-site .ind-h1 {
+  margin-top: 18px;
+  color: #fff;
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.gc-site .ind-h1 span {
+  background: linear-gradient(90deg, #c6ff3d, #6ff7c0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gc-site .ind-sub {
+  max-width: 520px;
+  margin-top: 16px;
+  color: rgb(255 255 255 / 0.9);
+  font-size: 18px;
+  line-height: 1.55;
+}
+.gc-site .ind-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 30px;
+}
+.gc-site .ind-botoes-centro {
+  justify-content: center;
+}
+.gc-site .ind-btn-borda {
+  display: inline-flex;
+  align-items: center;
+  height: 56px;
+  padding-inline: 26px;
+  border: 2px solid rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  transition: background 0.2s ease;
+}
+.gc-site .ind-btn-borda:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* seções */
+.gc-site .ind-secao {
+  padding-block: 80px;
+  background: #fff;
+}
+.gc-site .ind-secao-cinza {
+  background: linear-gradient(180deg, #f3f9fd, #ffffff);
+}
+.gc-site .ind-eyebrow {
+  color: #0a82c7;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.gc-site .ind-h2 {
+  margin-top: 10px;
+  color: #0f172a;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.gc-site .ind-h2 span {
+  background: linear-gradient(90deg, #0a82c7, #12b886);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* linha do tempo */
+.gc-site .ind-linha {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin: 52px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gc-site .ind-linha::before {
+  content: "";
+  position: absolute;
+  top: 34px;
+  left: 12%;
+  right: 12%;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #01bafe, #12b886, #c6ff3d);
+}
+.gc-site .ind-linha li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.gc-site .ind-linha-ic {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  border: 3px solid #fff;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #0a82c7, #01a3ec);
+  color: #fff;
+  box-shadow: 0 14px 30px -12px rgb(10 130 199 / 0.6);
+}
+.gc-site .ind-linha-ic em {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+}
+.gc-site .ind-linha li.is-fim .ind-linha-ic {
+  background: #c6ff3d;
+  color: #04131f;
+  box-shadow: 0 0 0 6px rgb(198 255 61 / 0.25), 0 14px 30px -12px rgb(132 204 22 / 0.8);
+}
+.gc-site .ind-linha strong {
+  color: #0f172a;
+  font-size: 18px;
+}
+.gc-site .ind-linha p {
+  max-width: 240px;
+  margin: 0;
+  color: #475569;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* desconto ou Pix */
+.gc-site .ind-formas2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  max-width: 900px;
+  margin: 44px auto 0;
+}
+.gc-site .ind-formas2 article {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  height: 100%;
+  padding: 28px;
+  border: 1px solid #e2eef5;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 50px -30px rgb(15 23 42 / 0.3);
+}
+.gc-site .ind-formas2 h3 {
+  color: #0f172a;
+  font-size: 21px;
+  font-weight: 800;
+}
+.gc-site .ind-formas2 p {
+  margin: 0;
+  color: #475569;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.gc-site .ind-formas2-ic {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0a82c7, #01a3ec);
+  color: #fff;
+}
+.gc-site .ind-formas2-ic-pix {
+  background: linear-gradient(135deg, #12b886, #34d399);
+}
+.gc-site .ind-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 13px;
+  font-weight: 800;
+}
+.gc-site .ind-ou {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-weight: 800;
+}
+
+/* regras */
+.gc-site .ind-regras-wrap {
+  max-width: 820px;
+}
+.gc-site .ind-regras {
+  display: grid;
+  gap: 10px;
+  margin-top: 36px;
+}
+.gc-site .ind-regras details {
+  border: 1px solid #e2eef5;
+  border-radius: 18px;
+  background: #fff;
+  transition: box-shadow 0.2s ease;
+}
+.gc-site .ind-regras details[open] {
+  box-shadow: 0 18px 40px -28px rgb(10 130 199 / 0.45);
+}
+.gc-site .ind-regras summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.gc-site .ind-regras summary::-webkit-details-marker {
+  display: none;
+}
+.gc-site .ind-regras summary svg {
+  flex: none;
+  color: #0a82c7;
+  transition: transform 0.2s ease;
+}
+.gc-site .ind-regras details[open] summary svg {
+  transform: rotate(45deg);
+}
+.gc-site .ind-regras p {
+  margin: 0;
+  padding: 0 22px 20px;
+  color: #475569;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* chamada final */
+.gc-site .ind-final {
+  padding-block: 72px;
+  color: #fff;
+  text-align: center;
+  background:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.14) 1px, transparent 1.2px) 0 0 / 8px 8px,
+    linear-gradient(120deg, #0868a8, #0a82c7, #01a3ec, #33c9ff);
+}
+.gc-site .ind-final h2 {
+  color: #fff;
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.gc-site .ind-final h2 span {
+  background: linear-gradient(90deg, #c6ff3d, #6ff7c0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gc-site .ind-final p {
+  margin-top: 10px;
+  color: rgb(255 255 255 / 0.9);
+  font-size: 17px;
+}
+
+@media (max-width: 900px) {
+  .gc-site .ind-topo-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+  .gc-site .ind-h1 {
+    font-size: 36px;
+  }
+  .gc-site .ind-h2,
+  .gc-site .ind-final h2 {
+    font-size: 30px;
+  }
+  .gc-site .ind-linha {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+  .gc-site .ind-linha::before {
+    top: 30px;
+    bottom: 30px;
+    left: 34px;
+    right: auto;
+    width: 3px;
+    height: auto;
+    background: linear-gradient(180deg, #01bafe, #12b886, #c6ff3d);
+  }
+  .gc-site .ind-linha li {
+    grid-template-columns: 70px minmax(0, 1fr);
+    justify-items: start;
+    column-gap: 16px;
+    row-gap: 2px;
+    text-align: left;
+  }
+  .gc-site .ind-linha-ic {
+    grid-row: span 2;
+    margin-bottom: 0;
+  }
+  .gc-site .ind-linha strong {
+    align-self: end;
+  }
+  .gc-site .ind-formas2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gc-site .ind-ou {
+    justify-self: center;
+  }
+}
+@media (max-width: 760px) {
+  .gc-site .ind-topo {
+    padding-block: 44px 56px;
+  }
+  .gc-site .ind-secao {
+    padding-block: 56px;
+  }
+  .gc-site .ind-botoes .ih-btn,
+  .gc-site .ind-btn-borda {
+    width: 100%;
+    justify-content: center;
+  }
+}
