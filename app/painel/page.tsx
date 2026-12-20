@@ -73,7 +73,7 @@ function Delta({ v }: { v: number | null }) {
   );
 }
 
-type Kpi = { label: string; value: string; icon: LucideIcon; tone: string; delta?: number | null; sub?: string; spark?: number[]; href?: string; hero?: boolean };
+type Kpi = { label: string; value: string; icon: LucideIcon; tone: string; delta?: number | null; sub?: string; det?: string; spark?: number[]; href?: string; hero?: boolean };
 
 function KpiCard({ k }: { k: Kpi }) {
   const Icon = k.icon;
@@ -86,6 +86,7 @@ function KpiCard({ k }: { k: Kpi }) {
         <span className="vg-kpi-label">{k.label}</span>
       </div>
       <strong className="vg-kpi-value">{k.value}</strong>
+      {k.det && <span className="vg-kpi-det">{k.det}</span>}
       {k.delta !== undefined ? <Delta v={k.delta} /> : <span className="vg-delta">{k.sub}</span>}
       {k.spark && <Sparkline values={k.spark} />}
     </>
@@ -135,7 +136,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
   const tarefas = todo.filter((t) => t.value > 0);
 
   const kpis: Kpi[] = [
-    { label: "Faturamento", hero: true, value: formatBRL(N?.receita ?? 0), icon: CircleDollarSign, tone: "vg-g-glass", delta: N ? variacao(N.receita, N.receita_ant) : 0, spark: serie.map((p) => p.receitaCents) },
+    {
+      label: "Faturamento", hero: true, value: formatBRL(N?.receita ?? 0), icon: CircleDollarSign, tone: "vg-g-glass",
+      delta: N ? variacao(N.receita, N.receita_ant) : 0, spark: serie.map((p) => p.receitaCents),
+      det: N && N.renovacoes > 0 ? `${formatBRL(N.receita - N.receita_renov)} em vendas novas · ${formatBRL(N.receita_renov)} em renovações` : undefined,
+    },
     { label: "Vendas novas", value: String(N?.vendas ?? 0), icon: ShoppingBag, tone: "vg-g-green", delta: N ? variacao(N.vendas, N.vendas_ant) : 0, spark: serie.map((p) => p.vendas) },
     { label: "Receita mensal recorrente", value: formatBRL(N?.mrr ?? 0), icon: Repeat, tone: "vg-g-purple", sub: `${N?.mrr_linhas ?? 0} ${N?.mrr_linhas === 1 ? "linha vendida" : "linhas vendidas"} pelo painel` },
     { label: "Linhas ativas", value: String(N?.linhas_ativas ?? 0), icon: Smartphone, tone: "vg-g-teal", sub: `+${N?.ativadas ?? 0} ativadas no período`, href: "/painel/linhas" },
@@ -174,7 +179,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
             <div className="vg-card-head">
               <div>
                 <h2>Receita</h2>
-                <p>{periodo.rotulo} · {N?.pagamentos ?? 0} {N?.pagamentos === 1 ? "pagamento recebido" : "pagamentos recebidos"}</p>
+                <p>
+                  {periodo.rotulo} · {N?.vendas ?? 0} {N?.vendas === 1 ? "venda nova" : "vendas novas"} · {N?.renovacoes ?? 0}{" "}
+                  {N?.renovacoes === 1 ? "renovação" : "renovações"}
+                </p>
               </div>
               <span className="vg-big">{formatBRL(N?.receita ?? 0)}</span>
             </div>
@@ -235,15 +243,15 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
           <section className="vg-card">
             <div className="vg-card-head">
               <div>
-                <h2>Últimas vendas</h2>
-                <p>Pagamentos confirmados</p>
+                <h2>Últimos pagamentos</h2>
+                <p>Vendas novas e renovações</p>
               </div>
               <Link href="/painel/pedidos" className="vg-link">
                 Ver pedidos <ArrowRight size={13} />
               </Link>
             </div>
             {(N?.ultimas.length ?? 0) === 0 ? (
-              <p className="vg-muted">Nenhuma venda ainda.</p>
+              <p className="vg-muted">Nenhum pagamento ainda.</p>
             ) : (
               <ul className="vg-feed">
                 {N!.ultimas.map((v) => (
@@ -253,6 +261,9 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel">["s
                       <span className="vg-feed-t">
                         <b>{v.nome.split(/\s+/).slice(0, 2).join(" ")}</b>
                         <small>
+                          <span className={`vg-tipo ${v.primeira ? "is-nova" : "is-renov"}`}>
+                            {v.primeira ? "Venda nova" : `Renovação · ${Math.max(v.numero, 2)}ª mensalidade`}
+                          </span>{" "}
                           Pedido {shortOrderNumber(v.code)} · {v.plano.replace(/^Plano\s+/i, "")} · {v.sim === "esim" ? "eSIM" : "Chip"}
                           {v.watch ? " · 📺 Watch" : ""}
                         </small>

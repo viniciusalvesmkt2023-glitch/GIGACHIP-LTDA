@@ -1088,3 +1088,15 @@ Substitui os 20% de desconto por indicação. Pedido do dono:
   app_settings, com botão de teste). Primeiro aviso: **cliente pediu o Pix da indicação** (nome,
   valor e link do painel — sem chave Pix nem dados sensíveis). Depende do envio de e-mails (Resend)
   configurado na Vercel.
+
+## D77 — Renovações separadas das vendas novas (2026-12-20)
+
+Na 1ª renovação, o gráfico da Visão geral subiu sem dizer o que era e pareceu erro. Agora:
+- **Faturamento** mostra "R$ X em vendas novas · R$ Y em renovações" (quando houver renovação).
+- **Gráfico "Receita"**: o subtítulo diz "N vendas novas · N renovações" e o detalhe ao passar o
+  mouse mostra a renovação separada (linha roxa).
+- **"Últimos pagamentos"** (antes "Últimas vendas") lista vendas novas e renovações, com a etiqueta
+  "Venda nova" ou "Renovação · 2ª mensalidade".
+- **Pedido → Plano e pagamento**: lista "Mensalidades" (1ª = venda nova; seguintes = renovação),
+  com vencimento, data do pagamento e situação; o selo do cartão mostra "N renovações".
+Renovação = pagamento confirmado que não é a 1ª mensalidade (`payments.is_first_payment = false`).

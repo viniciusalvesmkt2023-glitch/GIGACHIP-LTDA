@@ -3,7 +3,7 @@ import Link from "@/app/painel/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
-import { deviceNumbers, getOrderDetail, revealSensitive, STATUS_LABEL } from "@/lib/server/admin";
+import { deviceNumbers, getOrderDetail, orderPayments, revealSensitive, STATUS_LABEL } from "@/lib/server/admin";
 import { headers } from "next/headers";
 import { getContractInfo } from "@/lib/server/contracts";
 import { getIdentityReview } from "@/lib/server/identity";
@@ -78,6 +78,7 @@ const telefone = (e164: string) => {
 };
 
 const TZ = "America/Sao_Paulo";
+const hojeIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const curto = (d: Date | null) =>
   d ? d.toLocaleString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
 const haQuanto = (d: Date) => {
@@ -127,7 +128,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
   const temLinha = ["ativado", "pronto_para_ativacao", "em_ativacao"].includes(o.status);
   const ip = canSee ? ((await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null) : null;
   // Tudo ao mesmo tempo (antes era uma consulta depois da outra — cada uma é uma ida e volta ao banco)
-  const [identity, contract, [act, estoque, naPlanilha], line, qr, ind, sheetLigada, reopen, nums, cpf] = await Promise.all([
+  const [identity, contract, [act, estoque, naPlanilha], line, qr, ind, sheetLigada, reopen, nums, cpf, mensalidades] = await Promise.all([
     getIdentityReview(id),
     getContractInfo(id),
     canActivate || canSwap
@@ -142,7 +143,9 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
     // CPF e números do aparelho já abertos (sem precisar clicar em "ver") para quem pode ver — ficam na auditoria
     canSee && o.has_device ? deviceNumbers(staff, id, ip).catch(() => null) : Promise.resolve(null),
     canSee ? revealSensitive(staff, id, "cpf", ip).catch(() => null) : Promise.resolve(null),
+    orderPayments(id).catch(() => []),
   ]);
+  const renovacoesPagas = mensalidades.filter((m) => !m.primeira && ["confirmed", "received"].includes(m.status)).length;
   const sheetOn = sheetLigada && (canActivate || Boolean(line));
   // Linhas que já estão na planilha com o nome do cliente vêm primeiro
   const numbers = [
@@ -511,7 +514,11 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
           </dl>
           {canSee && o.status !== "ativado" && <div className="od2-more"><ChangeEmailForm action={changeEmailAction} orderId={o.id} current={o.email} /></div>}
         </Card>
-        <Card title="Plano e pagamento" icon={CreditCard} badge={pill(o.payment_status)}>
+        <Card
+          title="Plano e pagamento"
+          icon={CreditCard}
+          badge={renovacoesPagas > 0 ? { text: `${renovacoesPagas} ${renovacoesPagas === 1 ? "renovação" : "renovações"}`, tone: "ok" } : pill(o.payment_status)}
+        >
           <div className="od2-price">
             <b>{formatBRL(totalMensalCents(o.monthly_price_cents, o.watch_tv_cents, o.watch_tv_status ?? null))}</b>
             <span>/mês</span>
@@ -526,6 +533,34 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
             <Kv k="Criado em">{curto(o.created_at) ?? "—"}</Kv>
             <Kv k="Pronto em">{curto(o.ready_at) ?? "—"}</Kv>
           </dl>
+          {mensalidades.length > 0 && (
+            <div className="od2-mens">
+              <p className="od2-mens-t">Mensalidades</p>
+              <ul>
+                {mensalidades.map((m) => {
+                  const paga = ["confirmed", "received"].includes(m.status);
+                  const atrasada = !paga && (m.status === "overdue" || (m.status === "pending" && m.dueDate < hojeIso()));
+                  return (
+                    <li key={m.id}>
+                      <span className={`od2-mens-tipo ${m.primeira ? "is-nova" : "is-renov"}`}>
+                        {m.primeira ? "Venda nova" : `Renovação`}
+                      </span>
+                      <span className="od2-mens-info">
+                        <b>{m.numero}ª mensalidade · {formatBRL(m.valor)}</b>
+                        <small>
+                          vence {m.dueDate.split("-").reverse().join("/")}
+                          {m.paidAt ? ` · paga em ${curto(m.paidAt)}` : ""}
+                        </small>
+                      </span>
+                      <span className={`od2-mens-st ${paga ? "is-ok" : atrasada ? "is-bad" : m.status === "refunded" || m.status === "chargeback" ? "is-off" : "is-wait"}`}>
+                        {paga ? "Paga" : atrasada ? "Vencida" : m.status === "refunded" ? "Estornada" : m.status === "chargeback" ? "Contestada" : "Em aberto"}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </Card>
         <Card title={o.sim_type === "esim" ? "Aparelho (eSIM)" : "Chip físico"} icon={Smartphone} badge={pill(o.device_status)}>
           {o.has_device ? (

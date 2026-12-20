@@ -1170,6 +1170,26 @@ html[data-tema="escuro"] .rc-axis span {
 html[data-tema="escuro"] .rc .sr-only {
     border: 0
 }
+html[data-tema="escuro"] .vg-kpi-det {
+    color: var(--vg-muted)
+}
+html[data-tema="escuro"] .vg-kpi.is-hero .vg-kpi-det {
+    color: rgb(255 255 255 / 0.85)
+}
+html[data-tema="escuro"] .vg-tipo.is-nova {
+    background: #1e3226;
+    color: #7cb98b
+}
+html[data-tema="escuro"] .vg-tipo.is-renov {
+    background: #312e3b;
+    color: #b091ff
+}
+html[data-tema="escuro"] .rc-tip-r {
+    color: #c4b5fd
+}
+html[data-tema="escuro"] .rc-tip i.is-r {
+    border-top-color: #a78bfa
+}
 
 /* ---- pedidos/pedidos.css ---- */
 html[data-tema="escuro"] .od2 {
@@ -1867,6 +1887,41 @@ html[data-tema="escuro"] .pl2-hint {
     background: #212b3b;
     border: 1px solid #384454;
     color: #9caabd
+}
+html[data-tema="escuro"] .od2-mens {
+    border-top: 1px solid var(--pn-line, #384354)
+}
+html[data-tema="escuro"] .od2-mens-t {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .od2-mens li {
+    background: #1f2939
+}
+html[data-tema="escuro"] .od2-mens-tipo.is-nova {
+    background: #1e3226;
+    color: #7cb98b
+}
+html[data-tema="escuro"] .od2-mens-tipo.is-renov {
+    background: #312e3b;
+    color: #b091ff
+}
+html[data-tema="escuro"] .od2-mens-info b {
+    color: #bec8df
+}
+html[data-tema="escuro"] .od2-mens-info small {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .od2-mens-st.is-ok {
+    color: #65b277
+}
+html[data-tema="escuro"] .od2-mens-st.is-bad {
+    color: #f57367
+}
+html[data-tema="escuro"] .od2-mens-st.is-wait {
+    color: #d78151
+}
+html[data-tema="escuro"] .od2-mens-st.is-off {
+    color: #7b8899
 }
 
 /* ---- linhas/linhas.css ---- */

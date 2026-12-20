@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
  * em cinza tracejado, para comparar. "Hoje" mostra a receita ACUMULADA hora a hora (vs ontem);
  * períodos maiores mostram a receita de cada dia. Uma escala só; detalhe ao passar o mouse/tocar.
  */
-export type Ponto = { bucket: string; receitaCents: number; vendas: number };
+export type Ponto = { bucket: string; receitaCents: number; vendas: number; renovCents?: number; renovacoes?: number };
 
 const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const compacto = (c: number) => {
@@ -95,6 +95,10 @@ export function RevenueChart({
   const valorA = i !== null && i <= ateIndice ? va[i]! : null;
   const valorP = i !== null ? vp[i] ?? null : null;
   const vendasA = i !== null && i <= ateIndice ? (acumulado ? atual.slice(0, i + 1).reduce((s, p) => s + p.vendas, 0) : atual[i]!.vendas) : null;
+  // renovações (mensalidades depois da 1ª) no ponto escolhido — D77
+  const trecho = i !== null && i <= ateIndice ? (acumulado ? atual.slice(0, i + 1) : [atual[i]!]) : [];
+  const renovA = trecho.reduce((s, p) => s + (p.renovacoes ?? 0), 0);
+  const renovCentsA = trecho.reduce((s, p) => s + (p.renovCents ?? 0), 0);
 
   return (
     <div className="rc">
@@ -143,8 +147,13 @@ export function RevenueChart({
                 <strong>{rotulo(atual[i]!.bucket, porHora, true)}</strong>
                 <span className="rc-tip-a">
                   <i className="is-a" /> {valorA !== null ? brl(valorA) : "—"}
-                  {vendasA !== null && <small> · {vendasA} {vendasA === 1 ? "venda" : "vendas"}</small>}
+                  {vendasA !== null && <small> · {vendasA} {vendasA === 1 ? "venda nova" : "vendas novas"}</small>}
                 </span>
+                {renovA > 0 && (
+                  <span className="rc-tip-r">
+                    <i className="is-r" /> {renovA} {renovA === 1 ? "renovação" : "renovações"}: {brl(renovCentsA)}
+                  </span>
+                )}
                 <span className="rc-tip-p">
                   <i className="is-p" /> {rotuloAnterior}: {valorP !== null ? brl(valorP) : "—"}
                 </span>

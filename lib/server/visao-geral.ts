@@ -9,13 +9,16 @@ import { MIN_OVERDUE_KEY } from "./inadimplencia";
 export async function overviewNumbers(de: string, ate: string) {
   const [k, ultimas] = await Promise.all([
     overviewKpis(de, ate),
-    sql()<{ id: string; code: string; nome: string; plano: string; valor: number; paid_at: Date; status: string; sim: string; watch: boolean }[]>`
-      select o.id, o.code, c.full_name as nome, o.plan_snapshot->>'name' as plano, p.amount_cents as valor, o.paid_at,
-             o.status::text as status, o.sim_type::text as sim, o.watch_tv_cents is not null as watch
-      from public.orders o join public.customers c on c.id = o.customer_id
-      join public.payments p on p.order_id = o.id and p.is_first_payment
-      where o.paid_at is not null
-      order by o.paid_at desc limit 6`,
+    // Últimos pagamentos: venda nova (1ª mensalidade) ou renovação (2ª, 3ª… mensalidade) — D77
+    sql()<{ id: string; code: string; nome: string; plano: string; valor: number; paid_at: Date; status: string; sim: string; watch: boolean; primeira: boolean; numero: number }[]>`
+      select o.id, o.code, c.full_name as nome, o.plan_snapshot->>'name' as plano, p.amount_cents as valor, p.paid_at,
+             o.status::text as status, o.sim_type::text as sim, o.watch_tv_cents is not null as watch,
+             p.is_first_payment as primeira,
+             (select count(*)::int from public.payments p2
+               where p2.order_id = p.order_id and p2.status in ('confirmed', 'received') and p2.due_date <= p.due_date) as numero
+      from public.payments p join public.orders o on o.id = p.order_id join public.customers c on c.id = o.customer_id
+      where p.status in ('confirmed', 'received') and p.paid_at is not null
+      order by p.paid_at desc limit 6`,
   ]);
   return { ...k, ultimas };
 }
@@ -26,7 +29,7 @@ export async function overviewNumbers(de: string, ate: string) {
  */
 export async function overviewKpis(de: string, ate: string) {
   const [k] = await sql()<{
-    receita: number; receita_ant: number; vendas: number; vendas_ant: number; pagamentos: number;
+    receita: number; receita_ant: number; vendas: number; vendas_ant: number; pagamentos: number; renovacoes: number; receita_renov: number;
     ativadas: number; ativadas_ant: number; mrr: number; mrr_linhas: number; linhas_ativas: number; linhas_disp: number; linhas_bloq: number;
     nao_lidas: number;
     prontos: number; pendencias: number; identidades: number; recebido_total: number; bloquear: number; desbloquear: number;
@@ -51,6 +54,11 @@ export async function overviewKpis(de: string, ate: string) {
         where p.status in ('confirmed', 'received') and p.is_first_payment and p.paid_at >= a.ini and p.paid_at < a.fim) as vendas_ant,
       (select count(*)::int from public.payments p, j
         where p.status in ('confirmed', 'received') and p.paid_at >= j.ini and p.paid_at < j.fim) as pagamentos,
+      -- renovações = mensalidades depois da 1ª (D77)
+      (select count(*)::int from public.payments p, j
+        where p.status in ('confirmed', 'received') and not p.is_first_payment and p.paid_at >= j.ini and p.paid_at < j.fim) as renovacoes,
+      (select coalesce(sum(p.amount_cents), 0)::int from public.payments p, j
+        where p.status in ('confirmed', 'received') and not p.is_first_payment and p.paid_at >= j.ini and p.paid_at < j.fim) as receita_renov,
       (select count(*)::int from public.orders o, j where o.activated_at >= j.ini and o.activated_at < j.fim) as ativadas,
       (select count(*)::int from public.orders o, a where o.activated_at >= a.ini and o.activated_at < a.fim) as ativadas_ant,
       -- receita mensal recorrente: só as linhas vendidas pelo painel (pedido ativado, linha ativa);

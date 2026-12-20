@@ -224,7 +224,7 @@ export async function salesSeries(staff: Staff, de: string, ate: string, agrupar
  */
 export async function vendasPorPeriodo(de: string, ate: string, agrupar: "hora" | "dia") {
   const passo = agrupar === "hora" ? "1 hour" : "1 day";
-  const rows = await sql()<{ bucket: string; receita_cents: number; vendas: number }[]>`
+  const rows = await sql()<{ bucket: string; receita_cents: number; vendas: number; renov_cents: number; renovacoes: number }[]>`
     with janela as (
       select (${de}::date)::timestamp as ini, (${ate}::date + 1)::timestamp as fim
     ), baldes as (
@@ -239,10 +239,12 @@ export async function vendasPorPeriodo(de: string, ate: string, agrupar: "hora" 
     )
     select to_char(baldes.b, 'YYYY-MM-DD"T"HH24') as bucket,
            coalesce(sum(pagos.amount_cents), 0)::int as receita_cents,
-           count(*) filter (where pagos.is_first_payment)::int as vendas
+           count(*) filter (where pagos.is_first_payment)::int as vendas,
+           coalesce(sum(pagos.amount_cents) filter (where not pagos.is_first_payment), 0)::int as renov_cents,
+           count(*) filter (where pagos.is_first_payment = false)::int as renovacoes
     from baldes left join pagos on pagos.b = baldes.b
     group by baldes.b order by baldes.b`;
-  return rows.map((r) => ({ bucket: r.bucket, receitaCents: r.receita_cents, vendas: r.vendas }));
+  return rows.map((r) => ({ bucket: r.bucket, receitaCents: r.receita_cents, vendas: r.vendas, renovCents: r.renov_cents, renovacoes: r.renovacoes }));
 }
 
 /** Quantos pedidos em cada status (filtros da lista de pedidos). */
@@ -262,4 +264,13 @@ export async function orderStatusCounts(staff: Staff): Promise<Record<string, nu
     add(r.status, r.n);
   }
   return c;
+}
+
+/** Mensalidades do pedido (1ª = venda nova; as seguintes = renovações) — D77. */
+export async function orderPayments(orderId: string) {
+  const rows = await sql()<{ id: string; due_date: string; amount_cents: number; status: string; paid_at: Date | null; first: boolean }[]>`
+    select id, due_date::text, amount_cents, status::text, paid_at, is_first_payment as first
+    from public.payments where order_id = ${orderId} and status <> 'cancelled'
+    order by due_date, created_at`;
+  return rows.map((p, i) => ({ id: p.id, numero: i + 1, dueDate: p.due_date, valor: p.amount_cents, status: p.status, paidAt: p.paid_at, primeira: p.first }));
 }
