@@ -3195,6 +3195,10 @@ html[data-tema="escuro"] .tg2-msg.is-ok {
 html[data-tema="escuro"] .tg2-msg.is-err {
     color: #f57367
 }
+html[data-tema="escuro"] .tg2-id {
+    background: #1f2a39;
+    color: #67b293
+}
 
 /* ---- ajustes feitos à mão (fundo da página, Tailwind e campos) ---- */
 html[data-tema="escuro"] {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeBrMobile } from "./validators";
+import { checkEid, checkIccid, isValidImei, normalizeBrMobile } from "./validators";
 
 /**
  * Teste grátis de 24 horas (D78). A pessoa pede pelo site; a equipe libera a linha à mão na Vivo
@@ -9,7 +9,7 @@ import { normalizeBrMobile } from "./validators";
 export const TRIAL_HOURS = 24;
 export const TRIAL_ACTIVATION_HOURS = 2;
 /** Pedidos por aparelho/rede por dia (contra robô). */
-export const TRIAL_MAX_PER_IP_DAY = 5;
+export const TRIAL_MAX_PER_IP_DAY = 3;
 
 export type TrialStatus = "novo" | "em_teste" | "convertido" | "encerrado";
 export const TRIAL_STATUS_LABEL: Record<TrialStatus, string> = {
@@ -84,3 +84,22 @@ export function trialWhatsappText(nome: string, simType: "esim" | "physical"): s
     ? `Olá, ${primeiro}! Aqui é da Gigachip 😊 Recebemos seu pedido de teste grátis de 24 horas com eSIM. Já vamos preparar a sua linha e te mandar o QR Code por aqui.`
     : `Olá, ${primeiro}! Aqui é da Gigachip 😊 Recebemos seu pedido de teste grátis de 24 horas com chip físico. Já vamos ativar a linha no seu chip e te aviso por aqui.`;
 }
+
+/** Números do aparelho/chip lidos da imagem (OCR no navegador): só os que passam na conferência. */
+export type TrialDeviceIds = { eid: string | null; imeis: string[]; iccid: string | null };
+
+export function cleanDeviceIds(raw: { eid?: string; imeis?: string; iccid?: string }): TrialDeviceIds {
+  const so = (v?: string) => (v ?? "").replace(/\D/g, "");
+  const eid = so(raw.eid);
+  const iccid = so(raw.iccid);
+  const imeis = [...new Set((raw.imeis ?? "").split(",").map(so).filter((i) => isValidImei(i)))].slice(0, 4);
+  return {
+    eid: checkEid(eid).ok ? eid : null,
+    imeis,
+    iccid: checkIccid(iccid).ok ? iccid : null,
+  };
+}
+
+/** Mensagem para quem já fez o teste grátis (um por pessoa). */
+export const TRIAL_ALREADY_USED =
+  "O teste grátis é um por pessoa, e já encontramos um teste seu. Gostou da Gigachip? Escolha seu plano ou fale com a gente no WhatsApp.";

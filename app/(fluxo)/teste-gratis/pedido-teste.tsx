@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { AlertTriangle, ArrowRight, Check, Clock, Copy, Cpu, ImageUp, LoaderCircle, MessageCircle, QrCode } from "lucide-react";
-import { parseTrialInput, TRIAL_ACTIVATION_HOURS, TRIAL_HOURS, type TrialInput } from "@/lib/domain/teste-gratis";
+import { parseTrialInput, TRIAL_ACTIVATION_HOURS, TRIAL_ALREADY_USED, TRIAL_HOURS, type TrialInput } from "@/lib/domain/teste-gratis";
+import { whatsappLink } from "@/components/whatsapp";
 import { CelularGuia, detectarSistema, type Sistema } from "../ativacao/esim-guia";
-import { ERRO_IMAGEM, imagemParaEnviar, PASSOS_ESIM, VersoChip } from "../ativacao/registro";
-import { pedirTesteAction, type PedirTesteState } from "./actions";
+import { ERRO_IMAGEM, imagemParaEnviar, PASSOS_ESIM, readNumbers, VersoChip } from "../ativacao/registro";
+import { checarTesteAction, pedirTesteAction, type PedirTesteState } from "./actions";
 
 type Erros = Partial<Record<keyof TrialInput | "form" | "imagem", string>>;
 type Plano = { slug: string; nome: string };
@@ -112,6 +113,13 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [resultado, setResultado] = useState<Extract<PedirTesteState, { ok: true }> | null>(null);
   const [pending, start] = useTransition();
+  const [bloqueado, setBloqueado] = useState(false);
+  // Leitura dos números do print/foto no navegador (OCR): vira "impressão digital" contra pedido repetido (D79)
+  const leitura = useRef<Promise<{ imeis: string[]; eid: string | null; iccid: string | null } | null> | null>(null);
+  const escolherImagem = (f: File | null) => {
+    setArquivo(f);
+    leitura.current = f ? readNumbers(f).catch(() => null) : null;
+  };
   const detectado = useSyncExternalStore(semAssinatura, detectarSistema, () => "android" as Sistema);
   const [os, setOs] = useState<Sistema | null>(null);
   const sistema = os ?? detectado;
@@ -147,7 +155,20 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
     fd.set("site", dados.site);
     if (!semImagem && arquivo) fd.set("imagem", arquivo);
     start(async () => {
+      if (!semImagem && leitura.current) {
+        const lido = await Promise.race([leitura.current, new Promise<null>((ok) => window.setTimeout(() => ok(null), 9000))]);
+        if (lido) {
+          fd.set("eid", lido.eid ?? "");
+          fd.set("imeis", lido.imeis.join(","));
+          fd.set("iccid", lido.iccid ?? "");
+        }
+      }
       const r = await pedirTesteAction(fd);
+      if (!r.ok && r.jaTestou) {
+        setBloqueado(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
       if (r.ok) {
         setResultado(r);
         setEtapa(3);
@@ -158,6 +179,30 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
       }
     });
   };
+
+  if (bloqueado) {
+    const wa = whatsappLink("Olá! Já fiz o teste grátis da Gigachip e quero contratar.");
+    return (
+      <div className="tg-ok">
+        <span className="tg-ok-ic tg-ok-ic-bloq">
+          <AlertTriangle size={28} />
+        </span>
+        <p className="ck-kicker">Teste grátis</p>
+        <h1 className="ck-title">Você já fez o seu teste grátis</h1>
+        <p className="ck-sub">{TRIAL_ALREADY_USED}</p>
+        <div className="tg-bloq-botoes">
+          <Link href="/#planos" className="ck-btn">
+            Ver os planos <ArrowRight size={18} />
+          </Link>
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="ck-back">
+              <MessageCircle size={17} /> Falar no WhatsApp
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (etapa === 3 && resultado) {
     return (
@@ -221,10 +266,17 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (validar()) {
-              setEtapa(2);
+            if (!validar()) return;
+            start(async () => {
+              // Um teste por pessoa (D79): já testou com este WhatsApp ou e-mail? Avisa logo.
+              const c = await checarTesteAction(dados.phone, dados.email).catch(() => ({ jaTestou: false, aberto: null }));
+              if (c.jaTestou) setBloqueado(true);
+              else if (c.aberto) {
+                setResultado({ ok: true, numero: c.aberto, repetido: true });
+                setEtapa(3);
+              } else setEtapa(2);
               window.scrollTo({ top: 0, behavior: "smooth" });
-            }
+            });
           }}
         >
           <p className="ck-kicker">Teste grátis por {TRIAL_HOURS} horas</p>
@@ -304,8 +356,16 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
           {erros.aceite && <p className="ck-error">{erros.aceite}</p>}
           {erros.form && <p className="ck-error">{erros.form}</p>}
 
-          <button type="submit" className="ck-btn">
-            Continuar <ArrowRight size={18} />
+          <button type="submit" className="ck-btn" disabled={pending}>
+            {pending ? (
+              <>
+                <LoaderCircle size={18} className="animate-spin" /> Conferindo…
+              </>
+            ) : (
+              <>
+                Continuar <ArrowRight size={18} />
+              </>
+            )}
           </button>
         </form>
       )}
@@ -366,7 +426,7 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
             <div>
               <h2 className="eg-title mt-6">Agora envie o print</h2>
               <p className="eg-desc">Escolha na galeria o print da tela com o EID e o IMEI.</p>
-              <Imagem rotulo="Escolher o print" erro={erros.imagem} onPronta={(f) => setArquivo(f)} />
+              <Imagem rotulo="Escolher o print" erro={erros.imagem} onPronta={(f) => escolherImagem(f)} />
               <Enviar pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setPasso(PASSOS_ESIM.length)} />
             </div>
           )}
@@ -393,7 +453,7 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
             </div>
             <VersoChip />
           </div>
-          <Imagem rotulo="Escolher a foto do chip" erro={erros.imagem} onPronta={(f) => setArquivo(f)} />
+          <Imagem rotulo="Escolher a foto do chip" erro={erros.imagem} onPronta={(f) => escolherImagem(f)} />
           <Enviar pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setEtapa(1)} />
         </div>
       )}

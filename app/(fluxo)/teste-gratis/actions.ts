@@ -3,12 +3,25 @@
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { MAX_DEVICE_ORIGINAL_BYTES, sniffDeviceImage } from "@/lib/domain/image-check";
-import { parseTrialInput, type TrialInput } from "@/lib/domain/teste-gratis";
-import { avisarTesteGratis, createTrial } from "@/lib/server/teste-gratis";
+import { cleanDeviceIds, parseTrialInput, type TrialInput } from "@/lib/domain/teste-gratis";
+import { normalizeBrMobile } from "@/lib/domain/validators";
+import { avisarTesteGratis, createTrial, trialHistory } from "@/lib/server/teste-gratis";
 
 export type PedirTesteState =
   | { ok: true; numero: number; repetido: boolean }
-  | { ok: false; message?: string; errors?: Partial<Record<keyof TrialInput | "form" | "imagem", string>> };
+  | { ok: false; message?: string; jaTestou?: boolean; errors?: Partial<Record<keyof TrialInput | "form" | "imagem", string>> };
+
+/**
+ * Primeira etapa (D79): este WhatsApp ou e-mail já fez o teste? Avisa logo, antes de a pessoa
+ * preencher o resto. Pedido ainda aberto volta o número dele.
+ */
+export async function checarTesteAction(phone: string, email: string): Promise<{ jaTestou: boolean; aberto: number | null }> {
+  const fone = normalizeBrMobile(String(phone ?? ""));
+  const mail = String(email ?? "").trim().toLowerCase().slice(0, 200);
+  if (!fone || !mail.includes("@")) return { jaTestou: false, aberto: null };
+  const h = await trialHistory(fone, mail);
+  return { jaTestou: h.usado && !h.aberto, aberto: h.aberto };
+}
 
 /** Pedido de teste grátis pelo site (D78). Público: valida tudo, anti-robô e limite por conexão. */
 export async function pedirTesteAction(fd: FormData): Promise<PedirTesteState> {
@@ -35,8 +48,10 @@ export async function pedirTesteAction(fd: FormData): Promise<PedirTesteState> {
   }
 
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || null;
-  const r = await createTrial(parsed.data, image, ip);
-  if (!r.ok) return { ok: false, message: r.message };
+  // Números lidos da imagem no navegador (OCR): viram "impressão digital" para o bloqueio (D79)
+  const ids = cleanDeviceIds({ eid: String(fd.get("eid") ?? ""), imeis: String(fd.get("imeis") ?? ""), iccid: String(fd.get("iccid") ?? "") });
+  const r = await createTrial(parsed.data, image, ip, ids);
+  if (!r.ok) return r.jaTestou ? { ok: false, jaTestou: true } : { ok: false, message: r.message };
   if (!r.repetido) after(() => avisarTesteGratis(r.numero).catch((e) => console.error(`[teste grátis] aviso: ${e instanceof Error ? e.message : e}`)));
   return r;
 }

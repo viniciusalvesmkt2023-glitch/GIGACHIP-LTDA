@@ -1128,3 +1128,16 @@ Pedido do dono, para quem quer testar antes de contratar. Ativação **manual** 
   (QR code) e do chip físico** flutuando, o selo "24h grátis" e "Liberado em até 2h" (escolhido
   pelo dono entre 3 opções; o celular animado foi descartado). O fundo é o mesmo da seção "Por que
   a Gigachip" (escuro de ponta a ponta, sem cartão arredondado).
+
+## D79 — Teste grátis: um por pessoa (2026-12-22)
+
+Para ninguém pedir teste várias vezes (principalmente no eSIM), o site bloqueia novo pedido se já
+houve um teste antes — em qualquer situação e época — com:
+- o mesmo **WhatsApp** ou o mesmo **e-mail** (conferido já na 1ª etapa, antes de preencher o resto);
+- o mesmo **aparelho** (EID/IMEI) ou o mesmo **chip** (ICCID): os números são lidos do print/foto no
+  navegador (o mesmo OCR da ativação) e o servidor guarda só uma "impressão digital" (HMAC) — nunca
+  o número; quem ativa continua vendo o número na imagem;
+- a mesma **imagem** enviada de novo.
+Pedido ainda aberto mostra "Já estamos com o seu pedido". Quem já testou vê "Você já fez o seu teste
+grátis", com "Ver os planos" e "Falar no WhatsApp". Limite por conexão caiu para 3 pedidos por dia.
+No painel, o pedido mostra "aparelho/chip identificado" quando os números foram lidos. Migração 0030.

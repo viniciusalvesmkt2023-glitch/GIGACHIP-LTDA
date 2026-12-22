@@ -399,6 +399,7 @@ export const EXPECTED_SCHEMA: { file: string; objects: string[] }[] = [
   { file: "20261208000027_computador_confiavel.sql", objects: ["staff_trusted_devices"] },
   { file: "20261209000028_indicacao_50.sql", objects: ["referral_redemptions", "referral_rewards.amount_cents"] },
   { file: "20261222000029_teste_gratis.sql", objects: ["free_trials", "free_trial_images"] },
+  { file: "20261222000030_teste_gratis_bloqueio.sql", objects: ["free_trials.eid_hash", "free_trials.imei_hashes"] },
 ];
 
 /**

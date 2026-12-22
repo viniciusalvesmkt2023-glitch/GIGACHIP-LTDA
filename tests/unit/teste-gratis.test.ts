@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTrialInput, trialEndsAt, trialRemaining, trialWhatsappText } from "@/lib/domain/teste-gratis";
+import { cleanDeviceIds, parseTrialInput, trialEndsAt, trialRemaining, trialWhatsappText } from "@/lib/domain/teste-gratis";
 
 const ok = { fullName: "  Maria   da Silva ", phone: "(88) 99999-0000", email: "Maria@Exemplo.com", simType: "esim", planSlug: "", aceite: "sim" };
 
@@ -40,5 +40,18 @@ describe("mensagem do WhatsApp", () => {
   it("usa só o primeiro nome e muda pelo tipo de chip", () => {
     expect(trialWhatsappText("Maria da Silva", "esim")).toContain("Olá, Maria!");
     expect(trialWhatsappText("Maria da Silva", "physical")).toContain("chip físico");
+  });
+});
+
+describe("cleanDeviceIds", () => {
+  it("guarda só números que passam na conferência", () => {
+    const eid = "89049032007008882600118236548765";
+    const r = cleanDeviceIds({ eid: `${eid.slice(0, 16)} ${eid.slice(16)}`, imeis: "490154203237518,123,490154203237518", iccid: "8955 1093 0000 0000 0001" });
+    expect(r.eid).toBe(eid);
+    expect(r.imeis).toEqual(["490154203237518"]);
+    expect(r.iccid).toBe("8955109300000000000" + "1");
+  });
+  it("descarta lixo", () => {
+    expect(cleanDeviceIds({ eid: "123", imeis: "", iccid: "777" })).toEqual({ eid: null, imeis: [], iccid: null });
   });
 });

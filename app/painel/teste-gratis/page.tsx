@@ -35,11 +35,12 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
         <span className="tg2-num">#{t.numero}</span>
         <b className="tg2-nome">{t.nome}</b>
         <span className={`tg2-tipo ${t.sim === "esim" ? "is-esim" : "is-chip"}`}>{t.sim === "esim" ? "eSIM" : "Chip físico"}</span>
+        {t.identificado && <span className="tg2-id">✓ {t.sim === "esim" ? "aparelho" : "chip"} identificado</span>}
         <span className="tg2-quando">pediu {haQuanto(t.createdAt)}</span>
       </div>
       {t.antes > 0 && (
         <p className="tg2-aviso">
-          <AlertTriangle size={14} /> Este WhatsApp já pediu teste {t.antes === 1 ? "1 vez" : `${t.antes} vezes`} antes.
+          <AlertTriangle size={14} /> Este WhatsApp ou e-mail já pediu teste {t.antes === 1 ? "1 vez" : `${t.antes} vezes`} antes.
         </p>
       )}
       {atrasado && (
@@ -122,7 +123,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/test
         <h1>Teste grátis</h1>
         <p>
           Pedidos de teste de 24 horas feitos no site. Chame no WhatsApp, libere a linha na Vivo (prometemos até 2 horas) e marque aqui
-          “Liberei o teste”. Depois registre se virou cliente.
+          “Liberei o teste”. Depois registre se virou cliente. O site já bloqueia quem tenta testar de novo (mesmo WhatsApp, e-mail,
+          aparelho ou chip).
         </p>
       </div>
       <div className="tg2-cards">

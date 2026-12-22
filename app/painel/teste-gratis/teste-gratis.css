@@ -45,3 +45,4 @@
 .tg2-msg { font-size: 13.5px; font-weight: 700; }
 .tg2-msg.is-ok { color: #15803d; }
 .tg2-msg.is-err { color: #b91c1c; }
+.tg2-id { padding: 2px 9px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 800; }

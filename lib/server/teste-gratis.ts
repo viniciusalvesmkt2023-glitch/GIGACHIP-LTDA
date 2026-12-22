@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
-import { TRIAL_MAX_PER_IP_DAY, trialEndsAt, type TrialInput, type TrialStatus } from "@/lib/domain/teste-gratis";
+import { TRIAL_MAX_PER_IP_DAY, trialEndsAt, type TrialDeviceIds, type TrialInput, type TrialStatus } from "@/lib/domain/teste-gratis";
 import { encryptBytes } from "./crypto";
 import { sql } from "./db";
 import { emailConfigured, renderAvisoInterno, sendEmailNow } from "./email";
@@ -10,17 +10,47 @@ import type { Staff } from "./staff-auth";
 
 /** Teste grátis de 24 horas (D78). Pedido pelo site; a equipe libera a linha à mão na Vivo. */
 
+const hmac = (tipo: string, v: string) => createHmac("sha256", env().CPF_HASH_KEY).update(`teste:${tipo}:${v}`).digest("hex");
 const ipHash = (ip: string | null) => (ip ? createHmac("sha256", env().CPF_HASH_KEY).update(`teste:${ip}`).digest("hex") : null);
 
-export type CreateTrialResult = { ok: true; numero: number; repetido: boolean } | { ok: false; message: string };
+export type CreateTrialResult =
+  | { ok: true; numero: number; repetido: boolean }
+  | { ok: false; message: string; jaTestou?: boolean };
 
-export async function createTrial(input: TrialInput, image: { bytes: Buffer; mime: string } | null, ip: string | null): Promise<CreateTrialResult> {
+/**
+ * Um teste por pessoa (D79): já pediu antes com este WhatsApp ou e-mail? (Qualquer situação, em
+ * qualquer época.) Pedido ainda aberto conta como "já estamos com seu pedido".
+ */
+export async function trialHistory(phone: string, email: string): Promise<{ aberto: number | null; usado: boolean }> {
+  const rows = await sql()<{ numero: string; status: TrialStatus }[]>`
+    select numero, status from public.free_trials where phone_e164 = ${phone} or email = ${email} order by created_at desc`;
+  const aberto = rows.find((r) => r.status === "novo" || r.status === "em_teste");
+  return { aberto: aberto ? Number(aberto.numero) : null, usado: rows.length > 0 };
+}
+
+export async function createTrial(
+  input: TrialInput,
+  image: { bytes: Buffer; mime: string } | null,
+  ip: string | null,
+  ids: TrialDeviceIds = { eid: null, imeis: [], iccid: null },
+): Promise<CreateTrialResult> {
   const hash = ipHash(ip);
-  // Já tem um pedido aberto com este WhatsApp: não duplica (a equipe já vai chamar)
-  const [aberto] = await sql()<{ numero: number }[]>`
-    select numero from public.free_trials where phone_e164 = ${input.phone} and status in ('novo', 'em_teste')
-    order by created_at desc limit 1`;
-  if (aberto) return { ok: true, numero: Number(aberto.numero), repetido: true };
+  const hist = await trialHistory(input.phone, input.email);
+  // Já tem um pedido aberto: não duplica (a equipe já vai chamar)
+  if (hist.aberto) return { ok: true, numero: hist.aberto, repetido: true };
+  if (hist.usado) return { ok: false, jaTestou: true, message: "já testou" };
+  // Mesmo aparelho (EID/IMEI), mesmo chip (ICCID) ou mesma imagem, mesmo com outro WhatsApp/e-mail
+  const eidHash = ids.eid ? hmac("eid", ids.eid) : null;
+  const iccidHash = ids.iccid ? hmac("iccid", ids.iccid) : null;
+  const imeiHashes = ids.imeis.map((i) => hmac("imei", i));
+  const imageSha = image ? createHash("sha256").update(image.bytes).digest("hex") : null;
+  const [mesmo] = await sql()<{ n: number }[]>`
+    select count(*)::int as n from public.free_trials t
+    where (${eidHash}::text is not null and t.eid_hash = ${eidHash})
+       or (${iccidHash}::text is not null and t.iccid_hash = ${iccidHash})
+       or (cardinality(${imeiHashes}::text[]) > 0 and t.imei_hashes && ${imeiHashes}::text[])
+       or (${imageSha}::text is not null and exists (select 1 from public.free_trial_images i where i.trial_id = t.id and i.sha256 = ${imageSha}))`;
+  if (mesmo && mesmo.n > 0) return { ok: false, jaTestou: true, message: "já testou" };
   if (hash) {
     const [{ n }] = await sql()<{ n: number }[]>`
       select count(*)::int as n from public.free_trials where ip_hash = ${hash} and created_at > now() - interval '1 day'`;
@@ -28,13 +58,14 @@ export async function createTrial(input: TrialInput, image: { bytes: Buffer; mim
   }
   const numero = await sql().begin(async (tx) => {
     const [t] = await tx<{ id: string; numero: number }[]>`
-      insert into public.free_trials (full_name, phone_e164, email, sim_type, plan_slug, ip_hash)
-      values (${input.fullName}, ${input.phone}, ${input.email}, ${input.simType}, ${input.planSlug ?? null}, ${hash})
+      insert into public.free_trials (full_name, phone_e164, email, sim_type, plan_slug, ip_hash, eid_hash, imei_hashes, iccid_hash)
+      values (${input.fullName}, ${input.phone}, ${input.email}, ${input.simType}, ${input.planSlug ?? null}, ${hash},
+              ${eidHash}, ${imeiHashes}::text[], ${iccidHash})
       returning id, numero`;
     if (image) {
       await tx`
         insert into public.free_trial_images (trial_id, mime_type, size_bytes, sha256, content_encrypted)
-        values (${t.id}, ${image.mime}, ${image.bytes.length}, ${createHash("sha256").update(image.bytes).digest("hex")},
+        values (${t.id}, ${image.mime}, ${image.bytes.length}, ${imageSha},
                 ${encryptBytes(image.bytes, env().FIELD_ENCRYPTION_KEY)})`;
     }
     return Number(t.numero);
@@ -71,7 +102,7 @@ export async function avisarTesteGratis(numero: number): Promise<void> {
 export type TrialRow = {
   id: string; numero: number; nome: string; phone: string; email: string; sim: "esim" | "physical"; plano: string | null;
   status: TrialStatus; msisdn: string | null; startedAt: Date | null; endsAt: Date | null; closedAt: Date | null;
-  note: string | null; createdAt: Date; temImagem: boolean; antes: number; quem: string | null;
+  note: string | null; createdAt: Date; temImagem: boolean; antes: number; quem: string | null; identificado: boolean;
 };
 
 export type TrialAba = "novos" | "testando" | "finalizados";
@@ -83,13 +114,14 @@ export async function listTrials(aba: TrialAba): Promise<TrialRow[]> {
   const rows = await db<{
     id: string; numero: string; full_name: string; phone_e164: string; email: string; sim_type: "esim" | "physical"; plan_slug: string | null;
     status: TrialStatus; test_msisdn: string | null; started_at: Date | null; ends_at: Date | null; closed_at: Date | null; note: string | null;
-    created_at: Date; tem_imagem: boolean; antes: number; quem: string | null;
+    created_at: Date; tem_imagem: boolean; antes: number; quem: string | null; identificado: boolean;
   }[]>`
     select t.id, t.numero, t.full_name, t.phone_e164, t.email, t.sim_type, t.plan_slug, t.status, t.test_msisdn, t.started_at, t.ends_at,
            t.closed_at, t.note, t.created_at,
            exists (select 1 from public.free_trial_images i where i.trial_id = t.id) as tem_imagem,
-           (select count(*)::int from public.free_trials x where x.phone_e164 = t.phone_e164 and x.created_at < t.created_at) as antes,
-           s.name as quem
+           (select count(*)::int from public.free_trials x where (x.phone_e164 = t.phone_e164 or x.email = t.email) and x.created_at < t.created_at) as antes,
+           s.name as quem,
+           (t.eid_hash is not null or t.iccid_hash is not null or cardinality(t.imei_hashes) > 0) as identificado
     from public.free_trials t left join public.staff s on s.id = t.handled_by
     where t.status = any(${status})
     order by ${db.unsafe(ordem)}
@@ -97,7 +129,7 @@ export async function listTrials(aba: TrialAba): Promise<TrialRow[]> {
   return rows.map((r) => ({
     id: r.id, numero: Number(r.numero), nome: r.full_name, phone: r.phone_e164, email: r.email, sim: r.sim_type, plano: r.plan_slug,
     status: r.status, msisdn: r.test_msisdn, startedAt: r.started_at, endsAt: r.ends_at, closedAt: r.closed_at, note: r.note,
-    createdAt: r.created_at, temImagem: r.tem_imagem, antes: r.antes, quem: r.quem,
+    createdAt: r.created_at, temImagem: r.tem_imagem, antes: r.antes, quem: r.quem, identificado: r.identificado,
   }));
 }
 
