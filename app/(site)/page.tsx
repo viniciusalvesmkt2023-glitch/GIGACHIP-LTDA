@@ -93,7 +93,7 @@ export default function Home() {
       <BarraBeneficios />
       <SecaoPassos />
 
-      <section id="planos" className="section gc-plans-section t-light scroll-mt-24">
+      <section id="planos" className="section gc-plans-section t-light gc-onda scroll-mt-24">
         <div className="container-site">
           <div className="text-center">
             <p className="section-eyebrow">ESCOLHA SEU PLANO</p>

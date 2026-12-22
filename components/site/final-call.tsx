@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 /** Chamada final azul com o efeito do bloco "Teste grátis" do EngajaEu 2.0. */
 export function FinalCall() {
   return (
-    <section className="final-section gc-dotted-block">
+    <section className="final-section gc-dotted-block gc-onda">
       <div className="gc-block-texture" aria-hidden="true">
         <span className="gc-block-grid" />
         <span className="gc-block-light" />

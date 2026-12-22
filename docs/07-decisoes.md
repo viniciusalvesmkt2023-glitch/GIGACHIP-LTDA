@@ -1148,3 +1148,13 @@ A pedido do dono, a logo do site e do painel passou a ser a versão com "LTDA" (
 preto; o fundo foi tirado preservando o brilho das bordas → PNG transparente em
 `public/logo-gigachip.png`). Como é mais comprida, os tamanhos foram ajustados: no topo do site fica
 um pouco menor entre 1024 e 1279 px de largura e, no painel, a logo do menu ficou com 22 px de altura.
+
+## D81 — Passagem entre os blocos da página inicial (2026-12-22)
+
+Para a troca de cor entre um bloco e outro não ficar "seca", o dono escolheu (entre 6 opções) o
+**recorte arredondado com seta**: no meio da borda de cima do bloco, a cor do bloco anterior desce
+num arco e mostra uma seta para baixo ("continue rolando"), na cor do próprio bloco. Usado nas
+passagens planos → teste grátis → depoimentos → "Por que a Gigachip" → indicação, e dúvidas →
+chamada final. No **rodapé** (todas as páginas do site) vai só o recorte, **sem** a seta. Depois do
+topo não há recorte: a faixa de benefícios já faz a passagem. Classe `.gc-onda` (e `.is-fim`) em
+`app/(site)/site.css`; o recorte não mexe no espaçamento do conteúdo e não estica em telas largas.

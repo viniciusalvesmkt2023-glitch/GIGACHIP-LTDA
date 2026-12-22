@@ -2922,3 +2922,39 @@ html:has(.gc-site) {
   font-weight: 800;
   color: #e2440d;
 }
+
+/* ---------- passagem entre blocos de cores diferentes (D81) ----------
+ * Escolhida pelo dono: a borda de cima do bloco tem, no meio, um recorte arredondado com uma seta
+ * para baixo ("continue rolando"). O bloco com .gc-onda sobe um pouco por cima do anterior; a faixa
+ * de cima é uma borda transparente (não mexe no espaçamento do conteúdo), pintada com o próprio
+ * fundo do bloco e recortada pela máscara. A peça do meio tem largura fixa (não estica). A seta é
+ * da cor do próprio bloco. .is-fim (rodapé): só o recorte, sem a seta. */
+.gc-site .gc-onda {
+  --onda-h: 46px;
+  --onda-mw: 240px;
+  --onda-meio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46'%3E%3Cpath d='M0 0H58C92 0 92 42 120 42S148 0 182 0H240V46H0Z'/%3E%3Cpolyline points='108,12 120,23 132,12' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  position: relative;
+  z-index: 1;
+  margin-top: calc(-1 * var(--onda-h));
+  border-top: var(--onda-h) solid transparent;
+  background-origin: border-box !important;
+  -webkit-mask:
+    var(--onda-meio) top center / var(--onda-mw) var(--onda-h) no-repeat,
+    linear-gradient(#000 0 0) left top / calc(50% - var(--onda-mw) / 2 + 1px) var(--onda-h) no-repeat,
+    linear-gradient(#000 0 0) right top / calc(50% - var(--onda-mw) / 2 + 1px) var(--onda-h) no-repeat,
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--onda-h) + 1px) no-repeat;
+  mask:
+    var(--onda-meio) top center / var(--onda-mw) var(--onda-h) no-repeat,
+    linear-gradient(#000 0 0) left top / calc(50% - var(--onda-mw) / 2 + 1px) var(--onda-h) no-repeat,
+    linear-gradient(#000 0 0) right top / calc(50% - var(--onda-mw) / 2 + 1px) var(--onda-h) no-repeat,
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--onda-h) + 1px) no-repeat;
+}
+.gc-site .gc-onda.is-fim {
+  --onda-meio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46'%3E%3Cpath d='M0 0H58C92 0 92 42 120 42S148 0 182 0H240V46H0Z'/%3E%3C/svg%3E");
+}
+@media (max-width: 760px) {
+  .gc-site .gc-onda {
+    --onda-h: 40px;
+    --onda-mw: 210px;
+  }
+}

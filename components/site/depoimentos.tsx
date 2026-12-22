@@ -91,7 +91,7 @@ export function DepoimentosVideo({ lista }: { lista: Depoimento[] }) {
   }, [mexeu]);
 
   return (
-    <section ref={secao} id="depoimentos" className="dv-section scroll-mt-24" aria-labelledby="dv-titulo">
+    <section ref={secao} id="depoimentos" className="dv-section gc-onda scroll-mt-24" aria-labelledby="dv-titulo">
       <div className="container-site dv-grid">
         <div className="dv-texto">
           <span className="dv-pill">
