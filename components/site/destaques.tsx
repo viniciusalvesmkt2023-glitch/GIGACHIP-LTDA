@@ -58,7 +58,7 @@ export function Destaques() {
   }, []);
 
   return (
-    <section className="gc-destaques t-dark gc-onda">
+    <section className="gc-destaques t-dark">
       <div className="container-site">
         <div className="text-center">
           <p className="section-eyebrow">POR QUE A GIGACHIP</p>

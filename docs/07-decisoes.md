@@ -1154,7 +1154,7 @@ um pouco menor entre 1024 e 1279 px de largura e, no painel, a logo do menu fico
 Para a troca de cor entre um bloco e outro não ficar "seca", o dono escolheu (entre 6 opções) o
 **recorte arredondado com seta**: no meio da borda de cima do bloco, a cor do bloco anterior desce
 num arco e mostra uma seta para baixo ("continue rolando"), na cor do próprio bloco. Usado nas
-passagens planos → teste grátis → depoimentos → "Por que a Gigachip" → indicação, e dúvidas →
-chamada final. O **rodapé** fica reto, sem recorte (pedido do dono). Depois do topo também não há
+passagens planos → teste grátis → depoimentos, "Por que a Gigachip" → indicação, e dúvidas →
+chamada final (depoimentos → "Por que a Gigachip" ficou reto, a pedido do dono). O **rodapé** fica reto, sem recorte (pedido do dono). Depois do topo também não há
 recorte: a faixa de benefícios já faz a passagem. Classe `.gc-onda` em
 `app/(site)/site.css`; o recorte não mexe no espaçamento do conteúdo e não estica em telas largas.
