@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, BadgeCheck, Clock, Cpu, FileText, Gift, MessageCircle, Plus, QrCode, Smartphone } from "lucide-react";
+import { TesteComoEnviar } from "@/components/site/teste-como-enviar";
 import { TesteRelogio } from "@/components/site/teste-relogio";
 import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "@/lib/domain/teste-gratis";
 import "@/components/site/indique-home.css";
@@ -131,6 +132,16 @@ export default function TesteGratisInfoPage() {
       </section>
 
       <section className="ind-secao">
+        <div className="container-site">
+          <p className="ind-eyebrow">Passo a passo</p>
+          <h2 className="ind-h2">
+            Como enviar o <span>ID do celular</span> ou a <span>foto do chip</span>
+          </h2>
+          <TesteComoEnviar />
+        </div>
+      </section>
+
+      <section className="ind-secao ind-secao-cinza">
         <div className="container-site ind-regras-wrap">
           <p className="ind-eyebrow">Dúvidas</p>
           <h2 className="ind-h2">Tudo sobre o teste grátis</h2>

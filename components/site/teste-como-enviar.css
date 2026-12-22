@@ -1,0 +1,118 @@
+/* Passo a passo do ID do celular / foto do chip na página do teste grátis (D78) */
+.gc-site .tce {
+  max-width: 980px;
+  margin: 36px auto 0;
+}
+.gc-site .tce-abas {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gc-site .tce-abas button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px;
+  border: 1px solid #dbe7ef;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gc-site .tce-abas button.is-on {
+  border-color: transparent;
+  background: linear-gradient(90deg, #0a82c7, #12b886);
+  color: #fff;
+  box-shadow: 0 12px 26px -12px rgb(10 130 199 / 0.7);
+}
+.gc-site .tce-box {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 36px;
+  margin-top: 24px;
+  padding: 32px;
+  border: 1px solid #e2eef5;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 30px 60px -40px rgb(15 23 42 / 0.4);
+}
+.gc-site .tce-fone {
+  display: grid;
+  place-items: center;
+}
+.gc-site .tce-passos {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gc-site .tce-passos li > button,
+.gc-site .tce-passos.is-chip li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: #f6f9fc;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+}
+.gc-site .tce-passos.is-chip li {
+  cursor: default;
+}
+.gc-site .tce-passos li.is-on > button {
+  border-color: #bae6fd;
+  background: #eff8ff;
+}
+.gc-site .tce-passos b {
+  display: block;
+  font-size: 15.5px;
+}
+.gc-site .tce-passos small {
+  display: block;
+  margin-top: 4px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.gc-site .tce-n {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 800;
+}
+.gc-site .tce-passos li.is-on .tce-n {
+  background: #0a82c7;
+  color: #fff;
+}
+.gc-site .tce-dica {
+  margin-top: 12px;
+  color: #64748b;
+  font-size: 13.5px;
+}
+@media (max-width: 860px) {
+  .gc-site .tce-box {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px;
+  }
+}
+.gc-site .tce-passos small b {
+  display: inline;
+  font-size: inherit;
+}

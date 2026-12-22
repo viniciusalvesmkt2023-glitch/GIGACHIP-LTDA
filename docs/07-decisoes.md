@@ -1122,3 +1122,6 @@ Pedido do dono, para quem quer testar antes de contratar. Ativação **manual** 
 - Aviso por **e-mail** ao dono (Configurações → Avisos por e-mail) a cada pedido novo, sem
   telefone, e-mail ou imagem.
 - Migração **0029** (`free_trials`, `free_trial_images`).
+- A página /teste-gratis mostra o **passo a passo da ativação**: o celular animado do *#06# (passa
+  sozinho pelos 4 passos, iPhone/Android) e o verso do chip com os 3 passos. A faixa da página
+  inicial ficou **escura** (fundo azul-noite, destaques em verde-limão).

@@ -11,20 +11,23 @@
   padding: 44px 52px;
   border-radius: 34px;
   color: #fff;
+  border: 1px solid rgb(198 255 61 / 0.18);
   background:
-    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.14) 1px, transparent 1.2px) 0 0 / 8px 8px,
-    radial-gradient(60% 90% at 100% 0%, rgb(198 255 61 / 0.35), transparent 70%),
-    linear-gradient(120deg, #075e94, #0a82c7 50%, #12b886);
-  box-shadow: 0 40px 80px -40px rgb(10 130 199 / 0.7);
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 1.2px) 0 0 / 8px 8px,
+    radial-gradient(45% 80% at 82% 50%, rgb(198 255 61 / 0.2), transparent 70%),
+    radial-gradient(40% 70% at 0% 100%, rgb(1 186 254 / 0.22), transparent 70%),
+    #061420;
+  box-shadow: 0 40px 80px -40px rgb(6 20 32 / 0.85);
 }
 .gc-site .th-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 6px 13px;
-  border: 1px solid rgb(255 255 255 / 0.4);
+  border: 1px solid rgb(198 255 61 / 0.4);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.18);
+  background: rgb(198 255 61 / 0.1);
+  color: #d9ff7a;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -44,7 +47,7 @@
 .gc-site .th-sub {
   max-width: 480px;
   margin-top: 12px;
-  color: rgb(255 255 255 / 0.92);
+  color: #b9cddd;
   font-size: 17px;
   line-height: 1.55;
 }
@@ -99,4 +102,12 @@
   .gc-site .th-botoes {
     justify-content: center;
   }
+}
+
+/* faixa escura: o anel do relógio e os ícones em verde-limão */
+.gc-site .th-card .tr-anel {
+  background: radial-gradient(circle, rgb(198 255 61 / 0.12), rgb(255 255 255 / 0.02) 70%);
+}
+.gc-site .th-lista svg {
+  color: #c6ff3d;
 }

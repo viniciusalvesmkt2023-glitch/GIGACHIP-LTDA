@@ -28,7 +28,7 @@ export function TesteGratisHome() {
               </li>
             </ul>
             <div className="th-botoes">
-              <Link href="/teste-gratis/pedir" className="ih-btn ih-btn-claro">
+              <Link href="/teste-gratis/pedir" className="ih-btn">
                 Quero testar grátis <ArrowRight size={18} />
               </Link>
               <Link href="/teste-gratis" className="th-link">
