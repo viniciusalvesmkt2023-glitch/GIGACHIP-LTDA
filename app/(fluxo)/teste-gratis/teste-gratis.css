@@ -1,0 +1,180 @@
+/* Pedido de teste grátis (D78) */
+.gc-site .tg-etapas {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+.gc-site .tg-etapas li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 3px solid #e2e8f0;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 700;
+}
+.gc-site .tg-etapas li span {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 12px;
+}
+.gc-site .tg-etapas li.is-agora {
+  border-color: #0a82c7;
+  color: #0f172a;
+}
+.gc-site .tg-etapas li.is-agora span {
+  background: #0a82c7;
+  color: #fff;
+}
+.gc-site .tg-etapas li.is-feito {
+  border-color: #12b886;
+  color: #047857;
+}
+.gc-site .tg-etapas li.is-feito span {
+  background: #12b886;
+  color: #fff;
+}
+.gc-site .tg-mel {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.gc-site .tg-alerta {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.gc-site .tg-alerta svg {
+  flex: none;
+  margin-top: 1px;
+}
+.gc-site .tg-aceite {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.gc-site .tg-aceite.has-error {
+  border-color: #fca5a5;
+}
+.gc-site .tg-aceite input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex: none;
+  accent-color: #0a82c7;
+}
+.gc-site .tg-passos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  color: #334155;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.gc-site .tg-aviso2 {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #eff8ff;
+  color: #075985;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.gc-site .tg-aviso2 svg {
+  flex: none;
+  margin-top: 2px;
+}
+.gc-site .tg-depois {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  border: 0;
+  background: none;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.gc-site .tg-ok {
+  text-align: center;
+}
+.gc-site .tg-ok-ic {
+  width: 64px;
+  height: 64px;
+  display: inline-grid;
+  place-items: center;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  box-shadow: 0 0 0 10px rgb(22 163 74 / 0.12);
+}
+.gc-site .tg-ok .ck-sub {
+  margin-inline: auto;
+  max-width: 520px;
+}
+.gc-site .tg-ok-lista {
+  display: grid;
+  gap: 10px;
+  max-width: 520px;
+  margin: 20px auto 24px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.gc-site .tg-ok-lista li {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f4f9fc;
+  color: #334155;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.gc-site .tg-ok-lista svg {
+  flex: none;
+  margin-top: 2px;
+  color: #0a82c7;
+}
+@media (max-width: 600px) {
+  .gc-site .tg-etapas li {
+    font-size: 11.5px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}

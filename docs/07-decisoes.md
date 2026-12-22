@@ -1100,3 +1100,25 @@ Na 1ª renovação, o gráfico da Visão geral subiu sem dizer o que era e parec
 - **Pedido → Plano e pagamento**: lista "Mensalidades" (1ª = venda nova; seguintes = renovação),
   com vencimento, data do pagamento e situação; o selo do cartão mostra "N renovações".
 Renovação = pagamento confirmado que não é a 1ª mensalidade (`payments.is_first_payment = false`).
+
+## D78 — Teste grátis de 24 horas (2026-12-22)
+
+Pedido do dono, para quem quer testar antes de contratar. Ativação **manual** na Vivo (até 2 h).
+- **Site**: página **/teste-gratis** (o que é, 4 passos, eSIM × chip físico, dúvidas), faixa "Ainda em
+  dúvida? Teste grátis por 24 horas" na página inicial, selo na faixa de benefícios e link no menu.
+  Aviso claro: no **chip físico**, se a pessoa não contratar, o chip fica **inutilizável**.
+- **Pedido** em **/teste-gratis/pedir** (3 etapas): nome, WhatsApp, e-mail, eSIM ou chip físico,
+  plano de interesse (opcional) e caixinha "entendi" → no eSIM, o guia animado do *#06# e o print;
+  no chip físico, a foto do verso → "Pedido recebido: ativação manual em até 2 horas, chamamos no
+  WhatsApp". Dá para enviar sem a imagem e mandar depois pelo WhatsApp.
+- Proteções: campo anti-robô, até 5 pedidos por conexão por dia, um pedido aberto por WhatsApp
+  (repetido não duplica), imagem **cifrada** (free_trial_images, 90 dias), abrir a imagem fica na
+  auditoria; só dono/admin/ativador veem a imagem.
+- **Painel → Teste grátis** (menu com contador: novos + testes que passaram das 24 h): abas Novos,
+  Testando e Finalizados; "Chamar no WhatsApp" com mensagem pronta, "Liberei o teste" (começa as
+  24 h, número da linha opcional), "Virou cliente" ou "Não contratou" (motivo); avisos de pedido
+  esperando mais de 2 h, de teste que acabou e de WhatsApp que já pediu teste antes; conversão
+  dos últimos 30 dias.
+- Aviso por **e-mail** ao dono (Configurações → Avisos por e-mail) a cada pedido novo, sem
+  telefone, e-mail ou imagem.
+- Migração **0029** (`free_trials`, `free_trial_images`).

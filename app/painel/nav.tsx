@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ClipboardList,
+  Clock,
   ExternalLink,
   Gift,
   LayoutDashboard,
@@ -36,6 +37,7 @@ const ICONS = {
   conversas: MessageCircle,
   funis: Workflow,
   indicacoes: Gift,
+  teste: Clock,
   linhas: Smartphone,
   inadimplencia: AlertTriangle,
   equipe: Users,

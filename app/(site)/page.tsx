@@ -6,6 +6,8 @@ import { DesfoqueRodape } from "@/components/site/desfoque";
 import { DepoimentosVideo } from "@/components/site/depoimentos";
 import { Destaques } from "@/components/site/destaques";
 import { IndiqueHome } from "@/components/site/indique-home";
+import { TesteGratisHome } from "@/components/site/teste-home";
+import "@/components/site/indique-home.css";
 import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
@@ -109,6 +111,8 @@ export default function Home() {
           </Suspense>
         </div>
       </section>
+
+      <TesteGratisHome />
 
       <Suspense fallback={null}>
         <Depoimentos />

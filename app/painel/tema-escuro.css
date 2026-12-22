@@ -3065,6 +3065,137 @@ html[data-tema="escuro"] .ix-tag.is-off {
     color: #8d9cb0
 }
 
+/* ---- teste-gratis/teste-gratis.css ---- */
+html[data-tema="escuro"] .tg2-card {
+    border: 1px solid #384354;
+    background: #1b2635
+}
+html[data-tema="escuro"] .tg2-card small {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .tg2-card strong {
+    color: #bec8df
+}
+html[data-tema="escuro"] .tg2-card em {
+    color: #f57367
+}
+html[data-tema="escuro"] .tg2-abas a {
+    border: 1px solid #384354;
+    background: #1b2635;
+    color: #a5b4c8
+}
+html[data-tema="escuro"] .tg2-abas a span {
+    background: #232e3d
+}
+html[data-tema="escuro"] .tg2-abas a.is-on {
+    border-color: #0a82c7;
+    background: #1d74ad;
+    color: #fff
+}
+html[data-tema="escuro"] .tg2-abas a.is-on span {
+    background: rgb(27 38 53 / 0.25)
+}
+html[data-tema="escuro"] .tg2-vazio {
+    border: 1px dashed #414d5e;
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .tg2-item {
+    border: 1px solid #384354;
+    background: #1b2635
+}
+html[data-tema="escuro"] .tg2-item.is-acabou {
+    border-color: #694c4b;
+    background: #1e2837
+}
+html[data-tema="escuro"] .tg2-item.is-atraso {
+    border-color: #524a31
+}
+html[data-tema="escuro"] .tg2-num {
+    color: #7b8899
+}
+html[data-tema="escuro"] .tg2-nome {
+    color: #bec8df
+}
+html[data-tema="escuro"] .tg2-tipo.is-esim {
+    background: #253038;
+    color: #77b0da
+}
+html[data-tema="escuro"] .tg2-tipo.is-chip {
+    background: #332c3a;
+    color: #c18cff
+}
+html[data-tema="escuro"] .tg2-quando {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .tg2-aviso {
+    background: #1e2838;
+    color: #dc906b
+}
+html[data-tema="escuro"] .tg2-dados dt {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .tg2-dados dd {
+    color: #bec8df
+}
+html[data-tema="escuro"] .tg2-tempo {
+    background: #1f2a39;
+    color: #67b293
+}
+html[data-tema="escuro"] .tg2-tempo.is-bad {
+    background: #212c3b;
+    color: #f57367
+}
+html[data-tema="escuro"] .tg2-fim {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .tg2-fim.is-ok {
+    color: #67b293
+}
+html[data-tema="escuro"] .tg2-btn {
+    border: 1px solid #384354;
+    background: #1b2635;
+    color: #bec8df
+}
+html[data-tema="escuro"] .tg2-btn.is-wa {
+    border-color: transparent;
+    background: #33ae59;
+    color: #fff
+}
+html[data-tema="escuro"] .tg2-btn.is-main {
+    border-color: transparent;
+    background: #1d74ad;
+    color: #fff
+}
+html[data-tema="escuro"] .tg2-btn.is-ok {
+    border-color: #334b3b;
+    background: #1f2939;
+    color: #65b277
+}
+html[data-tema="escuro"] .tg2-btn.is-bad {
+    border-color: #5e4141;
+    background: #212c3b;
+    color: #f57367
+}
+html[data-tema="escuro"] .tg2-sem {
+    color: #7b8899
+}
+html[data-tema="escuro"] .tg2-acoes {
+    border-top: 1px dashed #384354
+}
+html[data-tema="escuro"] .tg2-liberar input,
+html[data-tema="escuro"] .tg2-encerrar input {
+    border: 1px solid #414d5e
+}
+html[data-tema="escuro"] .tg2-dica {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .tg2-msg.is-ok {
+    color: #65b277
+}
+html[data-tema="escuro"] .tg2-msg.is-err {
+    color: #f57367
+}
+
 /* ---- ajustes feitos à mão (fundo da página, Tailwind e campos) ---- */
 html[data-tema="escuro"] {
   color-scheme: dark;

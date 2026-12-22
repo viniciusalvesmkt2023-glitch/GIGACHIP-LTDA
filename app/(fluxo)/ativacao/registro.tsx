@@ -237,7 +237,7 @@ function Enviando({ pending, children }: { pending: boolean; children: ReactNode
 
 /* ---------------- eSIM ---------------- */
 
-const PASSOS_ESIM: { titulo: string; texto: (os: Sistema) => ReactNode }[] = [
+export const PASSOS_ESIM: { titulo: string; texto: (os: Sistema) => ReactNode }[] = [
   {
     titulo: "Abra o aplicativo de ligações",
     texto: () => (
@@ -443,7 +443,7 @@ function Passo({ n, children }: { n: number; children: ReactNode }) {
 }
 
 /** Ilustração do verso da embalagem do chip, com o número (ICCID) destacado. */
-function VersoChip() {
+export function VersoChip() {
   return (
     <svg viewBox="0 0 260 150" className="ac-chip-art" role="img" aria-label="Verso da embalagem do chip: código de barras e o número que começa com 8955">
       <rect x="1" y="1" width="258" height="148" rx="14" fill="#fff" stroke="#dfe5ec" strokeWidth="2" />

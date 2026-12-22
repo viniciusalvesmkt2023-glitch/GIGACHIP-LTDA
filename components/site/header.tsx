@@ -36,7 +36,7 @@ function CtaButton({ className = "", onClick }: { className?: string; onClick?: 
       <Link
         href="/planos"
         onClick={onClick}
-        className="gc-glow-button inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-sm font-bold"
+        className="gc-glow-button inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-full px-5 text-sm font-bold"
       >
         <span className="gc-glow-content">Ver planos</span>
       </Link>
@@ -50,7 +50,7 @@ function ClientAreaButton({ className = "", onClick }: { className?: string; onC
     <Link
       href="/minha-area"
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-white px-5 text-sm font-bold text-foreground ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border bg-white px-5 text-sm font-bold text-foreground ${className}`}
     >
       Área do Cliente
       <ArrowUpRight size={16} aria-hidden="true" />
@@ -96,7 +96,7 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
     </Link>
   );
 
-  const link = "text-[15px] font-semibold text-foreground/85 transition-colors hover:text-[#0a82c7]";
+  const link = "whitespace-nowrap text-[15px] font-semibold text-foreground/85 transition-colors hover:text-[#0a82c7]";
 
   return (
     <nav
@@ -112,8 +112,8 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
           <Logo />
         </span>
 
-        <div className="hidden items-center gap-10 lg:flex">
-          <Link href="/#como-funciona" className={link}>
+        <div className="hidden items-center gap-6 lg:flex xl:gap-10">
+          <Link href="/#como-funciona" className={`${link} hidden xl:inline`}>
             Como funciona
           </Link>
           <div className="relative" onMouseEnter={() => setPlansOpen(true)} onMouseLeave={() => setPlansOpen(false)}>
@@ -141,6 +141,9 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
               </div>
             </div>
           </div>
+          <Link href="/teste-gratis" className={`${link} inline-flex items-center gap-1.5`}>
+            Teste grátis <span className="rounded-full bg-lime-300 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-slate-900">24H</span>
+          </Link>
           <Link href="/indique" className={link}>
             Indique e ganhe
           </Link>
@@ -179,6 +182,9 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
             <div className="mb-2 text-lg font-bold text-slate-900">Planos</div>
             <div className="flex flex-col gap-1">{plans.map((p, i) => planItem(p, i, true))}</div>
           </div>
+          <Link href="/teste-gratis" onClick={close} className="px-2 text-lg font-bold text-slate-900">
+            Teste grátis por 24 horas
+          </Link>
           <Link href="/indique" onClick={close} className="px-2 text-lg font-bold text-slate-900">
             Indique e ganhe R$ 50
           </Link>

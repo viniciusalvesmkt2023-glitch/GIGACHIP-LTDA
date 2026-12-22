@@ -1,0 +1,132 @@
+/* Relógio do teste grátis (D78) */
+.gc-site .tr {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 340px;
+}
+.gc-site .tr-anel {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.04) 70%);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.5);
+}
+.gc-site .tr-anel svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.gc-site .tr-fundo {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.2);
+  stroke-width: 8;
+}
+.gc-site .tr-progresso {
+  fill: none;
+  stroke: #c6ff3d;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 327;
+  stroke-dashoffset: 327;
+  filter: drop-shadow(0 0 8px rgb(198 255 61 / 0.7));
+  animation: tr-gira 6s ease-in-out infinite;
+}
+.gc-site .tr-centro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: #fff;
+}
+.gc-site .tr-gratis {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #c6ff3d;
+  color: #04131f;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.gc-site .tr-centro strong {
+  font-size: 92px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.gc-site .tr-centro small {
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.gc-site .tr-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.45);
+  animation: tr-flutua 4s ease-in-out infinite;
+}
+.gc-site .tr-chip svg {
+  color: #0a82c7;
+}
+.gc-site .tr-chip-1 {
+  top: 10%;
+  left: 4%;
+}
+.gc-site .tr-chip-2 {
+  bottom: 10%;
+  right: 2%;
+  animation-delay: 2s;
+}
+@keyframes tr-gira {
+  0% {
+    stroke-dashoffset: 327;
+  }
+  60%,
+  85% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.4;
+  }
+}
+@keyframes tr-flutua {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@media (max-width: 600px) {
+  .gc-site .tr {
+    min-height: 280px;
+  }
+  .gc-site .tr-anel {
+    width: 230px;
+    height: 230px;
+  }
+  .gc-site .tr-centro strong {
+    font-size: 74px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-site .tr-progresso {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .gc-site .tr-chip {
+    animation: none;
+  }
+}
+.gc-site .ind-tag.tg-tag-alerta {
+  background: #fef2f2;
+  color: #b91c1c;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BadgeCheck, Gift, PhoneCall, Rocket, Signal, Unlock, Wifi } from "lucide-react";
+import { BadgeCheck, Clock, Gift, PhoneCall, Rocket, Signal, Unlock, Wifi } from "lucide-react";
 
 /*
  * Barra de benefícios rolando em loop — cópia do LandingCarousel do EngajaEu 2.0
@@ -19,6 +19,7 @@ const BENEFICIOS: Item[] = [
   { icon: <PhoneCall size={19} />, label: "LIGAÇÕES ILIMITADAS" },
   { icon: <Rocket size={19} />, label: "ATIVAÇÃO 100% ONLINE" },
   { icon: <Signal size={19} />, label: "REDE VIVO" },
+  { icon: <Clock size={19} />, label: "TESTE GRÁTIS POR 24H" },
   { icon: <Gift size={19} />, label: "INDIQUE E GANHE R$ 50" },
 ];
 

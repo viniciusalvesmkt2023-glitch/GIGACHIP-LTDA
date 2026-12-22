@@ -1,0 +1,102 @@
+/* Faixa do teste grátis na página inicial (D78) */
+.gc-site .th-section {
+  padding-block: 56px;
+  background: #fff;
+}
+.gc-site .th-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: 24px;
+  padding: 44px 52px;
+  border-radius: 34px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.14) 1px, transparent 1.2px) 0 0 / 8px 8px,
+    radial-gradient(60% 90% at 100% 0%, rgb(198 255 61 / 0.35), transparent 70%),
+    linear-gradient(120deg, #075e94, #0a82c7 50%, #12b886);
+  box-shadow: 0 40px 80px -40px rgb(10 130 199 / 0.7);
+}
+.gc-site .th-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 1px solid rgb(255 255 255 / 0.4);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.gc-site .th-title {
+  margin-top: 16px;
+  color: #fff;
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.gc-site .th-title span {
+  color: #c6ff3d;
+}
+.gc-site .th-sub {
+  max-width: 480px;
+  margin-top: 12px;
+  color: rgb(255 255 255 / 0.92);
+  font-size: 17px;
+  line-height: 1.55;
+}
+.gc-site .th-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 700;
+}
+.gc-site .th-lista li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gc-site .th-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: 26px;
+}
+.gc-site .th-link {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 900px) {
+  .gc-site .th-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 32px 22px;
+    border-radius: 26px;
+  }
+  .gc-site .th-title {
+    font-size: 30px;
+  }
+  .gc-site .th-card .tr {
+    order: -1;
+    min-height: 250px;
+  }
+}
+@media (max-width: 760px) {
+  .gc-site .th-botoes .ih-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .gc-site .th-botoes {
+    justify-content: center;
+  }
+}
