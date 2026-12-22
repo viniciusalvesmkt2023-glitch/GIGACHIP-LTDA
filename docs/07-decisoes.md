@@ -1124,6 +1124,6 @@ Pedido do dono, para quem quer testar antes de contratar. Ativação **manual** 
 - Migração **0029** (`free_trials`, `free_trial_images`).
 - A página /teste-gratis mostra o **passo a passo da ativação**: o celular animado do *#06# (passa
   sozinho pelos 4 passos, iPhone/Android) e o verso do chip com os 3 passos. A faixa da página
-  inicial ficou **escura** (fundo azul-noite, destaques em verde-limão), com um **celular animado**
-  no lugar do relógio: sinal da Vivo acendendo, contagem das 24 h, apps "em uso" e o aviso "Linha
-  de teste ativada" descendo de tempos em tempos.
+  inicial ficou **escura** (fundo azul-noite, destaques em verde-limão), com os **cartões do eSIM
+  (QR code) e do chip físico** flutuando, o selo "24h grátis" e "Liberado em até 2h" (escolhido
+  pelo dono entre 3 opções; o celular animado foi descartado).

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Clock, QrCode } from "lucide-react";
 import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "@/lib/domain/teste-gratis";
-import { TesteCelular } from "./teste-celular";
+import { TesteCartoes } from "./teste-visuais";
 import "./teste-home.css";
 
 /** Faixa "Ainda em dúvida? Teste grátis por 24 horas" na página inicial (D78). */
@@ -35,7 +35,7 @@ export function TesteGratisHome() {
               </Link>
             </div>
           </div>
-          <TesteCelular />
+          <TesteCartoes />
         </div>
       </div>
     </section>
