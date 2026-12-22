@@ -7,7 +7,7 @@ import "./teste-home.css";
 /** Faixa "Ainda em dúvida? Teste grátis por 24 horas" na página inicial (D78). */
 export function TesteGratisHome() {
   return (
-    <section className="th-section" aria-labelledby="th-titulo">
+    <section className="th-section t-dark" aria-labelledby="th-titulo">
       <div className="container-site">
         <div className="th-card">
           <div className="th-texto">

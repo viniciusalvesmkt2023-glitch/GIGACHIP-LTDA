@@ -1,23 +1,14 @@
 /* Faixa do teste grátis na página inicial (D78) */
+/* mesmo fundo escuro da seção "Por que a Gigachip" (.t-dark), de ponta a ponta */
 .gc-site .th-section {
-  padding-block: 56px;
-  background: #fff;
+  padding-block: 72px;
 }
 .gc-site .th-card {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
   align-items: center;
   gap: 24px;
-  padding: 44px 52px;
-  border-radius: 34px;
   color: #fff;
-  border: 1px solid rgb(198 255 61 / 0.18);
-  background:
-    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 1.2px) 0 0 / 8px 8px,
-    radial-gradient(45% 80% at 82% 50%, rgb(198 255 61 / 0.2), transparent 70%),
-    radial-gradient(40% 70% at 0% 100%, rgb(1 186 254 / 0.22), transparent 70%),
-    #061420;
-  box-shadow: 0 40px 80px -40px rgb(6 20 32 / 0.85);
 }
 .gc-site .th-pill {
   display: inline-flex;
@@ -83,8 +74,6 @@
 @media (max-width: 900px) {
   .gc-site .th-card {
     grid-template-columns: minmax(0, 1fr);
-    padding: 32px 22px;
-    border-radius: 26px;
   }
   .gc-site .th-title {
     font-size: 30px;

@@ -1126,4 +1126,5 @@ Pedido do dono, para quem quer testar antes de contratar. Ativação **manual** 
   sozinho pelos 4 passos, iPhone/Android) e o verso do chip com os 3 passos. A faixa da página
   inicial ficou **escura** (fundo azul-noite, destaques em verde-limão), com os **cartões do eSIM
   (QR code) e do chip físico** flutuando, o selo "24h grátis" e "Liberado em até 2h" (escolhido
-  pelo dono entre 3 opções; o celular animado foi descartado).
+  pelo dono entre 3 opções; o celular animado foi descartado). O fundo é o mesmo da seção "Por que
+  a Gigachip" (escuro de ponta a ponta, sem cartão arredondado).
