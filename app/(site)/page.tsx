@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, BadgeCheck, Tag, Unlock } from "lucide-react";
+import { Contador, CtaFixoCelular } from "@/components/site/animacoes";
 import { BarraBeneficios } from "@/components/site/beneficios";
 import { DesfoqueRodape } from "@/components/site/desfoque";
 import { DepoimentosVideo } from "@/components/site/depoimentos";
@@ -54,7 +55,9 @@ export default function Home() {
           <div className="hero-copy">
             <div className="hero-eyebrow">
               <span className="status-dot" aria-hidden="true" />
-              <strong>+800 linhas vendidas</strong> na rede Vivo
+              <strong>
+                +<Contador valor={800} /> linhas vendidas
+              </strong> na rede Vivo
             </div>
             <h1 className="hero-title">
               Use sem medo.
@@ -95,7 +98,7 @@ export default function Home() {
 
       <section id="planos" className="section gc-plans-section t-light scroll-mt-24">
         <div className="container-site">
-          <div className="text-center">
+          <div className="text-center" data-revelar>
             <p className="section-eyebrow">ESCOLHA SEU PLANO</p>
             <h2 className="section-title">
               Mais internet por menos.
@@ -123,7 +126,7 @@ export default function Home() {
 
       <section id="duvidas" className="section gc-faq-section scroll-mt-24">
         <div className="container-site faq-grid">
-          <div className="gc-faq-side">
+          <div className="gc-faq-side" data-revelar>
             <p className="section-eyebrow">TUDO ÀS CLARAS</p>
             <h2 className="section-title">
               Ficou com
@@ -142,6 +145,7 @@ export default function Home() {
 
       <FinalCall />
       <DesfoqueRodape />
+      <CtaFixoCelular />
     </>
   );
 }

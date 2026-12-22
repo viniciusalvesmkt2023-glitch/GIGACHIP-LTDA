@@ -1,4 +1,5 @@
 import { ArrowRight, Mail, MessageCircle, Plus } from "lucide-react";
+import type { CSSProperties } from "react";
 import { FAQ } from "@/lib/faq";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -11,7 +12,14 @@ export function FaqList({ all = false }: { all?: boolean }) {
   return (
     <div className="gc-faq">
       {lista.map((p, i) => (
-        <details key={p.q} className="gc-faq-item" name="faq" open={i === 0}>
+        <details
+          key={p.q}
+          className="gc-faq-item"
+          name="faq"
+          open={i === 0}
+          data-revelar
+          style={{ "--i": i } as CSSProperties}
+        >
           <summary className="gc-faq-trigger">
             <span className="gc-faq-num">{String(i + 1).padStart(2, "0")}</span>
             <span className="gc-faq-q">{p.q}</span>

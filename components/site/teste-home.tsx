@@ -9,7 +9,7 @@ export function TesteGratisHome() {
   return (
     <section className="th-section" aria-labelledby="th-titulo">
       <div className="container-site">
-        <div className="th-card">
+        <div className="th-card" data-revelar>
           <div className="th-texto">
             <span className="th-pill">
               <Clock size={14} /> Ainda em dúvida?

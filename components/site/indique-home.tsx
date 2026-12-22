@@ -137,7 +137,7 @@ function Simulador() {
 export function IndiqueHome() {
   return (
     <section id="indique-e-ganhe" className="ih-section scroll-mt-24" aria-labelledby="ih-titulo">
-      <div className="container-site">
+      <div className="container-site" data-revelar>
         <Simulador />
       </div>
     </section>

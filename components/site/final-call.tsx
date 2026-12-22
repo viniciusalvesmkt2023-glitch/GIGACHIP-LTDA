@@ -14,7 +14,7 @@ export function FinalCall() {
           <span key={i}>{i % 2 ? "✦" : "•"}</span>
         ))}
       </div>
-      <div className="container-site relative">
+      <div className="container-site relative" data-revelar>
         <p className="section-eyebrow">SUA LINHA NOVA ESTÁ A POUCOS MINUTOS</p>
         <h2 className="section-title">
           Chega de ficar sem internet

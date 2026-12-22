@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
+import type { CSSProperties } from "react";
 import { Crown, PhoneCall, ShieldCheck, Smartphone, Wifi } from "lucide-react";
 import type { PublicPlan } from "@/lib/server/catalog";
+import { Contador, GradePlanos } from "./animacoes";
 import { PlanWatchFoot } from "./plan-watch";
 
 /**
@@ -10,20 +12,24 @@ import { PlanWatchFoot } from "./plan-watch";
 export function PlanCards({ plans }: { plans: PublicPlan[] }) {
   const meio = Math.floor(plans.length / 2);
   return (
-    <div className="gc-plan-grid">
+    <GradePlanos total={plans.length} inicial={plans.length >= 3 ? meio : 0}>
       {plans.map((p, i) => (
-        <PlanCard key={p.id} plan={p} destaque={plans.length >= 3 && i === meio} />
+        <PlanCard key={p.id} plan={p} destaque={plans.length >= 3 && i === meio} ordem={i} />
       ))}
-    </div>
+    </GradePlanos>
   );
 }
 
-function PlanCard({ plan: p, destaque }: { plan: PublicPlan; destaque: boolean }) {
+function PlanCard({ plan: p, destaque, ordem }: { plan: PublicPlan; destaque: boolean; ordem: number }) {
   const porGb = (p.monthlyPriceCents / 100 / p.dataTotalGb).toFixed(2).replace(".", ",");
   const esim = p.simTypesAllowed.includes("esim");
   const fisico = p.simTypesAllowed.some((t) => t !== "esim");
   return (
-    <article className={`gc-plan ${destaque ? "is-featured" : ""}`}>
+    <article
+      className={`gc-plan ${destaque ? "is-featured" : ""}`}
+      data-revelar
+      style={{ "--i": ordem } as CSSProperties}
+    >
       {destaque && (
         <span className="gc-plan-badge">
           <Crown size={14} fill="currentColor" aria-hidden="true" />
@@ -39,7 +45,7 @@ function PlanCard({ plan: p, destaque }: { plan: PublicPlan; destaque: boolean }
 
       <p className="gc-plan-name">Plano Gigachip {p.dataTotalGb} GB</p>
       <div className="gc-plan-gb">
-        {p.dataTotalGb}
+        <Contador valor={p.dataTotalGb} />
         <span>GB</span>
       </div>
       <p className="gc-plan-sub">de internet por mês</p>

@@ -170,7 +170,8 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
 
       {/* Painel do celular */}
       <div
-        className={`absolute left-0 right-0 top-full mx-2 mt-2 overflow-hidden rounded-2xl border border-black/5 bg-white shadow-2xl transition duration-200 lg:hidden ${
+        data-aberto={mobileOpen}
+        className={`gc-menu-painel absolute left-0 right-0 top-full mx-2 mt-2 overflow-hidden rounded-2xl border border-black/5 bg-white shadow-2xl transition duration-200 lg:hidden ${
           mobileOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2.5 opacity-0"
         }`}
       >

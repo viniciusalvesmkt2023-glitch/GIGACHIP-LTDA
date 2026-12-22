@@ -314,6 +314,21 @@ function CartaoNotificacao({ nota, lado }: { nota: Notificacao; lado: "esquerda"
   );
 }
 
+/** Hora de verdade na barra do celular (começa em 9:41, como nas fotos de aparelho). */
+function Relogio() {
+  const [hora, setHora] = useState("9:41");
+  useEffect(() => {
+    const marcar = () => {
+      const d = new Date();
+      setHora(`${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`);
+    };
+    marcar();
+    const id = window.setInterval(marcar, 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return <span suppressHydrationWarning>{hora}</span>;
+}
+
 export function PhoneHero() {
   const [estado, setEstado] = useState(inicial);
 
@@ -352,7 +367,7 @@ export function PhoneHero() {
       <div className="phone">
         <div className="phone-screen">
           <div className="phone-status">
-            <span>9:41</span>
+            <Relogio />
             <span className="phone-cam" aria-hidden="true" />
             <span className="phone-signal">
               <i />

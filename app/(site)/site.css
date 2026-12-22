@@ -1081,7 +1081,7 @@ html:has(.gc-site) {
   letter-spacing: -0.04em;
   color: #111827;
 }
-.gc-site .gc-plan-gb span {
+.gc-site .gc-plan-gb span:not(.gc-contador) {
   margin-left: 8px;
   font-size: 30px;
   font-weight: 700;
@@ -2939,4 +2939,241 @@ html:has(.gc-site) {
 .gc-site .gc-watch-conta b {
   font-weight: 800;
   color: #e2440d;
+}
+
+/* ---------- animações e acabamento ----------
+ * Tudo só com movimento liberado: quem pede "reduzir movimento" vê o site parado. Os efeitos de
+ * mouse dependem da classe "gc-anim" que components/site/animacoes.tsx põe no <html>. */
+
+/* blocos surgindo conforme a rolagem ([data-revelar]; --i faz um entrar depois do outro).
+ * Só CSS: navegador sem suporte mostra tudo parado. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .gc-site [data-revelar] {
+      animation: gcs-revelar linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 7%) entry calc(60% + var(--i, 0) * 7%);
+    }
+  }
+}
+@keyframes gcs-revelar {
+  from {
+    opacity: 0;
+    translate: 0 32px;
+  }
+}
+
+/* barrinha azul no topo mostrando quanto da página já foi lida */
+.gc-site .gc-progresso {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .gc-site .gc-progresso {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 60;
+      height: 3px;
+      background: linear-gradient(90deg, #33c9ff, #0a82c7);
+      transform-origin: left;
+      transform: scaleX(0);
+      pointer-events: none;
+      animation: gcs-progresso linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes gcs-progresso {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* cartões de plano: inclinam e ganham um brilho azul que segue o mouse */
+@media (hover: hover) and (pointer: fine) {
+  html.gc-anim .gc-site .gc-plan::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(51 201 255 / 0.16), transparent 60%);
+  }
+  html.gc-anim .gc-site .gc-plan:hover::after {
+    opacity: 1;
+  }
+  html.gc-anim .gc-site .gc-plan:hover {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+  }
+}
+
+/* celular do topo: hora real, reflexo passando no vidro e inclinação leve com o mouse */
+.gc-site .phone-screen {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gc-site .phone-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 34%,
+      rgb(255 255 255 / 0.5) 47%,
+      rgb(255 255 255 / 0.12) 54%,
+      transparent 62%
+    );
+    translate: -130% 0;
+    animation: gcs-reflexo 8s ease-in-out 2.4s infinite;
+  }
+  .gc-site .hero-section .phone-wrap {
+    perspective: 1400px;
+  }
+  .gc-site .hero-section .phone {
+    rotate: var(--tx, 0) var(--ty, 1) 0 var(--ta, 0deg);
+    transition: rotate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes gcs-reflexo {
+  0% {
+    translate: -130% 0;
+  }
+  22%,
+  100% {
+    translate: 130% 0;
+  }
+}
+
+/* bolinhas do carrossel de planos (só aparecem no celular) */
+.gc-site .gc-plan-dots {
+  display: none;
+}
+
+/* botão "Ver planos" fixo embaixo (só no celular) */
+.gc-site .gc-cta-fixo {
+  display: none;
+}
+
+/* menu do celular: os itens entram um depois do outro */
+@media (prefers-reduced-motion: no-preference) {
+  .gc-site .gc-menu-painel > div > * {
+    opacity: 0;
+    translate: 0 10px;
+    transition:
+      opacity 0.3s ease,
+      translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .gc-site .gc-menu-painel[data-aberto="true"] > div > * {
+    opacity: 1;
+    translate: none;
+  }
+  .gc-site .gc-menu-painel[data-aberto="true"] > div > :nth-child(2) {
+    transition-delay: 50ms;
+  }
+  .gc-site .gc-menu-painel[data-aberto="true"] > div > :nth-child(3) {
+    transition-delay: 100ms;
+  }
+  .gc-site .gc-menu-painel[data-aberto="true"] > div > :nth-child(4) {
+    transition-delay: 150ms;
+  }
+  .gc-site .gc-menu-painel[data-aberto="true"] > div > :nth-child(5) {
+    transition-delay: 200ms;
+  }
+  .gc-site .gc-menu-painel[data-aberto="true"] > div > :nth-child(6) {
+    transition-delay: 250ms;
+  }
+}
+
+@media (max-width: 767px) {
+  /* planos num carrossel de arrastar com o dedo (antes: um embaixo do outro) */
+  .gc-site .gc-plan-grid {
+    display: flex;
+    gap: 14px;
+    max-width: none;
+    margin: 18px -18px 0;
+    padding: 22px 18px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 18px;
+    scrollbar-width: none;
+  }
+  .gc-site .gc-plan-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .gc-site .gc-plan-grid > .gc-plan {
+    flex: 0 0 86%;
+    scroll-snap-align: start;
+  }
+  .gc-site .gc-plan-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .gc-site .gc-plan-dots button {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: #c5dceb;
+    transition:
+      width 0.3s,
+      background 0.3s;
+  }
+  .gc-site .gc-plan-dots button.is-ativo {
+    width: 24px;
+    background: #0a82c7;
+  }
+
+  .gc-site .gc-cta-fixo {
+    position: fixed;
+    left: 16px;
+    right: 84px;
+    bottom: 20px;
+    z-index: 39;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 52px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0a6fc2, #01a3ec);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    box-shadow: 0 14px 30px -12px rgb(10 111 194 / 0.7);
+    opacity: 0;
+    translate: 0 140%;
+    pointer-events: none;
+    transition:
+      translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.3s;
+  }
+  .gc-site .gc-cta-fixo[data-visivel="true"] {
+    opacity: 1;
+    translate: none;
+    pointer-events: auto;
+  }
+}
+
+/* resposta ao toque: botões afundam um pouco quando tocados */
+@media (hover: none) {
+  .gc-site .gc-cta-fixo:active,
+  .gc-site .gc-faq-trigger:active,
+  .gc-site .gc-watch:active,
+  .gc-site .gc-carousel-chip:active {
+    scale: 0.97;
+  }
+}
+/* números que contam não mudam de largura enquanto sobem */
+.gc-site .gc-contador {
+  font-variant-numeric: tabular-nums;
 }

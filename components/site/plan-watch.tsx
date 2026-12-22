@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { WATCH_TV } from "@/lib/domain/watch-tv";
+import { useCentavosAnimados } from "./animacoes";
 import { WatchCanaisInfo } from "./watch-canais";
 
 const reais = (cents: number) => {
@@ -19,6 +20,7 @@ const reais = (cents: number) => {
 export function PlanWatchFoot({ slug, priceCents, porGb }: { slug: string; priceCents: number; porGb: string }) {
   const [tv, setTv] = useState(false);
   const total = priceCents + (tv ? WATCH_TV.precoCents : 0);
+  const totalNaTela = useCentavosAnimados(total);
   return (
     <>
       <label className={`gc-watch ${tv ? "is-on" : ""}`}>
@@ -37,7 +39,7 @@ export function PlanWatchFoot({ slug, priceCents, porGb }: { slug: string; price
       <div className="gc-plan-foot">
         <p className="gc-plan-label">Mensalidade</p>
         <div className="gc-plan-price">
-          {reais(total)}
+          {reais(totalNaTela)}
           <span>/mês</span>
         </div>
         {tv ? (
