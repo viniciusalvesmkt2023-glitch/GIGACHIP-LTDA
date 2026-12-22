@@ -34,7 +34,8 @@
   gap: 8px;
 }
 .pn-brand img {
-  height: 26px;
+  /* logo com "LTDA" é mais comprida: um pouco mais baixa para caber com a etiqueta "painel" */
+  height: 22px;
   width: auto;
 }
 .pn-brand span {

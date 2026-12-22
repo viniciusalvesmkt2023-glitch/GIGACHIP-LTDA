@@ -1141,3 +1141,10 @@ houve um teste antes — em qualquer situação e época — com:
 Pedido ainda aberto mostra "Já estamos com o seu pedido". Quem já testou vê "Você já fez o seu teste
 grátis", com "Ver os planos" e "Falar no WhatsApp". Limite por conexão caiu para 3 pedidos por dia.
 No painel, o pedido mostra "aparelho/chip identificado" quando os números foram lidos. Migração 0030.
+
+## D80 — Logo nova "GIGACHIP LTDA" (2026-12-22)
+
+A pedido do dono, a logo do site e do painel passou a ser a versão com "LTDA" (enviada com fundo
+preto; o fundo foi tirado preservando o brilho das bordas → PNG transparente em
+`public/logo-gigachip.png`). Como é mais comprida, os tamanhos foram ajustados: no topo do site fica
+um pouco menor entre 1024 e 1279 px de largura e, no painel, a logo do menu ficou com 22 px de altura.

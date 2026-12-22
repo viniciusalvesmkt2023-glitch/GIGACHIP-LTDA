@@ -133,7 +133,7 @@ export function PanelNav({ items: base, footer, badges }: { items: NavItem[]; fo
       {/* celular: barra no topo + gaveta */}
       <div className="pn-mobilebar">
         <Link href="/painel" className="pn-brand">
-          <img src="/logo-gigachip.png" alt="Gigachip" width={124} height={24} />
+          <img src="/logo-gigachip.png" alt="Gigachip" width={159} height={24} />
           <span>painel</span>
         </Link>
         <button type="button" className="pn-burger" onClick={() => setOpen(true)} aria-label="Abrir menu">
@@ -145,7 +145,7 @@ export function PanelNav({ items: base, footer, badges }: { items: NavItem[]; fo
       <aside className={`pn-side ${open ? "is-open" : ""} ${mini ? "is-mini" : ""}`}>
         <div className="pn-side-top">
           <Link href="/painel" className="pn-brand">
-            <img src="/logo-gigachip.png" alt="Gigachip" width={140} height={27} className="pn-brand-full" />
+            <img src="/logo-gigachip.png" alt="Gigachip" width={179} height={27} className="pn-brand-full" />
             <img src="/logo-g.png" alt="Gigachip" width={40} height={31} className="pn-brand-g" />
             <span>painel</span>
           </Link>

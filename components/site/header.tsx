@@ -24,7 +24,7 @@ const PLAN_GRADIENT = [
 export function Logo() {
   return (
     <Link href="/" aria-label="Gigachip — início" className="brand-logo">
-      <img src="/logo-gigachip.png" alt="Gigachip" width={166} height={32} className="h-9 w-auto md:h-10" />
+      <img src="/logo-gigachip.png" alt="Gigachip" width={212} height={32} className="h-8 w-auto md:h-9 lg:h-7 xl:h-10" />
     </Link>
   );
 }

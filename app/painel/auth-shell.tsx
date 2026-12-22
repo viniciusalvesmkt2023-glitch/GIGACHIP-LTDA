@@ -25,7 +25,7 @@ export function AuthShell({ children, badge = "🔒 ÁREA EXCLUSIVA DA EQUIPE" }
         </div>
         <div className="au-panel-inner">
           <nav className="au-mobile-nav">
-            <img src="/logo-gigachip.png" alt="Gigachip" width={140} height={27} className="au-mobile-logo" />
+            <img src="/logo-gigachip.png" alt="Gigachip" width={179} height={27} className="au-mobile-logo" />
             <Link href="/" className="au-mobile-back">
               <ArrowLeft size={14} /> Voltar ao site
             </Link>
@@ -62,7 +62,7 @@ export function AuthShell({ children, badge = "🔒 ÁREA EXCLUSIVA DA EQUIPE" }
       <section className="au-form-side">
         <nav className="au-nav">
           <Link href="/" aria-label="Gigachip — início">
-            <img src="/logo-gigachip.png" alt="Gigachip" width={170} height={33} />
+            <img src="/logo-gigachip.png" alt="Gigachip" width={218} height={33} />
           </Link>
           <Link href="/" className="au-back">
             <ArrowLeft size={15} /> Voltar ao site

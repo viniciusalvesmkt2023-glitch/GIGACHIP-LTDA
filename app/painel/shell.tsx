@@ -120,7 +120,7 @@ export function PanelLoading() {
       <div className="pn-mobilebar">
         <span className="pn-brand">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo pequena e estática */}
-          <img src="/logo-gigachip.png" alt="Gigachip" width={124} height={24} />
+          <img src="/logo-gigachip.png" alt="Gigachip" width={159} height={24} />
           <span>painel</span>
         </span>
       </div>
@@ -128,7 +128,7 @@ export function PanelLoading() {
         <div className="pn-side-top">
           <span className="pn-brand">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo pequena e estática */}
-            <img src="/logo-gigachip.png" alt="Gigachip" width={140} height={27} />
+            <img src="/logo-gigachip.png" alt="Gigachip" width={179} height={27} />
             <span>painel</span>
           </span>
         </div>
