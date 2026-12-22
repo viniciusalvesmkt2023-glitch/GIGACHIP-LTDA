@@ -11,7 +11,7 @@ const RECLAME_AQUI = "https://www.reclameaqui.com.br/empresa/gigachip-ltda/";
 /** Rodapé escuro (desenhado no Lovable): marca + Reclame Aqui, links legais, contato e avisos. */
 export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {
   return (
-    <footer className="gc-footer gc-onda is-fim">
+    <footer className="gc-footer">
       <div className="container-site gc-footer-grid">
         <div className="gc-footer-brand">
           <Link href="/" aria-label="Gigachip — início" className="brand-logo">

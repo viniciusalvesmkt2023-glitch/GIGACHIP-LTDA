@@ -2928,7 +2928,7 @@ html:has(.gc-site) {
  * para baixo ("continue rolando"). O bloco com .gc-onda sobe um pouco por cima do anterior; a faixa
  * de cima é uma borda transparente (não mexe no espaçamento do conteúdo), pintada com o próprio
  * fundo do bloco e recortada pela máscara. A peça do meio tem largura fixa (não estica). A seta é
- * da cor do próprio bloco. .is-fim (rodapé): só o recorte, sem a seta. */
+ * da cor do próprio bloco. */
 .gc-site .gc-onda {
   --onda-h: 46px;
   --onda-mw: 240px;
@@ -2948,9 +2948,6 @@ html:has(.gc-site) {
     linear-gradient(#000 0 0) left top / calc(50% - var(--onda-mw) / 2 + 1px) var(--onda-h) no-repeat,
     linear-gradient(#000 0 0) right top / calc(50% - var(--onda-mw) / 2 + 1px) var(--onda-h) no-repeat,
     linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--onda-h) + 1px) no-repeat;
-}
-.gc-site .gc-onda.is-fim {
-  --onda-meio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46'%3E%3Cpath d='M0 0H58C92 0 92 42 120 42S148 0 182 0H240V46H0Z'/%3E%3C/svg%3E");
 }
 @media (max-width: 760px) {
   .gc-site .gc-onda {
