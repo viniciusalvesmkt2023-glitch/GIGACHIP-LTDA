@@ -89,9 +89,8 @@
   .gc-site .th-title {
     font-size: 30px;
   }
-  .gc-site .th-card .tr {
+  .gc-site .th-card .tc {
     order: -1;
-    min-height: 250px;
   }
 }
 @media (max-width: 760px) {
@@ -105,9 +104,6 @@
 }
 
 /* faixa escura: o anel do relógio e os ícones em verde-limão */
-.gc-site .th-card .tr-anel {
-  background: radial-gradient(circle, rgb(198 255 61 / 0.12), rgb(255 255 255 / 0.02) 70%);
-}
 .gc-site .th-lista svg {
   color: #c6ff3d;
 }
