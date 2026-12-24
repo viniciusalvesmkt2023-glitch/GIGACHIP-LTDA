@@ -1158,3 +1158,10 @@ passagens planos → teste grátis → depoimentos, "Por que a Gigachip" → ind
 chamada final (depoimentos → "Por que a Gigachip" ficou reto, a pedido do dono). O **rodapé** fica reto, sem recorte (pedido do dono). Depois do topo também não há
 recorte: a faixa de benefícios já faz a passagem. Classe `.gc-onda` em
 `app/(site)/site.css`; o recorte não mexe no espaçamento do conteúdo e não estica em telas largas.
+
+## D82 — "Teste grátis 24H" mais chamativo no menu do site (2026-12-24)
+
+O dono escolheu (entre 3 opções) o **contorno em degradê** (verde → ciano → azul) com um **reloginho
+girando** e o selo "24H" escuro com letra verde-limão. Só no menu do computador (`.tg-nav` em
+`app/(site)/site.css`, link em `components/site/header.tsx`); no celular o item continua como era.
+Quem pede menos movimento no aparelho vê o relógio parado.

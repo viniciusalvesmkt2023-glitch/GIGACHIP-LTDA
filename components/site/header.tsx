@@ -141,8 +141,10 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
               </div>
             </div>
           </div>
-          <Link href="/teste-gratis" className={`${link} inline-flex items-center gap-1.5`}>
-            Teste grátis <span className="rounded-full bg-lime-300 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-slate-900">24H</span>
+          <Link href="/teste-gratis" className="tg-nav">
+            <span className="tg-nav-ico" aria-hidden="true"><span className="tg-nav-ponteiro" /></span>
+            <span className="tg-nav-txt">Teste grátis</span>
+            <span className="tg-nav-selo">24H</span>
           </Link>
           <Link href="/indique" className={link}>
             Indique e ganhe
