@@ -3008,3 +3008,25 @@ html:has(.gc-site) {
 @media (prefers-reduced-motion: reduce) {
   .gc-site .tg-nav-ponteiro { animation: none; }
 }
+
+/* ---------- "Indique e ganhe" no menu: selo verde "R$ 50" (D83) ---------- */
+.gc-site .ig-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(15 23 42 / 0.85);
+  transition: color 0.15s;
+}
+.gc-site .ig-nav:hover { color: #0a82c7; }
+.gc-site .ig-nav-selo {
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 4px 7px;
+}

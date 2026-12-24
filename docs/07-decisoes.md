@@ -1165,3 +1165,10 @@ O dono escolheu (entre 3 opções) o **contorno em degradê** (verde → ciano �
 girando** e o selo "24H" escuro com letra verde-limão. Só no menu do computador (`.tg-nav` em
 `app/(site)/site.css`, link em `components/site/header.tsx`); no celular o item continua como era.
 Quem pede menos movimento no aparelho vê o relógio parado.
+
+## D83 — "Indique e ganhe" com selo verde "R$ 50" no menu do site (2026-12-24)
+
+O dono escolheu (entre 3 opções) o **selo verde "R$ 50"** ao lado do "Indique e ganhe" (`.ig-nav` em
+`app/(site)/site.css`). Para o menu do computador continuar cabendo com os selos novos (D82 e D83):
+espaço entre os itens menor em telas médias, a logo não encolhe mais, "Como funciona" aparece só a
+partir de 1536 px e "Dúvidas" a partir de 1280 px (as duas continuam na página inicial e no menu do celular).

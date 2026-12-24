@@ -108,12 +108,12 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
       }`}
     >
       <div className="mx-auto flex items-center justify-between gap-3 px-4 md:gap-4 md:px-6">
-        <span className="transition-transform hover:scale-105">
+        <span className="shrink-0 transition-transform hover:scale-105">
           <Logo />
         </span>
 
-        <div className="hidden items-center gap-6 lg:flex xl:gap-10">
-          <Link href="/#como-funciona" className={`${link} hidden xl:inline`}>
+        <div className="hidden items-center gap-3.5 lg:flex xl:gap-6 2xl:gap-10">
+          <Link href="/#como-funciona" className={`${link} hidden 2xl:inline`}>
             Como funciona
           </Link>
           <div className="relative" onMouseEnter={() => setPlansOpen(true)} onMouseLeave={() => setPlansOpen(false)}>
@@ -146,10 +146,11 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
             <span className="tg-nav-txt">Teste grátis</span>
             <span className="tg-nav-selo">24H</span>
           </Link>
-          <Link href="/indique" className={link}>
-            Indique e ganhe
+          <Link href="/indique" className="ig-nav">
+            <span className="ig-nav-txt">Indique e ganhe</span>
+            <span className="ig-nav-selo">R$ 50</span>
           </Link>
-          <Link href="/perguntas-frequentes" className={link}>
+          <Link href="/perguntas-frequentes" className={`${link} hidden xl:inline`}>
             Dúvidas
           </Link>
         </div>
