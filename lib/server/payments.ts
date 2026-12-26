@@ -47,7 +47,10 @@ export async function processAsaasEvent(eventRowId: bigint): Promise<void> {
   }
 
   try {
-    const apiPayment = await asaas.getPayment(paymentId);
+    const apiPayment = await asaas.getPayment(paymentId).catch((err: unknown) => {
+      if (err instanceof AsaasError && err.status === 404) throw new IgnoredEvent("cobrança não existe mais no Asaas");
+      throw err;
+    });
     // Inadimplência (D29): vale para todos os clientes do Asaas, inclusive os antigos (sem pedido no site)
     await trackAsaasPayment(apiPayment).catch((e) => console.error(`[inadimplencia] webhook: ${e instanceof Error ? e.message : e}`));
     const newStatus = statusFromEvent(ev.event_type, apiPayment.status);
@@ -191,6 +194,29 @@ export async function reconcilePendingPayments(limit = 20): Promise<{ checked: n
     }
   }
   return { checked: rows.length, confirmed };
+}
+
+/**
+ * Rotina: repete os avisos gravados que falharam ao processar (Asaas ou banco fora do ar na hora).
+ * As 5 primeiras tentativas são de minuto em minuto; depois, a cada 30 minutos, por 7 dias.
+ */
+export async function retryAsaasEvents(limit = 10): Promise<{ retried: number; failed: number }> {
+  const rows = await sql()<{ id: bigint }[]>`
+    select id from public.webhook_events
+    where provider = 'asaas' and processed_at is null
+      and received_at between now() - interval '7 days' and now() - interval '1 minute'
+      and (attempts < 5 or extract(minute from now())::int % 30 = 0)
+    order by attempts, id limit ${limit}`;
+  let failed = 0;
+  for (const { id } of rows) {
+    try {
+      await processAsaasEvent(id);
+    } catch (err) {
+      failed++;
+      console.error(`[webhook asaas] nova tentativa do evento ${id} falhou: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  return { retried: rows.length, failed };
 }
 
 /** Saúde dos avisos do Asaas, para a tela Integrações (sem dados pessoais). */

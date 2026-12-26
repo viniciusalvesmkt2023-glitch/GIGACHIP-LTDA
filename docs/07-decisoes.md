@@ -1182,7 +1182,8 @@ Um cliente pagou e o pedido continuou "aguardando pagamento": o painel só sabia
 - o pedido tem o botão **"Conferir pagamento no Asaas"** (dono, administrador, ativador e financeiro);
 - cobrança paga com valor diferente do pedido **não** é confirmada: a mensagem diz os dois valores. Pago em
   atraso com juros/multa sobre o valor certo é aceito (`originalValue` do Asaas);
-- aviso com valor divergente não responde mais erro ao Asaas: erros repetidos pausam a fila de avisos e
-  travam os pagamentos de todos. Fica anotado e aparece em Integrações, com a hora do último aviso recebido.
+- **o site nunca mais responde erro 500 a um aviso já gravado**: o Asaas entrega em fila, e um aviso com
+  erro segurava todos os seguintes ("Penalização aplicada" nos logs do Asaas, 26/12). Agora a rotina repete
+  sozinha os que falharam, e o problema aparece em Integrações, com a hora do último aviso recebido.
 
 Continua valendo: o pagamento nunca é confirmado pelo navegador nem à mão; a resposta vem da API do Asaas.
