@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  amountMatches,
   centsToReais,
   isValidWebhookToken,
   mapAsaasPaymentStatus,
@@ -46,5 +47,17 @@ describe("conversão de valores", () => {
     expect(centsToReais(14999)).toBe(149.99);
     expect(reaisToCents(149.99)).toBe(14999);
     expect(reaisToCents(0.1 + 0.2)).toBe(30);
+  });
+});
+
+describe("amountMatches (D85)", () => {
+  it("aceita o valor igual e o pago com juros sobre o valor certo", () => {
+    expect(amountMatches({ value: 149.99 }, 14999)).toBe(true);
+    expect(amountMatches({ value: 153.04, originalValue: 149.99 }, 14999)).toBe(true);
+  });
+  it("recusa valor menor ou de outra cobrança", () => {
+    expect(amountMatches({ value: 124.99 }, 14999)).toBe(false);
+    expect(amountMatches({ value: 100, originalValue: 149.99 }, 14999)).toBe(false);
+    expect(amountMatches({ value: 160, originalValue: 155 }, 14999)).toBe(false);
   });
 });

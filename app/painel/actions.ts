@@ -19,6 +19,7 @@ import { createStaff, forgetStaffDevices, login, logout, requestPasswordReset, r
 import { env } from "@/lib/server/env";
 import { blockCustomer, setMinOverdueCents, syncOverdue, unblockCustomer } from "@/lib/server/inadimplencia";
 import { processEmails } from "@/lib/server/email";
+import { checkOrderPayment } from "@/lib/server/payments";
 import { describeSheet, importFromSheet, pushPendingToSheet, setColumnNames, setSheetConfig, setSheetRules, setTemplates, sheetEnabled } from "@/lib/server/planilha";
 import { parseRules } from "@/lib/domain/planilha-regras";
 import { parseColumnNames, SHEET_FIELDS, spreadsheetIdFromUrl, WRITABLE_FIELDS } from "@/lib/domain/planilha";
@@ -131,6 +132,19 @@ export async function syncContractAction(_p: FormState, fd: FormData): Promise<F
     return { ok: true, message: `Situação na ${nome}: ${r.ok ? (SITUACAO[r.status] ?? r.status) : r.reason}.` };
   } catch (e) {
     return { message: `Não foi possível consultar a ${nome}: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
+/** Pedido parado em "aguardando pagamento": pergunta direto ao Asaas (D85). */
+export async function checkPaymentAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireStaff(["owner", "admin", "ativador", "financeiro"]);
+  try {
+    const r = await checkOrderPayment(me, str(fd, "orderId"));
+    if (r.paid) after(() => processEmails(2).catch((e) => console.error(`[e-mails] ${e}`)));
+    refresh();
+    return { ok: r.ok, message: r.message };
+  } catch (e) {
+    return { message: `Não foi possível falar com o Asaas: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 

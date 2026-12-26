@@ -1,11 +1,13 @@
 import "server-only";
 import { connection } from "next/server";
-import { asaas } from "@/lib/integrations/asaas/client";
-import { isPaymentEvent, reaisToCents, statusFromEvent } from "@/lib/integrations/asaas/mapping";
+import { asaas, AsaasError, type AsaasPayment } from "@/lib/integrations/asaas/client";
+import { amountMatches, isPaymentEvent, mapAsaasPaymentStatus, reaisToCents, statusFromEvent } from "@/lib/integrations/asaas/mapping";
 import { enqueueEmail } from "./email";
 import { trackAsaasPayment } from "./inadimplencia";
-import { sql, withActor } from "./db";
-import { shortOrderNumber } from "@/lib/domain/money";
+import { sql, withActor, type Tx } from "./db";
+import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
+import type { PaymentStatus } from "@/lib/domain/order-status";
+import type { Staff } from "./staff-auth";
 
 type WebhookBody = { id?: string; event?: string; dateCreated?: string; payment?: { id?: string } };
 
@@ -70,28 +72,11 @@ export async function processAsaasEvent(eventRowId: bigint): Promise<void> {
         }
       }
       if (!payment) throw new IgnoredEvent("cobrança não pertence a nenhum pedido");
-      if (reaisToCents(apiPayment.value) !== payment.amount_cents) {
-        throw new Error(`valor divergente: Asaas ${apiPayment.value} × pedido ${payment.amount_cents / 100}`);
-      }
+      // Valor diferente não adianta reenviar: responder erro só faria o Asaas pausar a fila de avisos
+      // (e aí nenhum pagamento chega). Fica anotado no evento e aparece em Integrações.
+      if (!amountMatches(apiPayment, payment.amount_cents)) throw new IgnoredEvent(divergente(apiPayment, payment.amount_cents));
       if (!newStatus) throw new IgnoredEvent(`status sem mapeamento: ${apiPayment.status}`);
-
-      await tx`
-        update public.payments
-        set status = ${newStatus},
-            paid_at = case when ${newStatus} in ('confirmed', 'received') then coalesce(paid_at, now()) else paid_at end,
-            refunded_at = case when ${newStatus} = 'refunded' then coalesce(refunded_at, now()) else refunded_at end
-        where id = ${payment.id}`;
-
-      // O status do pedido acompanha a 1ª mensalidade; os triggers do banco aplicam as regras
-      // (pago → em andamento, estorno → pendência, histórico).
-      if (payment.is_first_payment) {
-        await tx`update public.orders set payment_status = ${newStatus} where id = ${payment.order_id}`;
-        // D28: pagou → e-mail com o formulário de ativação (o contrato vai depois do ID do celular)
-        if (newStatus === "confirmed" || newStatus === "received") {
-          // D22: e-mail com o link do formulário de ativação
-          await enqueueEmail(tx, payment.order_id, "formulario_ativacao");
-        }
-      }
+      await applyPaymentStatus(tx, payment, newStatus);
     });
     await finish(null);
   } catch (err) {
@@ -107,6 +92,118 @@ export async function processAsaasEvent(eventRowId: bigint): Promise<void> {
 }
 
 class IgnoredEvent extends Error {}
+
+const divergente = (p: AsaasPayment, cents: number) => `valor divergente: Asaas ${p.value} × pedido ${cents / 100}`;
+
+/** Grava o status da cobrança e, na 1ª mensalidade, o do pedido (os triggers do banco fazem o resto). */
+async function applyPaymentStatus(tx: Tx, payment: { id: string; order_id: string; is_first_payment: boolean }, newStatus: PaymentStatus) {
+  await tx`
+    update public.payments
+    set status = ${newStatus},
+        paid_at = case when ${newStatus} in ('confirmed', 'received') then coalesce(paid_at, now()) else paid_at end,
+        refunded_at = case when ${newStatus} = 'refunded' then coalesce(refunded_at, now()) else refunded_at end
+    where id = ${payment.id}`;
+  // O status do pedido acompanha a 1ª mensalidade (pago → em andamento, estorno → pendência, histórico)
+  if (!payment.is_first_payment) return;
+  await tx`update public.orders set payment_status = ${newStatus} where id = ${payment.order_id}`;
+  // D22/D28: pagou → e-mail com o formulário de ativação (o contrato vai depois do ID do celular)
+  if (newStatus === "confirmed" || newStatus === "received") await enqueueEmail(tx, payment.order_id, "formulario_ativacao");
+}
+
+// ------------------------------------------------------- conferência direta no Asaas (D85)
+
+type Conferencia = { ok: boolean; paid: boolean; message: string };
+type Pendente = { payment_id: string; order_id: string; provider_payment_id: string };
+
+/**
+ * Pergunta ao Asaas se a 1ª cobrança de um pedido parado foi paga e, se foi, confirma o pedido.
+ * Serve para quando o aviso (webhook) não chega. A resposta vem sempre da API do Asaas.
+ */
+async function checkFirstPayment(p: Pendente, actor: Parameters<typeof withActor>[0]): Promise<Conferencia> {
+  const api = await asaas.getPayment(p.provider_payment_id);
+  const status = api.deleted ? null : mapAsaasPaymentStatus(api.status);
+  if (status !== "confirmed" && status !== "received") {
+    const situacao = api.deleted ? "foi removida" : status === "overdue" ? "está vencida, sem pagamento" : status === "pending" ? "ainda está aguardando pagamento" : `está com a situação ${api.status}`;
+    return {
+      ok: true,
+      paid: false,
+      message: `No Asaas, a cobrança deste pedido ${situacao}. Se o dinheiro entrou, o cliente pode ter pago outra cobrança: confira lá o nome e o valor.`,
+    };
+  }
+  return withActor(actor, async (tx) => {
+    const [payment] = await tx<{ id: string; order_id: string; amount_cents: number; is_first_payment: boolean; status: string; order_status: string }[]>`
+      select p.id, p.order_id, p.amount_cents, p.is_first_payment, p.status::text as status, o.status::text as order_status
+      from public.payments p join public.orders o on o.id = p.order_id
+      where p.id = ${p.payment_id} for update of p`;
+    // O aviso do Asaas chegou neste meio-tempo: nada a fazer
+    if (!payment || !["pending", "overdue"].includes(payment.status)) return { ok: true, paid: true, message: "O pagamento já estava registrado." };
+    if (payment.order_status !== "aguardando_pagamento") return { ok: false, paid: false, message: "Este pedido não está mais aguardando pagamento." };
+    if (!amountMatches(api, payment.amount_cents)) {
+      return {
+        ok: false,
+        paid: false,
+        message: `A cobrança foi paga, mas com valor diferente: ${formatBRL(reaisToCents(api.value))} no Asaas e ${formatBRL(payment.amount_cents)} no pedido. Não confirmei: confira no Asaas.`,
+      };
+    }
+    await applyPaymentStatus(tx, payment, status);
+    return { ok: true, paid: true, message: "Pagamento confirmado no Asaas! O pedido andou e o cliente vai receber o e-mail com o formulário de ativação." };
+  });
+}
+
+/** Botão "Conferir pagamento no Asaas" do pedido. */
+export async function checkOrderPayment(staff: Staff, orderId: string): Promise<Conferencia> {
+  if (!UUID.test(orderId)) return { ok: false, paid: false, message: "Pedido não encontrado." };
+  const [p] = await sql()<Pendente[]>`
+    select p.id as payment_id, p.order_id, p.provider_payment_id
+    from public.payments p where p.order_id = ${orderId} and p.is_first_payment and p.provider_payment_id is not null
+    order by p.created_at desc limit 1`;
+  if (!p) return { ok: false, paid: false, message: "Este pedido não tem cobrança no Asaas." };
+  return checkFirstPayment(p, { type: "system", id: staff.id, reason: "pagamento conferido no Asaas pela equipe" });
+}
+
+const RECONCILE_KEY = "pagamentos_conferidos_em";
+
+/** Rotina: a cada 5 minutos confere no Asaas os pedidos que ainda esperam pagamento. */
+export async function reconcilePendingPayments(limit = 20): Promise<{ checked: number; confirmed: number } | { skipped: true }> {
+  // Reserva a vez numa consulta só: duas rotinas ao mesmo tempo não conferem em dobro
+  const vez = await sql()`
+    insert into public.app_settings (key, value, updated_at) values (${RECONCILE_KEY}, 'true'::jsonb, now())
+    on conflict (key) do update set updated_at = now()
+      where public.app_settings.updated_at < now() - interval '4 minutes 30 seconds'
+    returning key`;
+  if (vez.length === 0) return { skipped: true };
+  // Sorteio: com muitos pedidos parados, todos têm a sua vez
+  const rows = await sql()<Pendente[]>`
+    select p.id as payment_id, p.order_id, p.provider_payment_id
+    from public.payments p join public.orders o on o.id = p.order_id
+    where o.status = 'aguardando_pagamento' and p.is_first_payment and p.status in ('pending', 'overdue')
+      and p.provider_payment_id is not null and p.created_at < now() - interval '2 minutes'
+    order by random() limit ${limit}`;
+  let confirmed = 0;
+  for (const r of rows) {
+    try {
+      const c = await checkFirstPayment(r, { type: "system", reason: "pagamento conferido no Asaas (o aviso não chegou)" });
+      if (c.paid) confirmed++;
+      else if (!c.ok) console.error(`[conferir pagamentos] pedido ${r.order_id}: ${c.message}`);
+    } catch (err) {
+      console.error(`[conferir pagamentos] pedido ${r.order_id}: ${err instanceof Error ? err.message : err}`);
+      if (err instanceof AsaasError && (err.status === 401 || err.status === 429)) break; // chave errada ou limite: não insiste
+    }
+  }
+  return { checked: rows.length, confirmed };
+}
+
+/** Saúde dos avisos do Asaas, para a tela Integrações (sem dados pessoais). */
+export async function asaasWebhookHealth(): Promise<{ last: Date | null; problems: number; lastProblem: string | null }> {
+  const [r] = await sql()<{ last: Date | null; problems: number; last_problem: string | null }[]>`
+    select (select max(received_at) from public.webhook_events where provider = 'asaas') as last,
+           count(*)::int as problems,
+           (array_agg(last_error order by received_at desc))[1] as last_problem
+    from public.webhook_events
+    where provider = 'asaas' and received_at > now() - interval '7 days'
+      and ((processed_at is null and last_error is not null) or last_error like '%valor divergente%')`;
+  return { last: r.last, problems: r.problems, lastProblem: r.last_problem };
+}
 
 /** Dados mínimos para a página de pagamento (sem dados pessoais). */
 export type PaymentView = {

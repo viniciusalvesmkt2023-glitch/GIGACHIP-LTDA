@@ -1172,3 +1172,17 @@ O dono escolheu (entre 3 opções) o **selo verde "R$ 50"** ao lado do "Indique 
 `app/(site)/site.css`). Para o menu do computador continuar cabendo com os selos novos (D82 e D83):
 espaço entre os itens menor em telas médias, a logo não encolhe mais, "Como funciona" aparece só a
 partir de 1536 px e "Dúvidas" a partir de 1280 px (as duas continuam na página inicial e no menu do celular).
+
+## D85 — Conferência automática do pagamento no Asaas (2026-12-26)
+
+Um cliente pagou e o pedido continuou "aguardando pagamento": o painel só sabia do pagamento pelo aviso
+(webhook) do Asaas. Agora, além do aviso:
+
+- a rotina confere **a cada 5 minutos**, na API do Asaas, os pedidos que esperam pagamento;
+- o pedido tem o botão **"Conferir pagamento no Asaas"** (dono, administrador, ativador e financeiro);
+- cobrança paga com valor diferente do pedido **não** é confirmada: a mensagem diz os dois valores. Pago em
+  atraso com juros/multa sobre o valor certo é aceito (`originalValue` do Asaas);
+- aviso com valor divergente não responde mais erro ao Asaas: erros repetidos pausam a fila de avisos e
+  travam os pagamentos de todos. Fica anotado e aparece em Integrações, com a hora do último aviso recebido.
+
+Continua valendo: o pagamento nunca é confirmado pelo navegador nem à mão; a resposta vem da API do Asaas.

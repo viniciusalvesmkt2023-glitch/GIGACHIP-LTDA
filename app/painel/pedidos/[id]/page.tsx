@@ -13,7 +13,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { identityMode } from "@/lib/server/identity-mode";
 import { sheetEnabled } from "@/lib/server/planilha";
 import { requireStaff } from "@/lib/server/staff-auth";
-import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, syncContractAction } from "../../actions";
+import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, checkPaymentAction, syncContractAction } from "../../actions";
 import { ActionButton, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
 import { PanelShell, PanelLoading } from "../../shell";
@@ -533,6 +533,11 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
             <Kv k="Criado em">{curto(o.created_at) ?? "—"}</Kv>
             <Kv k="Pronto em">{curto(o.ready_at) ?? "—"}</Kv>
           </dl>
+          {o.status === "aguardando_pagamento" && ["owner", "admin", "ativador", "financeiro"].includes(staff.role) && (
+            <div className="od2-more">
+              <ActionButton action={checkPaymentAction} orderId={o.id} label="Conferir pagamento no Asaas" variant="primary" />
+            </div>
+          )}
           {mensalidades.length > 0 && (
             <div className="od2-mens">
               <p className="od2-mens-t">Mensalidades</p>

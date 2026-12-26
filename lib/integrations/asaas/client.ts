@@ -17,6 +17,8 @@ export type AsaasPayment = {
   status: string;
   billingType: AsaasBillingType;
   value: number;
+  /** Preenchido pelo Asaas quando a cobrança é paga com juros/multa: o valor antes do acréscimo. */
+  originalValue?: number | null;
   dueDate: string; // YYYY-MM-DD
   invoiceUrl: string;
   externalReference?: string | null;

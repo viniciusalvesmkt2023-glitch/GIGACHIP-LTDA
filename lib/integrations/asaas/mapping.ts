@@ -60,3 +60,13 @@ export function isValidWebhookToken(received: string | null, expected: string): 
 
 export const centsToReais = (cents: number): number => Math.round(cents) / 100;
 export const reaisToCents = (value: number): number => Math.round(value * 100);
+
+/**
+ * O valor da cobrança no Asaas bate com o do pedido? Pago em atraso, o Asaas soma juros/multa em
+ * `value` e guarda o valor de antes em `originalValue`: esse caso também vale (nunca valor menor).
+ */
+export function amountMatches(p: { value: number; originalValue?: number | null }, expectedCents: number): boolean {
+  const value = reaisToCents(p.value);
+  if (value === expectedCents) return true;
+  return p.originalValue != null && reaisToCents(p.originalValue) === expectedCents && value > expectedCents;
+}

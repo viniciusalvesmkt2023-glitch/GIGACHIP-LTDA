@@ -16,6 +16,7 @@ import { dbSpeed } from "@/lib/server/velocidade";
 import { listSafesAction, testClicksignAction, testSheetAction, testWhatsAppAction } from "../actions";
 import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { ActionButton } from "../forms";
+import { asaasWebhookHealth } from "@/lib/server/payments";
 import { PanelShell, PanelLoading } from "../shell";
 import "./integracoes.css";
 
@@ -77,11 +78,12 @@ async function Content() {
   const configured = d4signConfigured();
   const budget = configured ? await d4signBudget() : null;
   const robot = serviceAccountEmail();
-  const [sheet, migrations, clickAuth, vel] = await Promise.all([
+  const [sheet, migrations, clickAuth, vel, avisos] = await Promise.all([
     getSheetConfig(),
     pendingMigrations(),
     getClicksignAuth().catch(() => null),
     dbSpeed().catch(() => null),
+    asaasWebhookHealth().catch(() => null),
   ]);
   const clickOn = clicksignConfigured();
   const webhookClicksign = `${e.APP_URL.replace(/\/$/, "")}/api/webhooks/clicksign`;
@@ -182,6 +184,14 @@ async function Content() {
             { label: "Chave da API", ok: Boolean(e.ASAAS_API_KEY), hint: "ASAAS_API_KEY" },
             { label: "Senha do aviso de pagamento (webhook)", ok: Boolean(e.ASAAS_WEBHOOK_TOKEN), hint: "ASAAS_WEBHOOK_TOKEN" },
           ]}
+          extra={avisos ? (
+            <p className="text-sm">
+              Último aviso recebido do Asaas:{" "}
+              <b>{avisos.last ? avisos.last.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "nenhum"}</b>.
+              {avisos.problems > 0 && ` ${avisos.problems} com problema nos últimos 7 dias. O mais recente: ${avisos.lastProblem}.`}{" "}
+              Se faz tempo e houve pagamento depois, veja no Asaas, em Integrações → Webhooks, se a fila está pausada.
+            </p>
+          ) : null}
         />
 
         <Servico
