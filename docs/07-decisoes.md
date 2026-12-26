@@ -1187,3 +1187,10 @@ Um cliente pagou e o pedido continuou "aguardando pagamento": o painel só sabia
   sozinha os que falharam, e o problema aparece em Integrações, com a hora do último aviso recebido.
 
 Continua valendo: o pagamento nunca é confirmado pelo navegador nem à mão; a resposta vem da API do Asaas.
+
+## D86 — Aceitar pagamento com valor diferente (2026-12-26)
+
+Um cliente pagou R$ 147,00 num pedido de R$ 149,99 (o valor mudou no Asaas, não no sistema). O sistema
+continua **sem confirmar sozinho** um valor diferente. Agora, ao conferir o pagamento, dono e administrador
+veem o botão **"Aceitar R$ X e confirmar o pagamento"**: o sistema consulta o Asaas de novo, só confirma se
+foi pago exatamente aquele valor, e a troca fica na auditoria e no histórico. A mensalidade do plano não muda.

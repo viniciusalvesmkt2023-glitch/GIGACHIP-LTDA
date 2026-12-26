@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { shrink } from "@/app/(fluxo)/ativacao/registro";
 import { buttonStyles } from "@/components/ui";
+import { formatBRL } from "@/lib/domain/money";
 import type { FormState } from "./actions";
 
 type Action = (p: FormState, fd: FormData) => Promise<FormState>;
@@ -93,6 +94,26 @@ export function ActionButton({ action, orderId, label, variant = "secondary" }: 
       <button disabled={pending} className={`${buttonStyles[variant]} py-2`}>{pending ? "Aguarde..." : label}</button>
       <Msg s={s} />
       {s.value && <pre className="whitespace-pre-wrap rounded-xl bg-surface p-3 text-xs">{s.value}</pre>}
+    </form>
+  );
+}
+
+/** Confere no Asaas; se foi pago com valor diferente, dono/administrador pode aceitar o valor (D86). */
+export function CheckPaymentForm({ action, orderId }: { action: Action; orderId: string }) {
+  const [s, a, pending] = useActionState(action, {});
+  return (
+    <form action={a} className="space-y-2">
+      <input type="hidden" name="orderId" value={orderId} />
+      <button disabled={pending} className={`${buttonStyles.primary} py-2`}>{pending ? "Aguarde..." : "Conferir pagamento no Asaas"}</button>
+      <Msg s={s} />
+      {s.acceptCents !== undefined && (
+        <>
+          <button disabled={pending} name="aceitar" value={s.acceptCents} className={`${buttonStyles.secondary} py-2`}>
+            Aceitar {formatBRL(s.acceptCents)} e confirmar o pagamento
+          </button>
+          <p className="text-xs text-muted">O pedido segue normalmente. A mensalidade do plano no painel não muda.</p>
+        </>
+      )}
     </form>
   );
 }

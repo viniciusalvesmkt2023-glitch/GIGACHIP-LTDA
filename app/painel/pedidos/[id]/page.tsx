@@ -14,7 +14,7 @@ import { identityMode } from "@/lib/server/identity-mode";
 import { sheetEnabled } from "@/lib/server/planilha";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { activateLineAction, linkReferralAction, sendEsimQrAction, cancelWatchTvAction, changeEmailAction, manualSignAction, markWatchTvAction, decideIdentityAction, importSheetAction, retryContractAction, checkPaymentAction, syncContractAction } from "../../actions";
-import { ActionButton, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm } from "../../forms";
+import { ActionButton, CheckPaymentForm, ReferralForm, CancelWatchTvForm, ChangeEmailForm, ManualSignForm, IdentityDecisionForm } from "../../forms";
 import { SheetStatus } from "../../sheet-status";
 import { PanelShell, PanelLoading } from "../../shell";
 import { ArrowLeft, Check, Download, CircleDollarSign, CreditCard, FileSignature, Gift, History, IdCard, MessageCircle, QrCode, Smartphone, Tv, User, Zap, type LucideIcon } from "lucide-react";
@@ -535,7 +535,7 @@ async function Content({ params }: { params: PageProps<"/painel/pedidos/[id]">["
           </dl>
           {o.status === "aguardando_pagamento" && ["owner", "admin", "ativador", "financeiro"].includes(staff.role) && (
             <div className="od2-more">
-              <ActionButton action={checkPaymentAction} orderId={o.id} label="Conferir pagamento no Asaas" variant="primary" />
+              <CheckPaymentForm action={checkPaymentAction} orderId={o.id} />
             </div>
           )}
           {mensalidades.length > 0 && (

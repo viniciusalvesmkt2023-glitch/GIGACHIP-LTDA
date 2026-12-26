@@ -115,14 +115,19 @@ async function applyPaymentStatus(tx: Tx, payment: { id: string; order_id: strin
 
 // ------------------------------------------------------- conferência direta no Asaas (D85)
 
-type Conferencia = { ok: boolean; paid: boolean; message: string };
+/** `differentCents`: foi paga no Asaas, mas com este valor, diferente do pedido (o dono pode aceitar). */
+type Conferencia = { ok: boolean; paid: boolean; message: string; differentCents?: number };
 type Pendente = { payment_id: string; order_id: string; provider_payment_id: string };
 
 /**
  * Pergunta ao Asaas se a 1ª cobrança de um pedido parado foi paga e, se foi, confirma o pedido.
  * Serve para quando o aviso (webhook) não chega. A resposta vem sempre da API do Asaas.
  */
-async function checkFirstPayment(p: Pendente, actor: Parameters<typeof withActor>[0]): Promise<Conferencia> {
+async function checkFirstPayment(
+  p: Pendente,
+  actor: Parameters<typeof withActor>[0],
+  accept?: { staffId: string; cents: number },
+): Promise<Conferencia> {
   const api = await asaas.getPayment(p.provider_payment_id);
   const status = api.deleted ? null : mapAsaasPaymentStatus(api.status);
   if (status !== "confirmed" && status !== "received") {
@@ -141,11 +146,20 @@ async function checkFirstPayment(p: Pendente, actor: Parameters<typeof withActor
     // O aviso do Asaas chegou neste meio-tempo: nada a fazer
     if (!payment || !["pending", "overdue"].includes(payment.status)) return { ok: true, paid: true, message: "O pagamento já estava registrado." };
     if (payment.order_status !== "aguardando_pagamento") return { ok: false, paid: false, message: "Este pedido não está mais aguardando pagamento." };
-    if (!amountMatches(api, payment.amount_cents)) {
+    const pagoCents = reaisToCents(api.value);
+    if (accept && accept.cents === pagoCents && pagoCents !== payment.amount_cents) {
+      // O dono aceitou: a cobrança passa a valer o que foi pago de verdade (a mensalidade do plano não muda)
+      await tx`update public.payments set amount_cents = ${pagoCents} where id = ${payment.id}`;
+      await tx`
+        insert into public.audit_log (actor_id, action, entity, entity_id, metadata)
+        values (${accept.staffId}, 'pagamento_valor_aceito', 'orders', ${payment.order_id},
+                ${tx.json({ de: payment.amount_cents, para: pagoCents, cobranca: p.provider_payment_id })})`;
+    } else if (!amountMatches(api, payment.amount_cents)) {
       return {
         ok: false,
         paid: false,
-        message: `A cobrança foi paga, mas com valor diferente: ${formatBRL(reaisToCents(api.value))} no Asaas e ${formatBRL(payment.amount_cents)} no pedido. Não confirmei: confira no Asaas.`,
+        differentCents: pagoCents,
+        message: `A cobrança foi paga, mas com valor diferente: ${formatBRL(pagoCents)} no Asaas e ${formatBRL(payment.amount_cents)} no pedido. Por isso não confirmei sozinho.`,
       };
     }
     await applyPaymentStatus(tx, payment, status);
@@ -153,15 +167,23 @@ async function checkFirstPayment(p: Pendente, actor: Parameters<typeof withActor
   });
 }
 
-/** Botão "Conferir pagamento no Asaas" do pedido. */
-export async function checkOrderPayment(staff: Staff, orderId: string): Promise<Conferencia> {
+/**
+ * Botão "Conferir pagamento no Asaas" do pedido. Com `acceptCents` (só dono/administrador), aceita um
+ * valor pago diferente do pedido — só se o Asaas ainda disser que foi pago exatamente esse valor.
+ */
+export async function checkOrderPayment(staff: Staff, orderId: string, acceptCents?: number): Promise<Conferencia> {
   if (!UUID.test(orderId)) return { ok: false, paid: false, message: "Pedido não encontrado." };
   const [p] = await sql()<Pendente[]>`
     select p.id as payment_id, p.order_id, p.provider_payment_id
     from public.payments p where p.order_id = ${orderId} and p.is_first_payment and p.provider_payment_id is not null
     order by p.created_at desc limit 1`;
   if (!p) return { ok: false, paid: false, message: "Este pedido não tem cobrança no Asaas." };
-  return checkFirstPayment(p, { type: "system", id: staff.id, reason: "pagamento conferido no Asaas pela equipe" });
+  if (acceptCents === undefined) return checkFirstPayment(p, { type: "system", id: staff.id, reason: "pagamento conferido no Asaas pela equipe" });
+  return checkFirstPayment(
+    p,
+    { type: "system", id: staff.id, reason: `pago com valor diferente (${formatBRL(acceptCents)}), aceito pela equipe` },
+    { staffId: staff.id, cents: acceptCents },
+  );
 }
 
 const RECONCILE_KEY = "pagamentos_conferidos_em";

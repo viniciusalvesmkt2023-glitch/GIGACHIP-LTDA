@@ -36,7 +36,7 @@ import { getAlertEmail, setAlertEmail } from "@/lib/server/avisos";
 import { parseAlertEmail } from "@/lib/domain/avisos";
 import { emailConfigured, renderAvisoInterno, sendEmailNow } from "@/lib/server/email";
 
-export type FormState = { message?: string; ok?: boolean; value?: string; email?: string };
+export type FormState = { message?: string; ok?: boolean; value?: string; email?: string; acceptCents?: number };
 
 const str = (fd: FormData, k: string) => {
   const v = fd.get(k);
@@ -137,12 +137,14 @@ export async function syncContractAction(_p: FormState, fd: FormData): Promise<F
 
 /** Pedido parado em "aguardando pagamento": pergunta direto ao Asaas (D85). */
 export async function checkPaymentAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireStaff(["owner", "admin", "ativador", "financeiro"]);
+  // Aceitar um valor pago diferente do pedido: só dono/administrador
+  const aceitar = /^\d{1,7}$/.test(str(fd, "aceitar")) ? Number(str(fd, "aceitar")) : undefined;
+  const me = await requireStaff(aceitar === undefined ? ["owner", "admin", "ativador", "financeiro"] : ["owner", "admin"]);
   try {
-    const r = await checkOrderPayment(me, str(fd, "orderId"));
+    const r = await checkOrderPayment(me, str(fd, "orderId"), aceitar);
     if (r.paid) after(() => processEmails(2).catch((e) => console.error(`[e-mails] ${e}`)));
     refresh();
-    return { ok: r.ok, message: r.message };
+    return { ok: r.ok, message: r.message, acceptCents: ["owner", "admin"].includes(me.role) ? r.differentCents : undefined };
   } catch (e) {
     return { message: `Não foi possível falar com o Asaas: ${e instanceof Error ? e.message : String(e)}` };
   }
