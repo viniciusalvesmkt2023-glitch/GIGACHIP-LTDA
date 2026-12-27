@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, BadgeCheck, Tag, Unlock } from "lucide-react";
 import { BarraBeneficios } from "@/components/site/beneficios";
-import { DesfoqueRodape } from "@/components/site/desfoque";
 import { DepoimentosVideo } from "@/components/site/depoimentos";
 import { Destaques } from "@/components/site/destaques";
 import { IndiqueHome } from "@/components/site/indique-home";
@@ -155,7 +154,6 @@ export default function Home() {
       </section>
 
       <FinalCall />
-      <DesfoqueRodape />
     </div>
   );
 }

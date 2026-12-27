@@ -314,3 +314,5 @@
 @media (max-width: 1023px) {
   .gc-site .px .gc-plan-grid { grid-template-columns: minmax(0, 460px); justify-content: center; gap: 34px; }
 }
+/* rolagem lisa: o pontilhado por cima da página inteira obriga o navegador a repintar tudo */
+html:has(.gc-site .px)::before { display: none; }
