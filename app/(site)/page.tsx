@@ -8,7 +8,9 @@ import { IndiqueHome } from "@/components/site/indique-home";
 import { TesteGratisHome } from "@/components/site/teste-home";
 import "@/components/site/indique-home.css";
 import "@/components/site/home-celular.css";
+import "@/components/site/home-codigos.css";
 import { AoEntrar, Inclina } from "@/components/site/efeitos-home";
+import { AntesDepois, ArcoUsos, BarraCompra, GradeCursor, LuzMouse, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
 import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
@@ -46,11 +48,19 @@ async function APartirDe() {
   );
 }
 
+async function BotaoFixo() {
+  const plans = await listActivePlans();
+  if (!plans.length) return null;
+  return <BarraCompra preco={formatBRL(Math.min(...plans.map((p) => p.monthlyPriceCents)))} />;
+}
+
 export default function Home() {
   const whatsapp = whatsappLink("Olá! Quero tirar uma dúvida sobre os planos da Gigachip.");
   return (
     <div className="px">
+      <LuzMouse />
       <section className="hero-section">
+        <GradeCursor />
         <span className="px-ondas px-hero-ondas" aria-hidden="true">
           <i />
           <i />
@@ -65,7 +75,9 @@ export default function Home() {
             </div>
             <h1 className="hero-title">
               <span className="px-sobe">Use sem medo.</span>{" "}
-              <span className="highlight px-sobe">Sua internet não acaba no meio do mês.</span>
+              <span className="highlight px-sobe"><span className="cx-grad">Sua internet não acaba no meio</span>{" "}
+                <TextoTroca opcoes={["do mês.", "do filme.", "da live.", "do jogo.", "da aula."]} />
+              </span>
             </h1>
             <p className="hero-description">
               Linha Vivo com até 400GB, ligações ilimitadas e zero fidelidade. Sem consulta ao SPC/Serasa e sem sair de
@@ -97,6 +109,10 @@ export default function Home() {
             </div>
           </div>
           <div className="px-palco" data-inclina>
+            <span className="cx-orbita" aria-hidden="true">
+              <i />
+              <i />
+            </span>
             <span className="px-disco" aria-hidden="true" />
             <PhoneHero />
           </div>
@@ -104,16 +120,16 @@ export default function Home() {
       </section>
 
       <BarraBeneficios />
+      <AntesDepois />
       <SecaoPassos />
+      <ArcoUsos />
 
       <section id="planos" className="section gc-plans-section t-light gc-onda scroll-mt-24">
         <div className="container-site">
           <div className="text-center">
-            <h2 className="section-title">
-              Mais internet por menos.
-              <br />
-              <span className="gc-text-gradient">Sem fidelidade.</span>
-            </h2>
+            <TituloFaixa
+              linhas={["Mais internet por menos.", <span key="f" className="gc-text-gradient">Sem fidelidade.</span>]}
+            />
             <p className="section-description">
               Todos com ligações ilimitadas, 100GB de bônus todo mês e linha na rede Vivo.
             </p>
@@ -138,11 +154,10 @@ export default function Home() {
       <section id="duvidas" className="section gc-faq-section scroll-mt-24">
         <div className="container-site faq-grid">
           <div className="gc-faq-side">
-            <h2 className="section-title">
-              Ficou com
-              <br />
-              <span className="gc-text-gradient">alguma dúvida?</span>
-            </h2>
+            <TituloFaixa
+              className="is-esq"
+              linhas={["Ficou com", <span key="d" className="gc-text-gradient">alguma dúvida?</span>]}
+            />
             <p className="section-description">Sem letras miúdas. Veja o que você precisa saber antes de contratar.</p>
             <Link href="/perguntas-frequentes" className="gc-faq-all">
               Ver todas as perguntas →
@@ -154,6 +169,9 @@ export default function Home() {
       </section>
 
       <FinalCall />
+      <Suspense fallback={null}>
+        <BotaoFixo />
+      </Suspense>
     </div>
   );
 }

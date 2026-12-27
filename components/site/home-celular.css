@@ -41,7 +41,7 @@
 .gc-site .px .notif { box-shadow: 0 24px 50px -18px rgb(2 40 80 / 0.5); }
 
 /* ---------- passo a passo preso na tela ---------- */
-.gc-site .px-passos { position: relative; height: 480svh; background: #e4f5fe; }
+.gc-site .px-passos { position: relative; height: 420svh; background: #d5f0ff; }
 .gc-site .px-passos-fixo { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; display: grid; align-items: center; }
 .gc-site .px-passos-fundo { position: absolute; inset: 0; --f: calc(1 - var(--abre, 1)); clip-path: inset(calc(var(--f) * 5%) calc(var(--f) * 7%) 0 round calc(var(--f) * 70px)); overflow: hidden; }
 .gc-site .px-passos-fundo.t-dark { position: absolute; background: radial-gradient(46% 60% at 50% 55%, rgb(1 163 236 / 0.34), transparent 75%), #07111d; }

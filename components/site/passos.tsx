@@ -62,6 +62,11 @@ export function SecaoPassos() {
     <section ref={secao} id="como-funciona" className="px-passos" aria-labelledby="px-passos-t">
       <div className="px-passos-fixo">
         <div className="px-passos-fundo t-dark" aria-hidden="true">
+          <span className="cx-linhas">
+            {[0, 1, 2, 3, 4].map((n) => (
+              <i key={n} style={{ "--n": n } as CSSProperties} />
+            ))}
+          </span>
           <span className="px-ondas">
             <i />
             <i />

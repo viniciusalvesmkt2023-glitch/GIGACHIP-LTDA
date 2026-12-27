@@ -1,4 +1,5 @@
 import { Check, FileSignature, MessageCircle, PhoneCall, Signal, Smartphone, Unlock, Wallet } from "lucide-react";
+import { TituloFaixa } from "./efeitos-codigos";
 import { AoEntrar, TempoLigacao } from "./efeitos-home";
 
 /**
@@ -10,11 +11,9 @@ export function Destaques() {
     <section className="gc-destaques t-dark">
       <div className="container-site">
         <div className="text-center">
-          <h2 className="section-title">
-            Internet de verdade.
-            <br />
-            <span className="gc-text-gradient">Sem pegadinha.</span>
-          </h2>
+          <TituloFaixa
+            linhas={["Internet de verdade.", <span key="p" className="gc-text-gradient">Sem pegadinha.</span>]}
+          />
         </div>
         <AoEntrar className="px-bento" limite={0.15}>
           <article className="px-bloco px-bloco-azul">
