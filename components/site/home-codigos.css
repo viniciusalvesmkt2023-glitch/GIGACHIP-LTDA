@@ -122,3 +122,4 @@
   .gc-site .cx-barra a svg { display: none; }
 }
 @media (min-width: 768px) and (max-width: 1099px) { .gc-site .px-lig-ondas i:nth-child(n + 6) { display: none; } }
+@media (max-width: 385px) { .gc-site .cx-barra > span { font-size: 0; } .gc-site .cx-barra b { font-size: 16px; } }
