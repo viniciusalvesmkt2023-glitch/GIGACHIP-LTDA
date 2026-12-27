@@ -160,6 +160,25 @@ export const sheets = {
     return { text: v?.formattedValue ?? "", runs: v?.textFormatRuns ?? null };
   },
 
+  /** Cor do texto e do fundo de cada célula de uma coluna, de cima para baixo (auditoria — D87). */
+  async columnColors(spreadsheetId: string, range: string) {
+    type Color = Partial<RGB>;
+    const fields = encodeURIComponent("sheets(data(rowData(values(effectiveFormat(backgroundColor,textFormat(foregroundColor)),textFormatRuns(format(foregroundColor))))))");
+    const r = await request<{
+      sheets?: { data?: { rowData?: { values?: {
+        effectiveFormat?: { backgroundColor?: Color; textFormat?: { foregroundColor?: Color } };
+        textFormatRuns?: { format?: { foregroundColor?: Color } }[];
+      }[] }[] }[] }[];
+    }>("GET", `/spreadsheets/${encodeURIComponent(spreadsheetId)}?ranges=${encodeURIComponent(range)}&fields=${fields}`);
+    return (r.sheets?.[0]?.data?.[0]?.rowData ?? []).map((row) => {
+      const v = row.values?.[0];
+      return {
+        text: v?.textFormatRuns?.[0]?.format?.foregroundColor ?? v?.effectiveFormat?.textFormat?.foregroundColor ?? null,
+        background: v?.effectiveFormat?.backgroundColor ?? null,
+      };
+    });
+  },
+
   /** Vários ajustes de uma vez (copiar formato, texto com trechos coloridos, cor do texto). */
   batch(spreadsheetId: string, requests: unknown[]) {
     if (!requests.length) return Promise.resolve({});

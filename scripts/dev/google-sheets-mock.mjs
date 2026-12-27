@@ -70,6 +70,12 @@ createServer(async (req, res) => {
       const r = parseRange(url.searchParams.get("ranges"));
       const tab = r && book.tabs.find((t) => t.title === r.tab);
       if (!tab) return send(res, 400, { error: { message: "Unable to parse range" } });
+      if (/:[A-Z]+\d+$/.test(url.searchParams.get("ranges"))) { // coluna inteira (cores — D87)
+        return send(res, 200, { sheets: [{ data: [{ rowData: tab.values.map((_, i) => {
+          const at = `${i}:${r.col}`;
+          return { values: [{ effectiveFormat: { backgroundColor: tab.backgrounds?.[at] ?? { red: 1, green: 1, blue: 1 }, textFormat: { foregroundColor: tab.colors[at] ?? {} } }, textFormatRuns: tab.runs[at] }] };
+        }) }] }] });
+      }
       const k = `${r.row}:${r.col}`;
       return send(res, 200, { sheets: [{ data: [{ rowData: [{ values: [{ formattedValue: tab.values[r.row]?.[r.col] ?? "", textFormatRuns: tab.runs[k] }] }] }] }] });
     }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Archive, Ban, CircleCheck, ExternalLink, Info, Lock, type LucideIcon } from "lucide-react";
+import Link from "@/app/painel/link";
+import { Archive, Ban, CircleCheck, ExternalLink, FileSearch, Info, Lock, type LucideIcon } from "lucide-react";
 import { BLOCKED_DAYS_BEFORE_CANCEL } from "@/lib/contract/settings";
 import { formatMsisdn } from "@/lib/domain/lines";
 import { formatBRL } from "@/lib/domain/money";
@@ -107,6 +108,7 @@ async function Content() {
           <p>Puxado do Asaas · atualizado {last ? `em ${brDateTime(last)}` : "ainda não"}</p>
         </div>
         <div className="in-sync">
+          {canBaixa && <Link href="/painel/inadimplencia/auditoria" className="in-audit-link"><FileSearch size={16} /> Auditoria: quem usa sem pagar</Link>}
           <ActionButton action={syncOverdueAction} label="Atualizar agora" />
         </div>
       </div>

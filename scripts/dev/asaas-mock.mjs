@@ -72,7 +72,14 @@ createServer(async (req, res) => {
     const status = url.searchParams.get("status");
     const offset = Number(url.searchParams.get("offset") ?? 0);
     const limit = Number(url.searchParams.get("limit") ?? 10);
-    const all = [...payments.values()].filter((p) => !status || p.status === status);
+    const from = url.searchParams.get("dueDate[ge]");
+    const all = [...payments.values()].filter((p) => (!status || p.status === status) && (!from || p.dueDate >= from));
+    return send(res, 200, { object: "list", hasMore: offset + limit < all.length, totalCount: all.length, limit, offset, data: all.slice(offset, offset + limit) });
+  }
+  if (req.method === "GET" && (path === "/customers" || path === "/subscriptions")) {
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const limit = Number(url.searchParams.get("limit") ?? 10);
+    const all = [...(path === "/customers" ? customers : subscriptions).values()];
     return send(res, 200, { object: "list", hasMore: offset + limit < all.length, totalCount: all.length, limit, offset, data: all.slice(offset, offset + limit) });
   }
   // Atalho de teste: cria um cliente "antigo" com uma cobrança (ex.: da planilha) — POST /_test/legacy {name, value, dueDate, status}

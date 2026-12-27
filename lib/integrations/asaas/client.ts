@@ -127,6 +127,12 @@ export const asaas = {
     return request<AsaasList<AsaasPayment>>("GET", `/payments?${q}`);
   },
 
+  /** Uma página de uma lista (auditoria — D87): só leitura. */
+  listPage<T>(resource: "customers" | "payments" | "subscriptions", filters: Record<string, string>, offset: number) {
+    const q = new URLSearchParams({ ...filters, offset: String(offset), limit: "100" });
+    return request<AsaasList<T>>("GET", `/${resource}?${q}`);
+  },
+
   getCustomer(id: string) {
     return request<AsaasCustomer & { deleted?: boolean }>("GET", `/customers/${encodeURIComponent(id)}`);
   },

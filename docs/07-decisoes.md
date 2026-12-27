@@ -1194,3 +1194,17 @@ Um cliente pagou R$ 147,00 num pedido de R$ 149,99 (o valor mudou no Asaas, não
 continua **sem confirmar sozinho** um valor diferente. Agora, ao conferir o pagamento, dono e administrador
 veem o botão **"Aceitar R$ X e confirmar o pagamento"**: o sistema consulta o Asaas de novo, só confirma se
 foi pago exatamente aquele valor, e a troca fica na auditoria e no histórico. A mensalidade do plano não muda.
+
+## D87 — Auditoria: quem usa a linha sem pagar (2026-12-27)
+
+Pedido do dono: cruzar a planilha com o Asaas e tirar um relatório de quem pode estar em atraso e usando o
+chip. A Inadimplência parte das cobranças vencidas; a auditoria parte de **cada linha em uso da
+planilha** (vendas do site e as antigas, feitas à mão) e procura quem paga por ela. Quem só está no Asaas
+(cobranças velhas não apagadas) não aparece. Painel → **Inadimplência → Auditoria** (dono, administrador e financeiro), com download em CSV:
+
+- **Em atraso e usando**; **sem pagamento há mais de 45 dias** (ou estornado); **não achada no Asaas**;
+  **pagou a última, mas tem cobrança antiga aberta**; e **mais linhas do que cobranças** no mês.
+- Ligação linha ↔ cliente: a já registrada; senão, pelo nome. Nome parecido ou repetido sai com aviso para conferir.
+- Nome em **vermelho na planilha** vai para uma lista separada (o gestor marca assim as bloqueadas).
+- Só lê: não bloqueia, não cobra, não escreve. Se o Asaas não responder tudo, não mostra relatório incompleto.
+- Vale o valor mínimo da D39. Fica na auditoria quem rodou e os totais (sem nomes). Sem migração.

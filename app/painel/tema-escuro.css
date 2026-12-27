@@ -2123,6 +2123,42 @@ html[data-tema="escuro"] .in-undo:hover {
     border-color: #0a82c7;
     color: #4e9eda
 }
+html[data-tema="escuro"] .in-audit-link {
+    border: 1px solid #3b4657;
+    background: #1b2635;
+    color: #b5c8e3
+}
+html[data-tema="escuro"] .in-audit-link:hover {
+    border-color: #0a82c7;
+    color: #4e9eda
+}
+html[data-tema="escuro"] .au-back {
+    color: #4e9eda
+}
+html[data-tema="escuro"] .au-run {
+    border: 0;
+    background: #1d74ad;
+    color: #fff
+}
+html[data-tema="escuro"] .au-csv {
+    border: 1px solid #3b4657;
+    background: #1b2635;
+    color: #b5c8e3
+}
+html[data-tema="escuro"] .au-csv:hover {
+    border-color: #0a82c7;
+    color: #4e9eda
+}
+html[data-tema="escuro"] .au-link {
+    color: #4e9eda
+}
+html[data-tema="escuro"] .au-check {
+    color: #dc906b
+}
+html[data-tema="escuro"] .au-aviso {
+    background: #1e2838;
+    color: #dc906b
+}
 
 /* ---- integracoes/integracoes.css ---- */
 html[data-tema="escuro"] .ig2-sum {
