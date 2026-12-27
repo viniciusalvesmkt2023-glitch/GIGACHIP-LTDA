@@ -1,14 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import {
-  BadgeCheck,
-  CreditCard,
-  FileSignature,
-  LayoutGrid,
-  Smartphone,
-  type LucideIcon,
-} from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { CelularApp, TELAS } from "./celular-app";
+
 /** Passos do fluxo oficial (D28). */
 const passos = [
   { titulo: "Escolha seu plano", texto: "200GB, 300GB ou 400GB. Escolha o que combina com você." },
@@ -21,81 +15,89 @@ const passos = [
   { titulo: "Pronto. Linha ativada!", texto: "Você recebe seu número por e-mail. É só aproveitar." },
 ];
 
-/*
- * "Poucos passos. Muitos gigas." — linha do tempo com os 5 passos do fluxo oficial
- * (plano/pagamento -> dados do chip: print do *#06# no eSIM ou verso da embalagem no chip
- * físico -> contrato com documento e selfie -> linha ativada).
- * Quando aparece na tela, a linha azul vai enchendo e cada passo acende em sequência.
- * No celular a linha fica na vertical.
+/**
+ * "Poucos passos. Muitos gigas." (D88): o bloco escuro abre até ocupar a tela e fica preso
+ * enquanto a pessoa rola; o celular do meio mostra cada passo do fluxo oficial acontecendo.
+ * Tocar num passo rola até ele.
  */
-
-const ICONES: LucideIcon[] = [LayoutGrid, CreditCard, Smartphone, FileSignature, BadgeCheck];
-
-export function PassosLinha() {
-  const caixa = useRef<HTMLOListElement>(null);
+export function SecaoPassos() {
+  const secao = useRef<HTMLElement>(null);
+  const [passo, setPasso] = useState(0);
 
   useEffect(() => {
-    const el = caixa.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.classList.add("motion-ready");
-    const obs = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) {
-          el.classList.add("is-visible");
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.25 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
+    const el = secao.current;
+    if (!el) return;
+    let raf = 0;
+    const medir = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const h = window.innerHeight;
+      if (r.bottom < -h || r.top > h * 1.5) return;
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - h)));
+      el.style.setProperty("--p", p.toFixed(4));
+      el.style.setProperty("--abre", Math.min(1, Math.max(0, 1 - r.top / (h * 0.75))).toFixed(4));
+      setPasso(Math.min(TELAS - 1, Math.floor(p * TELAS)));
+    };
+    const pedir = () => {
+      if (!raf) raf = requestAnimationFrame(medir);
+    };
+    medir();
+    window.addEventListener("scroll", pedir, { passive: true });
+    window.addEventListener("resize", pedir);
+    return () => {
+      window.removeEventListener("scroll", pedir);
+      window.removeEventListener("resize", pedir);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
-  return (
-    <ol ref={caixa} className="gc-steps-list">
-      <span className="gc-steps-track" aria-hidden="true" />
-      {passos.map((p, i) => {
-        const Icone = ICONES[i] ?? BadgeCheck;
-        const ultimo = i === passos.length - 1;
-        return (
-          <li
-            key={p.titulo}
-            className={`gc-step ${ultimo ? "is-last" : ""}`}
-            style={{ "--i": i } as React.CSSProperties}
-          >
-            <span className="gc-step-dot" aria-hidden="true">
-              <Icone size={24} />
-              <em>{String(i + 1).padStart(2, "0")}</em>
-            </span>
-            <div className="gc-step-body">
-              <h3>{p.titulo}</h3>
-              <p>{p.texto}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
+  const irPara = (i: number) => {
+    const el = secao.current;
+    if (!el) return;
+    const topo = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: topo + ((i + 0.5) / TELAS) * (el.offsetHeight - window.innerHeight), behavior: "smooth" });
+  };
 
-export function SecaoPassos() {
   return (
-    <section id="como-funciona" className="gc-steps t-dark scroll-mt-24">
-      <div className="container-site">
-        <div className="text-center">
-          <p className="section-eyebrow">DO SEU CELULAR, SEM COMPLICAÇÃO</p>
-          <h2 className="section-title">
+    <section ref={secao} id="como-funciona" className="px-passos" aria-labelledby="px-passos-t">
+      <div className="px-passos-fixo">
+        <div className="px-passos-fundo t-dark" aria-hidden="true">
+          <span className="px-ondas">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+        <div className="container-site px-passos-grade t-dark-texto">
+          <h2 id="px-passos-t" className="section-title">
             Poucos passos.
             <br />
             <span className="gc-text-gradient">Muitos gigas.</span>
           </h2>
-          <p className="section-description">
-            Você escolhe, paga e assina daqui mesmo. A gente cuida do resto e avisa por e-mail
-            quando a linha estiver ativa.
-          </p>
+          <div className="px-passos-fone">
+            <CelularApp tela={passo} />
+          </div>
+          <ol className="px-lista">
+            {passos.map((p, i) => (
+              <li
+                key={p.titulo}
+                className={i === passo ? "is-on" : i < passo ? "ja-foi" : ""}
+                style={{ "--i": i } as CSSProperties}
+              >
+                <button type="button" onClick={() => irPara(i)} aria-current={i === passo ? "step" : undefined}>
+                  <em aria-hidden="true">{i + 1}</em>
+                  <span>
+                    <strong>{p.titulo}</strong>
+                    <span className="px-lista-abre">
+                      <span>{p.texto}</span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
         </div>
-        <PassosLinha />
       </div>
     </section>
   );

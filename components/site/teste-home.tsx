@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Clock, QrCode } from "lucide-react";
 import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "@/lib/domain/teste-gratis";
+import { AoEntrar } from "./efeitos-home";
 import { TesteCartoes } from "./teste-visuais";
 import "./teste-home.css";
 
 /** Faixa "Ainda em dúvida? Teste grátis por 24 horas" na página inicial (D78). */
 export function TesteGratisHome() {
   return (
-    <section className="th-section t-dark gc-onda" aria-labelledby="th-titulo">
+    <section id="teste" className="scroll-mt-24 th-section t-dark gc-onda" aria-labelledby="th-titulo">
       <div className="container-site">
         <div className="th-card">
           <div className="th-texto">
@@ -35,7 +36,9 @@ export function TesteGratisHome() {
               </Link>
             </div>
           </div>
-          <TesteCartoes />
+          <AoEntrar className="px-teste">
+            <TesteCartoes />
+          </AoEntrar>
         </div>
       </div>
     </section>

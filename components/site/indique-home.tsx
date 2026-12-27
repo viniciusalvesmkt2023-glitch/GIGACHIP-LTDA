@@ -101,6 +101,13 @@ export function SimuladorBox() {
       </p>
       <p className="ih-sim-total" aria-live="polite">
         R$ {valor.toLocaleString("pt-BR")}
+        <span key={n} className="ih-notas" aria-hidden="true">
+          {Array.from({ length: Math.min(n, 6) }, (_, i) => (
+            <i key={i} style={{ ["--n" as string]: i }}>
+              +R$ 50
+            </i>
+          ))}
+        </span>
       </p>
       <p className="ih-sim-obs">Simulação · sem limite de indicações · desconto ou Pix</p>
     </div>

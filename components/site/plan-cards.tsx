@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
 import { Crown, PhoneCall, ShieldCheck, Smartphone, Wifi } from "lucide-react";
 import type { PublicPlan } from "@/lib/server/catalog";
+import { Conta } from "./efeitos-home";
 import { PlanWatchFoot } from "./plan-watch";
 
 /**
@@ -39,9 +40,12 @@ function PlanCard({ plan: p, destaque }: { plan: PublicPlan; destaque: boolean }
 
       <p className="gc-plan-name">Plano Gigachip {p.dataTotalGb} GB</p>
       <div className="gc-plan-gb">
-        {p.dataTotalGb}
+        <Conta ate={p.dataTotalGb} />
         <span>GB</span>
       </div>
+      <span className="gc-plan-medidor" aria-hidden="true">
+        <i style={{ width: `${Math.min(100, p.dataTotalGb / 4)}%` }} />
+      </span>
       <p className="gc-plan-sub">de internet por mês</p>
 
       <ul className="gc-plan-list">

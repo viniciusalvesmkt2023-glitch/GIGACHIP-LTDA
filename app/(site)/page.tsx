@@ -8,6 +8,8 @@ import { Destaques } from "@/components/site/destaques";
 import { IndiqueHome } from "@/components/site/indique-home";
 import { TesteGratisHome } from "@/components/site/teste-home";
 import "@/components/site/indique-home.css";
+import "@/components/site/home-celular.css";
+import { AoEntrar, Inclina } from "@/components/site/efeitos-home";
 import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
@@ -48,17 +50,23 @@ async function APartirDe() {
 export default function Home() {
   const whatsapp = whatsappLink("Olá! Quero tirar uma dúvida sobre os planos da Gigachip.");
   return (
-    <>
+    <div className="px">
       <section className="hero-section">
-        <div className="container-site hero-content">
+        <span className="px-ondas px-hero-ondas" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+        <Inclina className="container-site hero-content" forca={10}>
           <div className="hero-copy">
             <div className="hero-eyebrow">
               <span className="status-dot" aria-hidden="true" />
               <strong>+800 linhas vendidas</strong> na rede Vivo
             </div>
             <h1 className="hero-title">
-              Use sem medo.
-              <br /> <span className="highlight">Sua internet não acaba no meio do mês.</span>
+              <span className="px-sobe">Use sem medo.</span>{" "}
+              <span className="highlight px-sobe">Sua internet não acaba no meio do mês.</span>
             </h1>
             <p className="hero-description">
               Linha Vivo com até 400GB, ligações ilimitadas e zero fidelidade. Sem consulta ao SPC/Serasa e sem sair de
@@ -73,6 +81,9 @@ export default function Home() {
                   </span>
                 </span>
               </Link>
+              <Link href="/#teste" className="px-cta-2">
+                Testar grátis por 24h
+              </Link>
             </div>
             <div className="hero-seals">
               <span>
@@ -86,8 +97,11 @@ export default function Home() {
               </Suspense>
             </div>
           </div>
-          <PhoneHero />
-        </div>
+          <div className="px-palco" data-inclina>
+            <span className="px-disco" aria-hidden="true" />
+            <PhoneHero />
+          </div>
+        </Inclina>
       </section>
 
       <BarraBeneficios />
@@ -96,7 +110,6 @@ export default function Home() {
       <section id="planos" className="section gc-plans-section t-light gc-onda scroll-mt-24">
         <div className="container-site">
           <div className="text-center">
-            <p className="section-eyebrow">ESCOLHA SEU PLANO</p>
             <h2 className="section-title">
               Mais internet por menos.
               <br />
@@ -106,9 +119,11 @@ export default function Home() {
               Todos com ligações ilimitadas, 100GB de bônus todo mês e linha na rede Vivo.
             </p>
           </div>
-          <Suspense fallback={<PlanCardsSkeleton />}>
-            <Planos />
-          </Suspense>
+          <AoEntrar className="px-planos" limite={0.12}>
+            <Suspense fallback={<PlanCardsSkeleton />}>
+              <Planos />
+            </Suspense>
+          </AoEntrar>
         </div>
       </section>
 
@@ -124,7 +139,6 @@ export default function Home() {
       <section id="duvidas" className="section gc-faq-section scroll-mt-24">
         <div className="container-site faq-grid">
           <div className="gc-faq-side">
-            <p className="section-eyebrow">TUDO ÀS CLARAS</p>
             <h2 className="section-title">
               Ficou com
               <br />
@@ -142,6 +156,6 @@ export default function Home() {
 
       <FinalCall />
       <DesfoqueRodape />
-    </>
+    </div>
   );
 }
