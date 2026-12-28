@@ -146,23 +146,17 @@
 .gc-site .px-planos { perspective: 1600px; }
 .gc-site .gc-plan-medidor { display: block; height: 8px; margin-top: 16px; border-radius: 9px; background: #e6f1f8; overflow: hidden; }
 .gc-site .gc-plan-medidor i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #0a6fc2, #33c9ff); transform-origin: left; }
-.gc-site .px-espera .gc-plan-medidor i { transform: scaleX(0); transition: transform 1.3s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.gc-site .px-espera.is-vista .gc-plan-medidor i { transform: none; }
 .gc-site .px .gc-plan.is-featured { background: radial-gradient(90% 40% at 50% 0%, #d3f0ff, transparent), #fff; }
 .gc-site .px .gc-plan.is-featured::before { content: ""; position: absolute; inset: -4px; border-radius: 31px; padding: 4px; background: conic-gradient(from var(--gc-ang, 0deg), transparent 0 60%, #33c9ff 78%, #c6ff3d 86%, transparent 94%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: gcs-edge-spin 4.5s linear infinite; pointer-events: none; }
 @media (min-width: 1024px) {
   .gc-site .px-planos .gc-plan { transition: transform 1s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.6s, box-shadow 0.3s; }
   .gc-site .px-planos .gc-plan.is-featured { z-index: 2; transform: scale(1.035); }
-  .gc-site .px-espera:not(.is-vista) .gc-plan:nth-child(1) { transform: translateX(104%) rotateZ(-5deg) scale(0.9); opacity: 0; }
-  .gc-site .px-espera:not(.is-vista) .gc-plan:nth-child(3) { transform: translateX(-104%) rotateZ(5deg) scale(0.9); opacity: 0; }
-  .gc-site .px-espera:not(.is-vista) .gc-plan:nth-child(2) { transform: translateY(90px) scale(0.92); opacity: 0; }
 }
 
 /* ---------- teste grátis: cartões caem e o QR é lido ---------- */
 .gc-site .px .th-title { font-size: clamp(32px, 4vw, 54px); letter-spacing: -0.04em; }
 .gc-site .px-teste .tv-cartao { translate: 0 0; transition: translate 0.9s cubic-bezier(0.2, 1.2, 0.3, 1), opacity 0.4s; }
 .gc-site .px-teste .tv-cartao-chip { transition-delay: 0.18s; }
-.gc-site .px-teste.px-espera:not(.is-vista) .tv-cartao { translate: 0 -260px; opacity: 0; }
 .gc-site .px-teste .tv-cartao-esim { overflow: hidden; }
 .gc-site .px-teste .tv-cartao-esim::after { content: ""; position: absolute; inset: 0 0 auto; height: 60px; background: linear-gradient(transparent, rgb(1 186 254 / 0.45)); border-bottom: 2px solid #01bafe; transform: translateY(-70px); animation: px-ler 4s 1s ease-in-out infinite; }
 @keyframes px-ler { 55%, 100% { transform: translateY(240px); } }
@@ -177,7 +171,6 @@
 .gc-site .px-bloco:nth-child(1), .gc-site .px-bloco:nth-child(4) { grid-column: span 7; }
 .gc-site .px-bloco:nth-child(2), .gc-site .px-bloco:nth-child(3) { grid-column: span 5; }
 .gc-site .px-bloco:nth-child(even) { transition-delay: 0.12s; }
-.gc-site .px-espera:not(.is-vista) .px-bloco { opacity: 0; translate: 0 70px; }
 .gc-site .px-bloco h3 { font-size: clamp(24px, 2.5vw, 34px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; }
 .gc-site .px-bloco p { margin-top: 10px; max-width: 430px; font-size: 16px; line-height: 1.55; }
 .gc-site .px-bloco > div:last-child { position: relative; }
@@ -208,7 +201,6 @@
 .gc-site .px-livre s::after { content: ""; position: absolute; left: -5px; right: -5px; top: 52%; height: 4px; border-radius: 4px; background: #01bafe; transform-origin: left; transition: transform 0.5s 0.7s; }
 .gc-site .px-livre s:nth-child(2)::after { transition-delay: 1s; }
 .gc-site .px-livre s:nth-child(3)::after { transition-delay: 1.3s; }
-.gc-site .px-espera:not(.is-vista) .px-livre s::after { transform: scaleX(0); }
 .gc-site .px-livre-cad { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 30px; background: linear-gradient(140deg, #33c9ff, #0a82c7); color: #fff; animation: px-cad 4s ease-in-out infinite; }
 @keyframes px-cad { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -12deg; } 82% { rotate: 10deg; } 88% { rotate: -6deg; } }
 .gc-site .px-online { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin: 14px 0 0; padding: 0; list-style: none; text-align: center; font-size: 14px; font-weight: 600; color: #35506a; }
@@ -229,7 +221,6 @@
 .gc-site .px-final-fone .px-fone { scale: 1.15; transform-origin: top; }
 .gc-site .px-final-fone .phone { transform: rotateY(-16deg) rotateX(6deg) rotateZ(5deg); animation: px-flutua 7s ease-in-out infinite; }
 @keyframes px-flutua { 50% { translate: 0 -14px; } }
-.gc-site .px-espera:not(.is-vista) .px-final-fone { translate: 0 420px; }
 
 /* ---------- telas menores ---------- */
 @media (max-width: 767px) {

@@ -1,65 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Peças de movimento da página inicial (D88). Sem JavaScript ou com "menos movimento", tudo aparece parado. */
 
 const calmo = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Marca `is-vista` quando o bloco aparece; os filhos animam por CSS. */
-export function AoEntrar({ children, className = "", limite = 0.2 }: { children: ReactNode; className?: string; limite?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || calmo()) return;
-    el.classList.add("px-espera");
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e?.isIntersecting) return;
-        el.classList.add("is-vista");
-        io.disconnect();
-      },
-      { threshold: limite },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [limite]);
-  return (
-    <div ref={ref} className={className}>
-      {children}
-    </div>
-  );
-}
-
-/** Inclina os `[data-inclina]` de dentro conforme o mouse (só com mouse de verdade). */
-export function Inclina({ children, className = "", forca = 8 }: { children: ReactNode; className?: string; forca?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || calmo() || !window.matchMedia("(hover: hover) and (min-width: 900px)").matches) return;
-    const alvo = el.querySelector<HTMLElement>("[data-inclina]") ?? el;
-    const mover = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      alvo.style.setProperty("--mx", (((e.clientX - r.left) / r.width - 0.5) * forca).toFixed(2));
-      alvo.style.setProperty("--my", (((e.clientY - r.top) / r.height - 0.5) * -forca).toFixed(2));
-    };
-    const sair = () => {
-      alvo.style.setProperty("--mx", "0");
-      alvo.style.setProperty("--my", "0");
-    };
-    el.addEventListener("pointermove", mover);
-    el.addEventListener("pointerleave", sair);
-    return () => {
-      el.removeEventListener("pointermove", mover);
-      el.removeEventListener("pointerleave", sair);
-    };
-  }, [forca]);
-  return (
-    <div ref={ref} className={className}>
-      {children}
-    </div>
-  );
-}
 
 /** Número que conta do zero quando aparece na tela (no servidor já sai o valor final). */
 export function Conta({ ate }: { ate: number }) {

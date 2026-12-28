@@ -9,8 +9,7 @@ import { TesteGratisHome } from "@/components/site/teste-home";
 import "@/components/site/indique-home.css";
 import "@/components/site/home-celular.css";
 import "@/components/site/home-codigos.css";
-import { AoEntrar, Inclina } from "@/components/site/efeitos-home";
-import { AntesDepois, ArcoUsos, BarraCompra, LuzMouse, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
+import { AntesDepois, ArcoUsos, BarraCompra, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
 import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
@@ -59,7 +58,6 @@ export default function Home() {
   const whatsapp = whatsappLink("Olá! Quero tirar uma dúvida sobre os planos da Gigachip.");
   return (
     <div className="px">
-      <LuzMouse />
       <Pilha primeira>
       <section className="hero-section">
         <span className="px-ondas px-hero-ondas" aria-hidden="true">
@@ -68,7 +66,7 @@ export default function Home() {
           <i />
           <i />
         </span>
-        <Inclina className="container-site hero-content" forca={10}>
+        <div className="container-site hero-content">
           <div className="hero-copy">
             <div className="hero-eyebrow">
               <span className="status-dot" aria-hidden="true" />
@@ -109,12 +107,12 @@ export default function Home() {
               </Suspense>
             </div>
           </div>
-          <div className="px-palco" data-inclina>
+          <div className="px-palco">
             <span className="cx-orbita" aria-hidden="true" />
             <span className="px-disco" aria-hidden="true" />
             <PhoneHero />
           </div>
-        </Inclina>
+        </div>
       </section>
 
       <BarraBeneficios />
@@ -140,11 +138,11 @@ export default function Home() {
               Todos com ligações ilimitadas, 100GB de bônus todo mês e linha na rede Vivo.
             </p>
           </div>
-          <AoEntrar className="px-planos" limite={0.12}>
+          <div className="px-planos">
             <Suspense fallback={<PlanosChipEspera />}>
               <Planos />
             </Suspense>
-          </AoEntrar>
+          </div>
         </div>
       </section>
       </Pilha>
@@ -164,7 +162,7 @@ export default function Home() {
         <IndiqueHome />
       </div>
 
-      <Pilha id="duvidas" primeira>
+      <Pilha id="duvidas">
       <section className="section gc-faq-section">
         <div className="container-site faq-grid">
           <div className="gc-faq-side">

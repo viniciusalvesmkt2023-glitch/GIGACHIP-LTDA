@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Clock, QrCode } from "lucide-react";
 import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "@/lib/domain/teste-gratis";
-import { AoEntrar } from "./efeitos-home";
 import { TesteCartoes } from "./teste-visuais";
 import "./teste-home.css";
 
@@ -36,9 +35,9 @@ export function TesteGratisHome() {
               </Link>
             </div>
           </div>
-          <AoEntrar className="px-teste">
+          <div className="px-teste">
             <TesteCartoes />
-          </AoEntrar>
+          </div>
         </div>
       </div>
     </section>

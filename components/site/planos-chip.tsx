@@ -4,7 +4,6 @@
 import { useRef, useState } from "react";
 import { Clapperboard, Crown, MessageCircle, PhoneCall, ShieldCheck, Smartphone, Video } from "lucide-react";
 import type { PublicPlan } from "@/lib/server/catalog";
-import { Conta } from "./efeitos-home";
 import { PlanWatchFoot } from "./plan-watch";
 import "./planos-chip.css";
 
@@ -69,7 +68,7 @@ export function PlanosChip({ plans }: { plans: PublicPlan[] }) {
                   <h3 className="sim-gb">
                     <span className="sr-only">Plano Gigachip {p.dataTotalGb} GB</span>
                     <span aria-hidden="true">
-                      <Conta ate={p.dataTotalGb} />
+                      <span className="px-conta">{p.dataTotalGb}</span>
                       <small>GB</small>
                     </span>
                   </h3>

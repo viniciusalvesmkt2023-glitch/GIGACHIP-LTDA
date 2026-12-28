@@ -1,6 +1,6 @@
 import { Check, FileSignature, MessageCircle, PhoneCall, Signal, Smartphone, Unlock, Wallet } from "lucide-react";
 import { TituloFaixa } from "./efeitos-codigos";
-import { AoEntrar, TempoLigacao } from "./efeitos-home";
+import { TempoLigacao } from "./efeitos-home";
 
 /**
  * "Por que a Gigachip" (D88): quatro quadros de tamanhos e cores diferentes (azul, branco e
@@ -15,7 +15,7 @@ export function Destaques() {
             linhas={["Internet de verdade.", <span key="p" className="gc-text-gradient">Sem pegadinha.</span>]}
           />
         </div>
-        <AoEntrar className="px-bento" limite={0.15}>
+        <div className="px-bento">
           <article className="px-bloco px-bloco-azul">
             <div className="px-torre" aria-hidden="true">
               <i />
@@ -94,7 +94,7 @@ export function Destaques() {
               <p>Do pagamento à ativação, tudo pelo celular. Sem loja e sem fila.</p>
             </div>
           </article>
-        </AoEntrar>
+        </div>
       </div>
     </section>
   );
