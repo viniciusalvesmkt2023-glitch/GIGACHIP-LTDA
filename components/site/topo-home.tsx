@@ -59,9 +59,9 @@ export function TopoHome() {
             ))}
           </ul>
           <div className="tp-acoes">
-            <Botao href="/#teste">Testar grátis por {TRIAL_HOURS}h</Botao>
-            <Link href="/#planos" className="px-cta-2">
-              Conhecer os planos
+            <Botao href="/#planos">Conhecer os planos</Botao>
+            <Link href="/#teste" className="px-cta-2">
+              Testar grátis por {TRIAL_HOURS}h
             </Link>
           </div>
         </div>
