@@ -22,7 +22,7 @@ export function DepoimentosPalco({ lista }: { lista: Depoimento[] }) {
   const [tocando, setTocando] = useState(false);
   const [visivel, setVisivel] = useState(false);
   const [emCima, setEmCima] = useState(false);
-  const [mexeu, setMexeu] = useState(0);
+  const [mexeu, setMexeu] = useState(false);
   const palco = useRef<HTMLDivElement>(null);
   const toque = useRef<number | null>(null);
   const arrastou = useRef(false);
@@ -30,7 +30,7 @@ export function DepoimentosPalco({ lista }: { lista: Depoimento[] }) {
   const ir = (i: number, pessoa = true) => {
     setTocando(false);
     setAtual(((i % n) + n) % n);
-    if (pessoa) setMexeu(Date.now());
+    if (pessoa) setMexeu(true);
   };
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function DepoimentosPalco({ lista }: { lista: Depoimento[] }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setTimeout(
       () => {
-        setMexeu(0);
+        setMexeu(false);
         setAtual((a) => (a + 1) % n);
       },
       mexeu ? PAUSA_MS : AUTO_MS,
