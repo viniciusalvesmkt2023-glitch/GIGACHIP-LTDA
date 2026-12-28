@@ -1,13 +1,13 @@
 import { z } from "zod";
+import { TRIAL_HOURS } from "./teste-gratis-prazo";
 import { checkEid, checkIccid, isValidImei, normalizeBrMobile } from "./validators";
 
 /**
- * Teste grátis de 24 horas (D78). A pessoa pede pelo site; a equipe libera a linha à mão na Vivo
+ * Teste grátis (D78; 3 horas desde a D89). A pessoa pede pelo site; a equipe libera a linha à mão na Vivo
  * (até 2 horas) e, se ela não contratar, cancela. No chip físico o chip fica inutilizável depois do
  * teste se a pessoa não contratar — o site avisa antes.
  */
-export const TRIAL_HOURS = 24;
-export const TRIAL_ACTIVATION_HOURS = 2;
+export { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "./teste-gratis-prazo";
 /** Pedidos por aparelho/rede por dia (contra robô). */
 export const TRIAL_MAX_PER_IP_DAY = 3;
 
@@ -64,7 +64,7 @@ export function parseTrialInput(raw: Record<string, unknown>):
   return { ok: false, errors };
 }
 
-/** Quando o teste acaba (24 h depois de liberar). */
+/** Quando o teste acaba (TRIAL_HOURS depois de liberar). */
 export const trialEndsAt = (startedAt: Date) => new Date(startedAt.getTime() + TRIAL_HOURS * 3600_000);
 
 /** Texto curto do tempo que falta (ou que passou) até o fim do teste. */
@@ -81,8 +81,8 @@ export function trialRemaining(endsAt: Date, now = new Date()): { acabou: boolea
 export function trialWhatsappText(nome: string, simType: "esim" | "physical"): string {
   const primeiro = nome.trim().split(/\s+/)[0] ?? "";
   return simType === "esim"
-    ? `Olá, ${primeiro}! Aqui é da Gigachip 😊 Recebemos seu pedido de teste grátis de 24 horas com eSIM. Já vamos preparar a sua linha e te mandar o QR Code por aqui.`
-    : `Olá, ${primeiro}! Aqui é da Gigachip 😊 Recebemos seu pedido de teste grátis de 24 horas com chip físico. Já vamos ativar a linha no seu chip e te aviso por aqui.`;
+    ? `Olá, ${primeiro}! Aqui é da Gigachip 😊 Recebemos seu pedido de teste grátis de ${TRIAL_HOURS} horas com eSIM. Já vamos preparar a sua linha e te mandar o QR Code por aqui.`
+    : `Olá, ${primeiro}! Aqui é da Gigachip 😊 Recebemos seu pedido de teste grátis de ${TRIAL_HOURS} horas com chip físico. Já vamos ativar a linha no seu chip e te aviso por aqui.`;
 }
 
 /** Números do aparelho/chip lidos da imagem (OCR no navegador): só os que passam na conferência. */

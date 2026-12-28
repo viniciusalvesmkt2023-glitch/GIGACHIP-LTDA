@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Gift, Radio, Smartphone } from "lucide-react";
-import { TRIAL_HOURS } from "@/lib/domain/teste-gratis";
+import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 import { Botao } from "./botao";
 import { Chip3D, type AppDoChip } from "./chip-3d";
 import { TextoTroca } from "./efeitos-codigos";

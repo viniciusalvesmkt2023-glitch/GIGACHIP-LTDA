@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Lock } from "lucide-react";
 import { listActivePlans } from "@/lib/server/catalog";
+import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 import { PedidoTeste } from "../pedido-teste";
 import "../teste-gratis.css";
 
 export const metadata: Metadata = {
   title: "Pedir teste grátis",
-  description: "Teste a linha Gigachip na rede Vivo por 24 horas antes de contratar.",
+  description: `Teste a linha Gigachip na rede Vivo por ${TRIAL_HOURS} horas antes de contratar.`,
 };
 
 async function Formulario({ searchParams }: { searchParams: PageProps<"/teste-gratis/pedir">["searchParams"] }) {

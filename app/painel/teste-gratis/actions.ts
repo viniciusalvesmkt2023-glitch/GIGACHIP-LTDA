@@ -6,7 +6,7 @@ import { requireStaff } from "@/lib/server/staff-auth";
 
 export type TesteState = { ok?: boolean; message?: string };
 
-/** Teste grátis (D78): liberar (começa as 24 h), virou cliente ou encerrar. */
+/** Teste grátis (D78): liberar (começa a contar o tempo), virou cliente ou encerrar. */
 export async function testeGratisAction(_p: TesteState, fd: FormData): Promise<TesteState> {
   const me = await requireStaff(["owner", "admin", "ativador", "atendente"]);
   const id = String(fd.get("id") ?? "");

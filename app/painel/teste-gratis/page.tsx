@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AlertTriangle, Clock, ImageIcon, MessageCircle } from "lucide-react";
 import { formatMsisdn } from "@/lib/domain/lines";
-import { TRIAL_ACTIVATION_HOURS, TRIAL_STATUS_LABEL, trialRemaining, trialWhatsappText } from "@/lib/domain/teste-gratis";
+import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS, TRIAL_STATUS_LABEL, trialRemaining, trialWhatsappText } from "@/lib/domain/teste-gratis";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { listTrials, trialCounts, type TrialAba, type TrialRow } from "@/lib/server/teste-gratis";
 import Link from "@/app/painel/link";
@@ -107,7 +107,7 @@ const ABAS: { chave: TrialAba; label: string }[] = [
   { chave: "finalizados", label: "Finalizados" },
 ];
 
-/** Painel → Teste grátis (D78): pedidos do site, liberar 24 h, virou cliente ou não. */
+/** Painel → Teste grátis (D78): pedidos do site, liberar, virou cliente ou não. */
 async function Content({ searchParams }: { searchParams: PageProps<"/painel/teste-gratis">["searchParams"] }) {
   const staff = await requireStaff(["owner", "admin", "ativador", "atendente"]);
   const sp = await searchParams;
@@ -122,7 +122,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/test
       <div className="pn-head">
         <h1>Teste grátis</h1>
         <p>
-          Pedidos de teste de 24 horas feitos no site. Chame no WhatsApp, libere a linha na Vivo (prometemos até 2 horas) e marque aqui
+          Pedidos de teste de {TRIAL_HOURS} horas feitos no site. Chame no WhatsApp, libere a linha na Vivo (prometemos até 2 horas) e marque aqui
           “Liberei o teste”. Depois registre se virou cliente. O site já bloqueia quem tenta testar de novo (mesmo WhatsApp, e-mail,
           aparelho ou chip).
         </p>
@@ -135,7 +135,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/test
         <div className="tg2-card">
           <small>Testando agora</small>
           <strong>{c.testando}</strong>
-          {c.acabaram > 0 && <em>{c.acabaram} já passaram das 24h</em>}
+          {c.acabaram > 0 && <em>{c.acabaram} já passaram do tempo</em>}
         </div>
         <div className="tg2-card">
           <small>Viraram clientes (30 dias)</small>

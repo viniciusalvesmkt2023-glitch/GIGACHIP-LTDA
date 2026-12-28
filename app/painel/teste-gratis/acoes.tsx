@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Check, Play, X } from "lucide-react";
+import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 import { testeGratisAction, type TesteState } from "./actions";
 
 /** Botões de um pedido de teste grátis (D78). */
@@ -17,7 +18,7 @@ export function AcoesTeste({ id, status }: { id: string; status: "novo" | "em_te
           <input type="hidden" name="acao" value="liberar" />
           <input name="numero" inputMode="numeric" placeholder="Nº da linha de teste (opcional)" aria-label="Número da linha de teste" />
           <button disabled={pending} className="tg2-btn is-main">
-            <Play size={15} /> Liberei o teste (começar 24h)
+            <Play size={15} /> Liberei o teste (começar {TRIAL_HOURS}h)
           </button>
         </form>
       )}

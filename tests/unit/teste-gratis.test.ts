@@ -26,8 +26,8 @@ describe("parseTrialInput", () => {
 });
 
 describe("prazo do teste", () => {
-  it("acaba 24 horas depois de liberar", () => {
-    expect(trialEndsAt(new Date("2026-12-22T10:00:00Z")).toISOString()).toBe("2026-12-23T10:00:00.000Z");
+  it("acaba 3 horas depois de liberar", () => {
+    expect(trialEndsAt(new Date("2026-12-22T10:00:00Z")).toISOString()).toBe("2026-12-22T13:00:00.000Z");
   });
   it("mostra quanto falta e quanto passou", () => {
     const fim = new Date("2026-12-23T10:00:00Z");
@@ -39,6 +39,7 @@ describe("prazo do teste", () => {
 describe("mensagem do WhatsApp", () => {
   it("usa só o primeiro nome e muda pelo tipo de chip", () => {
     expect(trialWhatsappText("Maria da Silva", "esim")).toContain("Olá, Maria!");
+    expect(trialWhatsappText("Maria da Silva", "esim")).toContain("teste grátis de 3 horas");
     expect(trialWhatsappText("Maria da Silva", "physical")).toContain("chip físico");
   });
 });

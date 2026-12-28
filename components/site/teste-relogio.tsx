@@ -1,6 +1,7 @@
 import { Signal, Wifi } from "lucide-react";
+import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 
-/** Relógio de 24 horas animado (só CSS) — visual do teste grátis (D78). */
+/** Relógio animado (só CSS) — visual do teste grátis (D78). */
 export function TesteRelogio() {
   return (
     <div className="tr" aria-hidden="true">
@@ -11,7 +12,7 @@ export function TesteRelogio() {
         </svg>
         <div className="tr-centro">
           <span className="tr-gratis">GRÁTIS</span>
-          <strong>24h</strong>
+          <strong>{TRIAL_HOURS}h</strong>
           <small>de linha Vivo</small>
         </div>
       </div>

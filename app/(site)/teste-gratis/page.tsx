@@ -9,8 +9,8 @@ import "@/components/site/teste-relogio.css";
 import "../indique/indique.css";
 
 export const metadata: Metadata = {
-  title: "Teste grátis por 24 horas",
-  description: "Experimente a linha Gigachip na rede Vivo por 24 horas, sem pagar nada, antes de contratar.",
+  title: `Teste grátis por ${TRIAL_HOURS} horas`,
+  description: `Experimente a linha Gigachip na rede Vivo por ${TRIAL_HOURS} horas, sem pagar nada, antes de contratar.`,
 };
 
 const PASSOS = [
@@ -26,7 +26,7 @@ const REGRAS = [
     q: "Quanto tempo leva para liberar?",
     a: `A ativação do teste é feita manualmente pela nossa equipe e leva até ${TRIAL_ACTIVATION_HOURS} horas depois que você envia o pedido. Avisamos no WhatsApp.`,
   },
-  { q: "E depois das 24 horas?", a: "A linha de teste é desligada. Se você gostou, é só contratar pelo site e seguimos com a sua linha." },
+  { q: `E depois das ${TRIAL_HOURS} horas?`, a: "A linha de teste é desligada. Se você gostou, é só contratar pelo site e seguimos com a sua linha." },
   {
     q: "Como sei se meu celular tem eSIM?",
     a: "Digite *#06# no aplicativo de ligações. Se aparecer um número chamado EID, seu celular tem eSIM. Se não aparecer, escolha o chip físico.",
@@ -38,7 +38,7 @@ const REGRAS = [
   { q: "Posso testar mais de uma vez?", a: "O teste grátis é um por pessoa." },
 ];
 
-/** Página do teste grátis de 24 horas (D78). */
+/** Página do teste grátis (D78). */
 export default function TesteGratisInfoPage() {
   return (
     <>

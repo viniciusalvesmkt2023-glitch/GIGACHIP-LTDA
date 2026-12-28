@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronDown, Menu, Wifi, X } from "lucide-react";
+import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 import { formatBRL } from "@/lib/domain/money";
 
 /**
@@ -144,7 +145,7 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
           <Link href="/teste-gratis" className="tg-nav">
             <span className="tg-nav-ico" aria-hidden="true"><span className="tg-nav-ponteiro" /></span>
             <span className="tg-nav-txt">Teste grátis</span>
-            <span className="tg-nav-selo">24H</span>
+            <span className="tg-nav-selo">{TRIAL_HOURS}H</span>
           </Link>
           <Link href="/indique" className="ig-nav">
             <span className="ig-nav-txt">Indique e ganhe</span>
@@ -186,7 +187,7 @@ export function HeaderBar({ plans }: { plans: HeaderPlan[] }) {
             <div className="flex flex-col gap-1">{plans.map((p, i) => planItem(p, i, true))}</div>
           </div>
           <Link href="/teste-gratis" onClick={close} className="px-2 text-lg font-bold text-slate-900">
-            Teste grátis por 24 horas
+            Teste grátis por {TRIAL_HOURS} horas
           </Link>
           <Link href="/indique" onClick={close} className="px-2 text-lg font-bold text-slate-900">
             Indique e ganhe R$ 50

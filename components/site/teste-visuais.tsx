@@ -20,7 +20,7 @@ function QrFalso() {
 }
 
 /**
- * Relógio de 24 horas do teste grátis (D88): 24 marcas que se acendem uma a uma, com o eSIM e o chip
+ * Relógio do teste grátis (D88): 24 marcas em 3 blocos, um por hora, que se acendem uma a uma, com o eSIM e o chip
  * físico na frente. É só desenho: não conta tempo nenhum de verdade.
  */
 export function RelogioTeste({ horas }: { horas: number }) {
@@ -28,7 +28,7 @@ export function RelogioTeste({ horas }: { horas: number }) {
     <div className="tv-cena" aria-hidden="true">
       <div className="tv-disco">
         {Array.from({ length: 24 }, (_, i) => (
-          <i key={i} style={{ ["--i" as string]: i }} />
+          <i key={i} style={{ ["--i" as string]: i, ["--b" as string]: Math.floor(i / 8) }} />
         ))}
         <p>
           <b>{horas}h</b>

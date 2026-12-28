@@ -2718,7 +2718,7 @@ html:has(.gc-site) {
   }
 }
 
-/* ---------- "Teste grátis 24H" no menu: contorno degradê com relógio girando (D82) ---------- */
+/* ---------- "Teste grátis" no menu: contorno degradê com relógio girando (D82) ---------- */
 .gc-site .tg-nav {
   display: inline-flex;
   align-items: center;

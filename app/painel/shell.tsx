@@ -36,7 +36,7 @@ async function menuBadges(): Promise<Record<string, number>> {
     // Pix de indicação para o dono pagar (D72; antes da migração 0028 a tabela não existe)
     const [px] = await sql()<{ n: number }[]>`
       select count(*)::int as n from public.referral_redemptions where kind = 'pix' and status = 'pedido'`.catch(() => [{ n: 0 }]);
-    // Teste grátis (D78): pedidos novos + testes que já passaram das 24 h (antes da migração 0029 a tabela não existe)
+    // Teste grátis (D78): pedidos novos + testes que já passaram do tempo (antes da migração 0029 a tabela não existe)
     const [tg] = await sql()<{ n: number }[]>`
       select count(*)::int as n from public.free_trials where status = 'novo' or (status = 'em_teste' and ends_at < now())`.catch(() => [{ n: 0 }]);
     return { pedidos: r?.pedidos ?? 0, inadimplencia: r?.inadimplencia ?? 0, conversas, pix: px?.n ?? 0, teste: tg?.n ?? 0 };

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
-import { TRIAL_MAX_PER_IP_DAY, trialEndsAt, type TrialDeviceIds, type TrialInput, type TrialStatus } from "@/lib/domain/teste-gratis";
+import { TRIAL_MAX_PER_IP_DAY, TRIAL_HOURS, trialEndsAt, type TrialDeviceIds, type TrialInput, type TrialStatus } from "@/lib/domain/teste-gratis";
 import { encryptBytes } from "./crypto";
 import { sql } from "./db";
 import { emailConfigured, renderAvisoInterno, sendEmailNow } from "./email";
@@ -8,7 +8,7 @@ import { getAlertEmail } from "./avisos";
 import { env } from "./env";
 import type { Staff } from "./staff-auth";
 
-/** Teste grátis de 24 horas (D78). Pedido pelo site; a equipe libera a linha à mão na Vivo. */
+/** Teste grátis (D78). Pedido pelo site; a equipe libera a linha à mão na Vivo. */
 
 const hmac = (tipo: string, v: string) => createHmac("sha256", env().CPF_HASH_KEY).update(`teste:${tipo}:${v}`).digest("hex");
 const ipHash = (ip: string | null) => (ip ? createHmac("sha256", env().CPF_HASH_KEY).update(`teste:${ip}`).digest("hex") : null);
@@ -88,7 +88,7 @@ export async function avisarTesteGratis(numero: number): Promise<void> {
     renderAvisoInterno({
       title: `Novo pedido de teste grátis (${tipo})`,
       lines: [
-        `${t.nome} pediu o teste grátis de 24 horas com ${tipo}.`,
+        `${t.nome} pediu o teste grátis de ${TRIAL_HOURS} horas com ${tipo}.`,
         t.img
           ? `Já mandou ${t.sim === "esim" ? "o print do *#06#" : "a foto do chip"}. Chame no WhatsApp e libere a linha (prometemos até 2 horas).`
           : `Ainda não mandou ${t.sim === "esim" ? "o print do *#06#" : "a foto do chip"}: chame no WhatsApp para pedir.`,
@@ -172,7 +172,7 @@ async function auditar(staff: Staff, id: string, acao: string, de: TrialStatus) 
 
 const MUDOU = { ok: false, message: "Este pedido de teste já mudou. Atualize a página." };
 
-/** "Liberei a linha": começa a contar as 24 horas. */
+/** "Liberei a linha": começa a contar o tempo do teste. */
 export async function startTrial(staff: Staff, id: string, msisdn: string | null): Promise<Acao> {
   const de = await situacao(id);
   if (!de) return { ok: false, message: "Pedido de teste não encontrado." };
@@ -183,7 +183,7 @@ export async function startTrial(staff: Staff, id: string, msisdn: string | null
     where id = ${id} and status = 'novo'`;
   if (!feito.count) return MUDOU;
   await auditar(staff, id, "teste_gratis_liberado", de);
-  return { ok: true, message: "Teste liberado! As 24 horas começaram agora." };
+  return { ok: true, message: `Teste liberado! As ${TRIAL_HOURS} horas começaram agora.` };
 }
 
 export async function convertTrial(staff: Staff, id: string): Promise<Acao> {

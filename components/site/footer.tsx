@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Mail, MapPin, MessageCircle } from "lucide-react";
+import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { MuralApps } from "./mural-apps";
 import { SelosConfianca } from "./selos";
@@ -15,7 +16,7 @@ const COLUNAS = [
     titulo: "Gigachip",
     links: [
       ["Planos", "/planos"],
-      ["Teste grátis 24h", "/teste-gratis"],
+      [`Teste grátis ${TRIAL_HOURS}h`, "/teste-gratis"],
       ["Indique e ganhe", "/indique"],
     ],
   },

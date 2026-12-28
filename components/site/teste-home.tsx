@@ -5,7 +5,7 @@ import { AoEntrar } from "./efeitos-home";
 import { RelogioTeste } from "./teste-visuais";
 import "./teste-home.css";
 
-/** "Teste grátis por 24 horas" na página inicial (D78, visual da D88). */
+/** Teste grátis na página inicial (D78, visual da D88). */
 export function TesteGratisHome() {
   const etapas = [
     ["Peça agora", "Sem pagar nada e sem cartão"],
