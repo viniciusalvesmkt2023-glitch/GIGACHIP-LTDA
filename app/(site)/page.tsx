@@ -16,7 +16,7 @@ import { FaqConversa } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
 import { Pilha } from "@/components/site/pilha";
-import { EscolhaTopo, TopoHome } from "@/components/site/topo-home";
+import { TopoHome } from "@/components/site/topo-home";
 import { PlanosChip, PlanosChipEspera } from "@/components/site/planos-chip";
 import { whatsappLink } from "@/components/whatsapp";
 import { formatBRL } from "@/lib/domain/money";
@@ -39,14 +39,6 @@ async function Depoimentos() {
   return lista.length ? <DepoimentosPalco lista={lista} /> : null;
 }
 
-/** Botões de 200/300/400GB do topo, com o preço do cadastro. */
-async function PlanosDoTopo() {
-  const plans = await listActivePlans();
-  return (
-    <EscolhaTopo planos={plans.map((p) => ({ slug: p.slug, gb: p.dataTotalGb, precoCents: p.monthlyPriceCents }))} />
-  );
-}
-
 async function BotaoFixo() {
   const plans = await listActivePlans();
   if (!plans.length) return null;
@@ -61,11 +53,7 @@ export default function Home() {
       <RolagemSuave />
       <DesfoqueRodape />
       <Pilha primeira>
-      <TopoHome>
-        <Suspense fallback={<EscolhaTopo planos={[]} />}>
-          <PlanosDoTopo />
-        </Suspense>
-      </TopoHome>
+      <TopoHome />
 
       <BarraBeneficios />
       </Pilha>
