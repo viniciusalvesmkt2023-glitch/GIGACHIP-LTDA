@@ -19,7 +19,7 @@
 
 /* folhas empilhadas (pilha.tsx) */
 .gc-site .px { background: #06355a; }
-.gc-site .cx-folha { position: relative; }
+.gc-site .cx-folha { position: relative; isolation: isolate; }
 /* links "/#planos" param com a folha cheia na tela (desconta a folga do menu) */
 .gc-site .cx-folha[id] { scroll-margin-top: -56px; }
 .gc-site .cx-folha { margin-top: -56px; border-radius: 56px 56px 0 0; overflow: clip; background: #07111d; }
