@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, BadgeCheck, Tag, Unlock } from "lucide-react";
 import { BarraBeneficios } from "@/components/site/beneficios";
-import { DepoimentosVideo } from "@/components/site/depoimentos";
+import { DepoimentosPalco } from "@/components/site/depoimentos-palco";
 import { Destaques } from "@/components/site/destaques";
 import { IndiqueHome } from "@/components/site/indique-home";
 import { TesteGratisHome } from "@/components/site/teste-home";
@@ -15,7 +15,8 @@ import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
 import { PhoneHero } from "@/components/site/phone-hero";
-import { PlanCards, PlanCardsSkeleton } from "@/components/site/plan-cards";
+import { Pilha } from "@/components/site/pilha";
+import { PlanosChip, PlanosChipEspera } from "@/components/site/planos-chip";
 import { whatsappLink } from "@/components/whatsapp";
 import { formatBRL } from "@/lib/domain/money";
 import { listActivePlans } from "@/lib/server/catalog";
@@ -28,13 +29,13 @@ import { listDepoimentos } from "@/lib/server/depoimentos";
 
 async function Planos() {
   const plans = await listActivePlans();
-  return <PlanCards plans={plans} />;
+  return <PlanosChip plans={plans} />;
 }
 
 /** Depoimentos em vídeo (D74): some do site se a lista do painel estiver vazia. */
 async function Depoimentos() {
   const lista = await listDepoimentos().catch(() => []);
-  return lista.length ? <DepoimentosVideo lista={lista} /> : null;
+  return lista.length ? <DepoimentosPalco lista={lista} /> : null;
 }
 
 async function APartirDe() {
@@ -59,6 +60,7 @@ export default function Home() {
   return (
     <div className="px">
       <LuzMouse />
+      <Pilha primeira>
       <section className="hero-section">
         <GradeCursor />
         <span className="px-ondas px-hero-ondas" aria-hidden="true">
@@ -120,11 +122,19 @@ export default function Home() {
       </section>
 
       <BarraBeneficios />
-      <AntesDepois />
-      <SecaoPassos />
-      <ArcoUsos />
+      </Pilha>
+      <div className="cx-folha">
+        <AntesDepois />
+      </div>
+      <Pilha id="como-funciona" primeira>
+        <SecaoPassos />
+      </Pilha>
+      <Pilha>
+        <ArcoUsos />
+      </Pilha>
 
-      <section id="planos" className="section gc-plans-section t-light gc-onda scroll-mt-24">
+      <Pilha id="planos">
+      <section className="section gc-plans-section t-light">
         <div className="container-site">
           <div className="text-center">
             <TituloFaixa
@@ -135,23 +145,31 @@ export default function Home() {
             </p>
           </div>
           <AoEntrar className="px-planos" limite={0.12}>
-            <Suspense fallback={<PlanCardsSkeleton />}>
+            <Suspense fallback={<PlanosChipEspera />}>
               <Planos />
             </Suspense>
           </AoEntrar>
         </div>
       </section>
+      </Pilha>
 
-      <TesteGratisHome />
+      <Pilha id="teste">
+        <TesteGratisHome />
+      </Pilha>
+      <Pilha id="depoimentos">
+        <Suspense fallback={null}>
+          <Depoimentos />
+        </Suspense>
+      </Pilha>
+      <Pilha>
+        <Destaques />
+      </Pilha>
+      <div id="indique-e-ganhe" className="cx-folha">
+        <IndiqueHome />
+      </div>
 
-      <Suspense fallback={null}>
-        <Depoimentos />
-      </Suspense>
-
-      <Destaques />
-      <IndiqueHome />
-
-      <section id="duvidas" className="section gc-faq-section scroll-mt-24">
+      <Pilha id="duvidas" primeira>
+      <section className="section gc-faq-section">
         <div className="container-site faq-grid">
           <div className="gc-faq-side">
             <TituloFaixa
@@ -168,7 +186,10 @@ export default function Home() {
         </div>
       </section>
 
-      <FinalCall />
+      </Pilha>
+      <Pilha>
+        <FinalCall />
+      </Pilha>
       <Suspense fallback={null}>
         <BotaoFixo />
       </Suspense>

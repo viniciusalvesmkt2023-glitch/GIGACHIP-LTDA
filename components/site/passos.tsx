@@ -59,7 +59,7 @@ export function SecaoPassos() {
   };
 
   return (
-    <section ref={secao} id="como-funciona" className="px-passos" aria-labelledby="px-passos-t">
+    <section ref={secao} className="px-passos" aria-labelledby="px-passos-t">
       <div className="px-passos-fixo">
         <div className="px-passos-fundo t-dark" aria-hidden="true">
           <span className="cx-linhas">

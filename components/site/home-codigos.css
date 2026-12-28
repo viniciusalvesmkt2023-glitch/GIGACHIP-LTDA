@@ -17,15 +17,26 @@
 .gc-site .cx-troca.is-saindo { opacity: 0; transform: translateY(-55%); filter: blur(6px); animation: none; }
 @keyframes cx-entra { from { opacity: 0; transform: translateY(55%); filter: blur(6px); } }
 
-/* título com faixa */
-.gc-site .cx-faixa-linha { display: block; position: relative; width: fit-content; max-width: 100%; margin-inline: auto; padding: 0.05em 0.1em 0.14em; margin-block: -0.05em -0.12em; }
-.gc-site .cx-faixa.is-esq .cx-faixa-linha { margin-inline: 0; padding-left: 0; }
-.gc-site .cx-faixa.is-pronto .cx-faixa-linha { clip-path: inset(0 100% 0 0); }
-.gc-site .cx-faixa.is-pronto .cx-faixa-linha::after { content: ""; position: absolute; inset: 0.08em 0 0.1em; border-radius: 0.12em; background: linear-gradient(100deg, #0a6fc2, #01a3ec 60%, #33c9ff); transform-origin: right; }
-.gc-site .cx-faixa.is-visivel .cx-faixa-linha { animation: cx-revela 0.65s calc(var(--l) * 0.18s) cubic-bezier(0.165, 0.84, 0.44, 1) both; }
-.gc-site .cx-faixa.is-visivel .cx-faixa-linha::after { animation: cx-faixa 0.65s calc(0.5s + var(--l) * 0.18s) cubic-bezier(0.165, 0.84, 0.44, 1) both; }
-@keyframes cx-revela { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -5% 0 -5%); } }
-@keyframes cx-faixa { to { transform: scaleX(0); } }
+/* título que sobe linha por linha */
+.gc-site .cx-faixa-linha { display: block; overflow: hidden; padding: 0.05em 0.06em 0.16em; margin: -0.05em -0.06em -0.16em; }
+.gc-site .cx-faixa-linha > span { display: block; }
+.gc-site .cx-faixa.is-pronto .cx-faixa-linha > span { transform: translateY(118%) rotate(4deg); transform-origin: 0 100%; }
+.gc-site .cx-faixa.is-visivel .cx-faixa-linha > span { transform: none; transition: transform 1s calc(var(--l) * 0.12s) cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* folhas empilhadas (pilha.tsx) */
+.gc-site .px { background: #07111d; }
+.gc-site .cx-pilha, .gc-site .cx-folha { position: relative; }
+/* links "/#planos" param com a folha cheia na tela (desconta a folga do menu) */
+.gc-site .cx-pilha[id], .gc-site .cx-folha[id] { scroll-margin-top: -110px; }
+.gc-site .cx-folha { border-radius: 56px 56px 0 0; overflow: clip; background: #07111d; }
+.gc-site .cx-folha.is-primeira { border-radius: 0; background: none; }
+.gc-site .cx-pilha.is-viva { padding-bottom: 100svh; margin-bottom: -100svh; pointer-events: none; }
+.gc-site .cx-pilha.is-viva > .cx-folha { position: sticky; pointer-events: auto; transform-origin: 50% 100%; }
+.gc-site .cx-pilha.is-viva > .cx-folha.is-coberta { transform: scale(calc(1 - var(--c, 0) * 0.08)); opacity: calc(1 - var(--c, 0) * 0.6); will-change: transform, opacity; }
+.gc-site .px .gc-faq-section { background: linear-gradient(#fff, #eef9ff); }
+.gc-site .px .ih-section { background: #fff; }
+.gc-site .px .gc-onda { margin-top: 0; border-top: 0; -webkit-mask: none; mask: none; }
+@media (max-width: 767px) { .gc-site .cx-folha { border-radius: 38px 38px 0 0; } }
 
 /* antes x depois */
 .gc-site .cx-ad { position: relative; height: 300svh; }
@@ -57,9 +68,9 @@
 @keyframes cx-desce { to { transform: translateY(102vh); } }
 
 /* cards em arco */
-.gc-site .cx-arco { position: relative; overflow: hidden; padding: 120px 0 170px; background: linear-gradient(#07111d, #0b2238); color: #fff; }
+.gc-site .cx-arco { position: relative; overflow: hidden; padding: 120px 0 170px; background: radial-gradient(80% 60% at 50% 30%, #1db8fa, transparent 75%), linear-gradient(#0a82c7, #0868a8); color: #fff; }
 .gc-site .cx-arco .section-title { color: #fff; }
-.gc-site .cx-arco .gc-text-gradient { background: linear-gradient(110deg, #33c9ff, #7fdcff 60%, #b8ecff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gc-site .cx-arco .gc-text-gradient { background: linear-gradient(110deg, #d6ff70, #c6ff3d); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .gc-site .cx-roda { --passo: 13.5deg; --raio: 1240px; --larg: 252px; --alt: 336px; position: relative; height: 480px; margin-top: 46px; }
 .gc-site .cx-roda::before { content: ""; position: absolute; left: 50%; top: 210px; width: 900px; height: 420px; margin-left: -450px; background: radial-gradient(closest-side, rgb(1 163 236 / 0.4), transparent); }
 .gc-site .cx-roda ul { position: absolute; left: 50%; top: calc(var(--raio) + 20px); margin: 0; padding: 0; list-style: none; transform: rotate(calc(var(--volta, 6.5) * -1 * var(--passo))); transition: transform 0.25s ease-out; will-change: transform; }
@@ -76,14 +87,12 @@
 .gc-site .cx-uso b { font-size: 68px; font-weight: 800; letter-spacing: -0.065em; line-height: 0.95; }
 .gc-site .cx-uso small { font-size: 15px; font-weight: 600; opacity: 0.8; margin-top: 4px; }
 .gc-site .cx-uso span { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-top: 12px; }
-.gc-site .cx-arco-nota { position: relative; margin: 0 auto; max-width: 560px; padding-inline: 20px; text-align: center; font-size: 13.5px; line-height: 1.55; color: #93a9bc; }
+.gc-site .cx-arco-nota { position: relative; margin: 0 auto; max-width: 560px; padding-inline: 20px; text-align: center; font-size: 14px; line-height: 1.55; color: #e3f5ff; }
 
 /* luz no ponteiro */
-.gc-site .px .gc-plan::after, .gc-site .px-bloco::after, .gc-site .cx-uso::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s; background: radial-gradient(280px circle at var(--lx, 50%) var(--ly, 50%), rgb(51 201 255 / 0.26), transparent 70%); }
+.gc-site .px-bloco::after, .gc-site .cx-uso::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s; background: radial-gradient(280px circle at var(--lx, 50%) var(--ly, 50%), rgb(51 201 255 / 0.26), transparent 70%); }
 .gc-site .px-bloco-azul::after, .gc-site .cx-uso.is-azul::after { background: radial-gradient(280px circle at var(--lx, 50%) var(--ly, 50%), rgb(255 255 255 / 0.32), transparent 70%); }
-.gc-site .px .gc-plan:hover::after, .gc-site .px-bloco:hover::after, .gc-site .cx-uso:hover::after { opacity: 1; }
-/* foco num depoimento apaga os outros */
-@media (hover: hover) { .gc-site .px .dv-card { transition: opacity 0.35s, filter 0.35s, transform 0.35s; } .gc-site .px .dv-faixa:hover .dv-card:not(:hover) { opacity: 0.45; filter: saturate(0.4); } }
+.gc-site .px-bloco:hover::after, .gc-site .cx-uso:hover::after { opacity: 1; }
 
 /* botão fixo */
 .gc-site .cx-barra { position: fixed; left: 50%; bottom: 20px; z-index: 39; display: flex; align-items: center; gap: 26px; padding: 9px 9px 9px 24px; border-radius: 99px; background: #07111d; color: #fff; box-shadow: 0 0 0 1px rgb(51 201 255 / 0.35), 0 24px 60px -14px rgb(2 30 60 / 0.75); font-size: 15px; white-space: nowrap; transform: translate(-50%, 140%); opacity: 0; transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.3s; }

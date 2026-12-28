@@ -19,7 +19,7 @@ import {
 
 /**
  * Efeitos da biblioteca Códigos Úteis do dono, refeitos para a página inicial (D88) nas cores da
- * Gigachip e sem bibliotecas externas: grade no cursor, texto trocando, texto revelando, antes x
+ * Gigachip e sem bibliotecas externas: grade no cursor, texto trocando, antes x
  * depois no scroll, cards em arco, luz no ponteiro e botão fixo conforme o scroll.
  */
 
@@ -182,7 +182,7 @@ export function TextoTroca({ opcoes }: { opcoes: string[] }) {
   );
 }
 
-/* ---------- "Texto revelando de entrada": faixa azul passa e deixa o título ---------- */
+/* ---------- Título que sobe linha por linha, sem tarja ---------- */
 export function TituloFaixa({ linhas, className = "", id }: { linhas: ReactNode[]; className?: string; id?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -286,12 +286,12 @@ export function AntesDepois() {
 const USOS: { Icone: LucideIcon; nome: string; valor: string; un: string; cor: string }[] = [
   { Icone: Gamepad2, nome: "jogando online", valor: "24h", un: "por dia, o mês todo", cor: "noite" },
   { Icone: Video, nome: "em videochamada", valor: "330", un: "horas", cor: "claro" },
-  { Icone: Clapperboard, nome: "de séries em HD", valor: "130", un: "horas", cor: "azul" },
-  { Icone: Smartphone, nome: "de vídeos curtos", valor: "400", un: "horas", cor: "noite" },
+  { Icone: Clapperboard, nome: "de séries em HD", valor: "130", un: "horas", cor: "noite" },
+  { Icone: Smartphone, nome: "de vídeos curtos", valor: "400", un: "horas", cor: "claro" },
   { Icone: Music2, nome: "ouvindo música", valor: "24h", un: "por dia, o mês todo", cor: "limao" },
-  { Icone: GraduationCap, nome: "de aulas online", valor: "260", un: "horas", cor: "azul" },
-  { Icone: Radio, nome: "de lives em HD", valor: "130", un: "horas", cor: "noite" },
-  { Icone: MapPinned, nome: "com o mapa aberto", valor: "24h", un: "por dia, o mês todo", cor: "claro" },
+  { Icone: GraduationCap, nome: "de aulas online", valor: "260", un: "horas", cor: "noite" },
+  { Icone: Radio, nome: "de lives em HD", valor: "130", un: "horas", cor: "claro" },
+  { Icone: MapPinned, nome: "com o mapa aberto", valor: "24h", un: "por dia, o mês todo", cor: "noite" },
 ];
 const VOLTA = [...USOS.slice(-3), ...USOS, ...USOS.slice(0, 3)];
 
@@ -340,10 +340,21 @@ export function ArcoUsos() {
 export function LuzMouse() {
   useEffect(() => {
     if (calmo() || !window.matchMedia("(hover: hover)").matches) return;
+    let chip: HTMLElement | null = null;
     const mover = (e: PointerEvent) => {
-      const alvo = (e.target as HTMLElement).closest?.<HTMLElement>("[data-luz], .px .gc-plan, .px-bloco");
+      const alvo = (e.target as HTMLElement).closest?.<HTMLElement>("[data-luz], .sim, .px-bloco");
+      if (chip && chip !== alvo) {
+        chip.style.setProperty("--rx", "0");
+        chip.style.setProperty("--ry", "0");
+        chip = null;
+      }
       if (!alvo) return;
       const r = alvo.getBoundingClientRect();
+      if (alvo.classList.contains("sim")) {
+        chip = alvo;
+        alvo.style.setProperty("--rx", ((0.5 - (e.clientY - r.top) / r.height) * 7).toFixed(2));
+        alvo.style.setProperty("--ry", (((e.clientX - r.left) / r.width - 0.5) * 11).toFixed(2));
+      }
       alvo.style.setProperty("--lx", `${e.clientX - r.left}px`);
       alvo.style.setProperty("--ly", `${e.clientY - r.top}px`);
     };
@@ -358,7 +369,7 @@ export function LuzMouse() {
 export function BarraCompra({ preco }: { preco: string }) {
   const [mostra, setMostra] = useState(false);
   useEffect(() => {
-    const alvos = document.querySelectorAll(".hero-section, .cx-ad, #como-funciona, .cx-arco, #planos, .final-section, footer");
+    const alvos = document.querySelectorAll(".hero-section, .cx-ad, .px-passos, .cx-arco, .gc-plans-section, .final-section, footer");
     const na = new Set<Element>();
     const io = new IntersectionObserver((es) => {
       es.forEach((e) => (e.isIntersecting ? na.add(e.target) : na.delete(e.target)));
