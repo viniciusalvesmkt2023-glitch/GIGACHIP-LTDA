@@ -19,24 +19,18 @@
 
 /* folhas empilhadas (pilha.tsx) */
 .gc-site .px { background: #06355a; }
-.gc-site .cx-pilha, .gc-site .cx-folha { position: relative; }
+.gc-site .cx-folha { position: relative; }
 /* links "/#planos" param com a folha cheia na tela (desconta a folga do menu) */
-.gc-site .cx-pilha[id], .gc-site .cx-folha[id] { scroll-margin-top: -110px; }
-.gc-site .cx-folha { border-radius: 56px 56px 0 0; overflow: clip; background: #07111d; }
-.gc-site .cx-folha.is-primeira { border-radius: 0; background: none; }
-/* o espaço fica num ::after (e não em padding): só assim a folha presa pode andar por ele */
-.gc-site .cx-pilha.is-viva::after { content: ""; display: block; height: calc(100svh + var(--segura, 0svh)); }
-.gc-site .cx-pilha.is-viva { margin-bottom: -100svh; pointer-events: none; }
-.gc-site .cx-pilha.is-viva > .cx-folha { position: sticky; pointer-events: auto; transform-origin: 50% 100%; }
-.gc-site .cx-pilha.is-viva > .cx-folha.is-coberta { transform: scale(calc(1 - var(--c, 0) * 0.06)); will-change: transform; }
+.gc-site .cx-folha[id] { scroll-margin-top: -56px; }
+.gc-site .cx-folha { margin-top: -56px; border-radius: 56px 56px 0 0; overflow: clip; background: #07111d; }
+.gc-site .cx-folha.is-primeira { margin-top: 0; border-radius: 0; background: none; }
 .gc-site .px .gc-faq-section { background: linear-gradient(#fff, #eef9ff); }
 .gc-site .px .ih-section { background: #fff; }
 .gc-site .px .gc-onda { margin-top: 0; border-top: 0; -webkit-mask: none; mask: none; }
-@media (max-width: 767px) { .gc-site .cx-folha { border-radius: 38px 38px 0 0; } }
+@media (max-width: 767px) { .gc-site .cx-folha { margin-top: -38px; border-radius: 38px 38px 0 0; } }
 
 /* antes x depois */
-.gc-site .cx-ad { position: relative; height: 210svh; }
-.gc-site .cx-ad-fixo { position: sticky; top: 0; height: 100svh; min-height: 540px; display: grid; align-items: center; overflow: hidden; padding-top: 70px; background: #fbf1f0; background: color-mix(in srgb, #d5f0ff calc(var(--p, 0) * 100%), #fbf1f0); }
+.gc-site .cx-ad-fixo { padding: 120px 0 176px; background: #fbf1f0; background: color-mix(in srgb, #d5f0ff calc(var(--p, 0) * 100%), #fbf1f0); }
 .gc-site .cx-ad-grade { display: grid; grid-template-columns: 1fr 1.05fr; gap: 60px; align-items: center; }
 .gc-site .cx-ad .section-title { font-size: clamp(36px, 5vw, 70px); }
 .gc-site .cx-ad .section-title span { display: block; }

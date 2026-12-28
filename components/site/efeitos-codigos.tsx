@@ -116,6 +116,40 @@ export function TituloFaixa({ linhas, className = "", id }: { linhas: ReactNode[
   );
 }
 
+/** Toca uma animação de 0 a 1 uma única vez, quando a parte aparece na tela (sem prender a rolagem). */
+function useAoVer(ref: React.RefObject<HTMLElement | null>, ms: number, passo: (el: HTMLElement, p: number) => void) {
+  const fn = useRef(passo);
+  useEffect(() => {
+    fn.current = passo;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (calmo()) return fn.current(el, 1);
+    let raf = 0;
+    fn.current(el, 0);
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        io.disconnect();
+        const inicio = performance.now();
+        const quadro = (t: number) => {
+          const p = Math.min(1, Math.max(0, (t - inicio) / ms));
+          fn.current(el, p);
+          if (p < 1) raf = requestAnimationFrame(quadro);
+        };
+        raf = requestAnimationFrame(quadro);
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [ref, ms]);
+}
+
 /* ---------- "Antes x depois no scroll" ---------- */
 const TROCAS = [
   { antes: "A internet acaba antes do mês", depois: "Até 400GB que renovam todo mês" },
@@ -127,8 +161,7 @@ const TROCAS = [
 export function AntesDepois() {
   const ref = useRef<HTMLElement>(null);
   const [virados, setVirados] = useState(0);
-  useRolagem(ref, (el, r, h) => {
-    const p = lim(-r.top / Math.max(1, r.height - h));
+  useAoVer(ref, 3200, (el, p) => {
     el.style.setProperty("--p", p.toFixed(4));
     let n = 0;
     el.querySelectorAll<HTMLElement>(".cx-ad-card").forEach((card, i) => {
@@ -150,7 +183,7 @@ export function AntesDepois() {
               <span className="cx-ad-t1">Plano comum prende.</span>{" "}
               <span className="cx-ad-t2">Gigachip solta.</span>
             </h2>
-            <p className="section-description">Role e veja o que muda quando a linha é Gigachip.</p>
+            <p className="section-description">Veja o que muda quando a linha é Gigachip.</p>
             <p className={`cx-ad-placar ${virados === TROCAS.length ? "is-cheio" : ""}`} aria-hidden="true">
               <b>{virados}</b> de {TROCAS.length} problemas resolvidos
             </p>

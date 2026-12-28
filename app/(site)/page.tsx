@@ -122,7 +122,7 @@ export default function Home() {
       <Pilha>
         <AntesDepois />
       </Pilha>
-      <Pilha id="como-funciona" segura={25}>
+      <Pilha id="como-funciona">
         <SecaoPassos />
       </Pilha>
       <Pilha>
@@ -149,10 +149,10 @@ export default function Home() {
       </section>
       </Pilha>
 
-      <Pilha id="teste" segura={30}>
+      <Pilha id="teste">
         <TesteGratisHome />
       </Pilha>
-      <Pilha id="depoimentos" segura={25}>
+      <Pilha id="depoimentos">
         <Suspense fallback={null}>
           <Depoimentos />
         </Suspense>
@@ -183,7 +183,7 @@ export default function Home() {
       </section>
 
       </Pilha>
-      <Pilha segura={60}>
+      <Pilha>
         <FinalCall />
       </Pilha>
       <Suspense fallback={null}>

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Mail, MapPin, MessageCircle } from "lucide-react";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { NomeLiquido } from "./nome-liquido";
 import { SelosConfianca } from "./selos";
 import "./footer.css";
 
@@ -28,7 +29,7 @@ const COLUNAS = [
   },
 ] as const;
 
-/** Rodapé escuro (D88): marca, links, contato, selos e o nome gigante que acende com o mouse. */
+/** Rodapé escuro (D88): marca, links, contato, selos e o nome gigante líquido. */
 export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {
   return (
     <footer className="gc-footer">
@@ -80,30 +81,7 @@ export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {
         <SelosConfianca reclameAqui={RECLAME_AQUI} />
       </div>
 
-      <div
-        className="ft-nome"
-        aria-hidden="true"
-        onPointerMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          e.currentTarget.style.setProperty("--fx", `${e.clientX - r.left}px`);
-          e.currentTarget.style.setProperty("--fy", `${e.clientY - r.top}px`);
-        }}
-      >
-        {["is-base", "is-luz"].map((c) => (
-          <svg key={c} viewBox="0 0 1000 168" className={c}>
-            <defs>
-              <linearGradient id="ft-cor" x1="0" x2="1">
-                <stop offset="0" stopColor="#0a82c7" />
-                <stop offset="0.55" stopColor="#33c9ff" />
-                <stop offset="1" stopColor="#c6ff3d" />
-              </linearGradient>
-            </defs>
-            <text x="4" y="164" textLength="992" lengthAdjust="spacingAndGlyphs">
-              GIGACHIP
-            </text>
-          </svg>
-        ))}
-      </div>
+      <NomeLiquido />
 
       <div className="ft-fim">
         <div className="container-site">

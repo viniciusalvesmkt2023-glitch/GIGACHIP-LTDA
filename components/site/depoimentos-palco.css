@@ -50,3 +50,4 @@
   .gc-site .dp-sub { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .gc-site .dp-fone, .gc-site .dp-play { transition: none; } .gc-site .dp-play::before, .gc-site .dp-frase { animation: none; } }
+.gc-site .cx-folha > .dp { border-radius: inherit; }
