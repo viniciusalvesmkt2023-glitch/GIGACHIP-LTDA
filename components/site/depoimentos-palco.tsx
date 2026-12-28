@@ -1,10 +1,10 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- capas do YouTube */
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { BadgeCheck, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { youtubeEmbed, youtubeThumb, type Depoimento } from "@/lib/domain/depoimentos";
+import { Botao } from "./botao";
 import "./depoimentos-palco.css";
 
 const AUTO_MS = 5000;
@@ -72,9 +72,9 @@ export function DepoimentosPalco({ lista }: { lista: Depoimento[] }) {
               “{frase}”
             </blockquote>
           )}
-          <Link href="/#planos" className="dp-cta">
-            Quero ser o próximo <ArrowRight size={19} />
-          </Link>
+          <Botao href="/#planos" tom="branco" className="dp-bt">
+            Quero ser o próximo
+          </Botao>
         </div>
 
         <div className="dp-lado">

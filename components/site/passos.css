@@ -19,3 +19,7 @@
 }
 @media (max-width: 767px) { .gc-site .tr { padding: 84px 0 128px; } .gc-site .tr-cartoes { margin-top: 36px; } .gc-site .tr-pronto { flex-direction: column; text-align: center; } }
 .gc-site .tr .section-title .gc-text-gradient { background: linear-gradient(90deg, #33c9ff, #a5e6ff); -webkit-background-clip: text; background-clip: text; }
+/* entram um por um e só então a tela de cada celular toca */
+.gc-site .tr-cartoes li, .gc-site .tr-pronto { transition: opacity 0.6s calc(var(--i, 4) * 0.12s), translate 0.9s calc(var(--i, 4) * 0.12s) cubic-bezier(0.16, 1, 0.3, 1); }
+.gc-site .px-espera:not(.is-vista) .tr-cartoes li, .gc-site .px-espera:not(.is-vista) .tr-pronto { opacity: 0; translate: 0 90px; }
+.gc-site .px-espera:not(.is-vista) .tr-fone * { animation: none !important; }

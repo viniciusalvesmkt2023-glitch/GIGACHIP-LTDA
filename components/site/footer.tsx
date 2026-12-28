@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Mail, MapPin, MessageCircle } from "lucide-react";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { NomeLiquido } from "./nome-liquido";
+import { MuralApps } from "./mural-apps";
 import { SelosConfianca } from "./selos";
 import "./footer.css";
 
@@ -29,7 +29,7 @@ const COLUNAS = [
   },
 ] as const;
 
-/** Rodapé escuro (D88): marca, links, contato, selos e o nome gigante líquido. */
+/** Rodapé escuro (D88): marca, links, contato, selos e o mural de aplicativos. */
 export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {
   return (
     <footer className="gc-footer">
@@ -81,7 +81,7 @@ export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {
         <SelosConfianca reclameAqui={RECLAME_AQUI} />
       </div>
 
-      <NomeLiquido />
+      <MuralApps />
 
       <div className="ft-fim">
         <div className="container-site">
@@ -89,7 +89,7 @@ export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {
             © Gigachip Ltda · CNPJ 51.968.628/0001-16 · Todos os direitos reservados.
             <br />
             Empresa independente, parceira comercial da operadora Vivo. Este não é o site oficial da Vivo. Vivo é marca
-            registrada de seus respectivos titulares.
+            registrada de seus respectivos titulares, assim como as marcas dos aplicativos mostrados.
           </p>
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
             Voltar ao topo <ArrowUp size={16} />

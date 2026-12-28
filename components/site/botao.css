@@ -1,0 +1,25 @@
+@property --bt-a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.gc-site .bt {
+  --f1: #01a3ec; --f2: #0a6fc2; --t: #fff; --s: #fff; --st: #0a6fc2; --b: #0a82c7; --luz: #c6ff3d; --aura: 1 163 236;
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; height: 64px; padding: 0 78px 0 30px; border: 3px solid transparent; border-radius: 99px;
+  background: linear-gradient(100deg, var(--f1), var(--f2)) padding-box, conic-gradient(from var(--bt-a), var(--b) 0 52%, var(--luz) 74%, #fff 82%, var(--b) 92%) border-box;
+  color: var(--t); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; box-shadow: 0 18px 40px -16px rgb(var(--aura) / 0.85);
+  animation: bt-gira 3.2s linear infinite; transition: box-shadow 0.4s, transform 0.25s;
+}
+@keyframes bt-gira { to { --bt-a: 360deg; } }
+.gc-site .bt.is-limao { --f1: #d6ff70; --f2: #b5f02a; --t: #0c1a04; --s: #0c1a04; --st: #c6ff3d; --b: #96cf1b; --luz: #33c9ff; --aura: 198 255 61; }
+.gc-site .bt.is-branco { --f1: #fff; --f2: #e6f6ff; --t: #085a94; --s: #0a82c7; --st: #fff; --b: #a9dcf6; --luz: #0a82c7; --aura: 0 30 70; }
+.gc-site .bt-seta { position: absolute; z-index: -1; top: 5px; right: 5px; bottom: 5px; width: 48px; display: flex; align-items: center; justify-content: flex-end; padding-right: 13.5px; border-radius: 99px; background: var(--s); color: var(--st); transition: width 0.5s cubic-bezier(0.3, 0.9, 0.3, 1); }
+.gc-site .bt-seta svg { flex: none; }
+.gc-site .bt-txt { transition: color 0.35s; }
+.gc-site .bt:active { transform: scale(0.97); }
+.gc-site .bt:focus-visible { outline: 3px solid #33c9ff; outline-offset: 4px; }
+@media (hover: hover) {
+  .gc-site .bt:hover { box-shadow: 0 22px 60px -12px rgb(var(--aura) / 1); }
+  .gc-site .bt:hover .bt-seta { width: calc(100% - 10px); }
+  .gc-site .bt:hover .bt-txt { color: var(--st); }
+}
+@media (max-width: 767px) { .gc-site .bt { height: 60px; padding: 0 64px 0 24px; font-size: 16px !important; letter-spacing: -0.03em; } .gc-site .bt-seta { width: 44px; padding-right: 11.5px; } }
+@media (max-width: 380px) { .gc-site .bt { padding: 0 56px 0 18px; font-size: 15px !important; } }
+@media (prefers-reduced-motion: reduce) { .gc-site .bt, .gc-site .bt * { animation: none; transition: none; } }
+.gc-site .gc-plan-bt { width: 100%; margin-top: 14px; justify-content: center; padding: 0 58px 0 20px; }

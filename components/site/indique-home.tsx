@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BadgePercent, Gift, InfinityIcon as Sem, User, Users, Wallet } from "lucide-react";
+import { BadgePercent, Gift, InfinityIcon as Sem, User, Users, Wallet } from "lucide-react";
+import { Botao } from "./botao";
 import "./indique-home.css";
 
 /**
@@ -21,9 +22,9 @@ const VANTAGENS = [
 function Botoes({ claro = false }: { claro?: boolean }) {
   return (
     <div className="ih-botoes">
-      <Link href="/#planos" className={claro ? "ih-btn ih-btn-claro" : "ih-btn"}>
-        Quero ser cliente e indicar <ArrowRight size={18} />
-      </Link>
+      <Botao href="/#planos" tom={claro ? "branco" : "limao"}>
+        Quero ser cliente e indicar
+      </Botao>
       <Link href="/indique" className="ih-link">
         Como funciona
       </Link>

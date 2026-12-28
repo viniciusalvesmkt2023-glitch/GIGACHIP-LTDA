@@ -1,5 +1,6 @@
 import { BadgeCheck } from "lucide-react";
 import { CelularApp } from "./celular-app";
+import { AoEntrar } from "./efeitos-home";
 import "./passos.css";
 
 /** Passos do fluxo oficial (D28). */
@@ -18,9 +19,10 @@ export function SecaoPassos() {
         <h2 id="px-passos-t" className="section-title">
           Poucos passos. <span className="gc-text-gradient">Muitos gigas.</span>
         </h2>
+        <AoEntrar limite={0.2}>
         <ol className="tr-cartoes">
           {passos.map((p, i) => (
-            <li key={p.titulo}>
+            <li key={p.titulo} style={{ ["--i" as string]: i }}>
               <b aria-hidden="true">{i + 1}</b>
               <h3>{p.titulo}</h3>
               <p>{p.texto}</p>
@@ -35,6 +37,7 @@ export function SecaoPassos() {
           <strong>Pronto. Linha ativada!</strong>
           <span>Você recebe seu número por e-mail. É só aproveitar.</span>
         </p>
+        </AoEntrar>
       </div>
     </section>
   );

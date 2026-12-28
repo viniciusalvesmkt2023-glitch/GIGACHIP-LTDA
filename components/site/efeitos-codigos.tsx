@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   Check,
@@ -15,14 +15,47 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
+import { AoEntrar } from "./efeitos-home";
 
 /**
  * Efeitos da biblioteca Códigos Úteis do dono, refeitos para a página inicial (D88) nas cores da
- * Gigachip e sem bibliotecas externas: texto trocando, cards em
- * arco e botão fixo conforme o scroll. As partes da página não têm efeito de rolagem (pedido do dono).
+ * Gigachip e sem bibliotecas externas: texto trocando, cards
+ * em arco, luz no ponteiro e botão fixo conforme o scroll.
  */
 
 const calmo = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const lim = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Chama `fn(progresso)` a cada quadro de rolagem enquanto a seção está por perto. */
+function useRolagem(ref: React.RefObject<HTMLElement | null>, fn: (el: HTMLElement, r: DOMRect, h: number) => void) {
+  const f = useRef(fn);
+  useEffect(() => {
+    f.current = fn;
+  });
+  useEffect(() => {
+    let raf = 0;
+    const medir = () => {
+      raf = 0;
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const h = window.innerHeight;
+      if (r.bottom < -h || r.top > h * 2) return;
+      f.current(el, r, h);
+    };
+    const pedir = () => {
+      if (!raf) raf = requestAnimationFrame(medir);
+    };
+    medir();
+    window.addEventListener("scroll", pedir, { passive: true });
+    window.addEventListener("resize", pedir);
+    return () => {
+      window.removeEventListener("scroll", pedir);
+      window.removeEventListener("resize", pedir);
+      cancelAnimationFrame(raf);
+    };
+  }, [ref]);
+}
 
 /* ---------- "Texto trocando informações" ---------- */
 export function TextoTroca({ opcoes }: { opcoes: string[] }) {
@@ -54,12 +87,30 @@ export function TextoTroca({ opcoes }: { opcoes: string[] }) {
   );
 }
 
-/** Título em duas linhas. */
+/* ---------- Título que sobe linha por linha, sem tarja ---------- */
 export function TituloFaixa({ linhas, className = "", id }: { linhas: ReactNode[]; className?: string; id?: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || calmo()) return;
+    el.classList.add("is-pronto");
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        el.classList.add("is-visivel");
+        io.disconnect();
+      },
+      { rootMargin: "0px 0px -14% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <h2 id={id} className={`section-title cx-faixa ${className}`}>
+    <h2 ref={ref} id={id} className={`section-title cx-faixa ${className}`}>
       {linhas.map((l, i) => (
-        <span key={i}>{l} </span>
+        <span key={i} className="cx-faixa-linha" style={{ ["--l" as string]: i }}>
+          <span>{l}</span>{" "}
+        </span>
       ))}
     </h2>
   );
@@ -76,7 +127,7 @@ const TROCAS = [
 export function AntesDepois() {
   return (
     <section className="cx-ad" aria-labelledby="cx-ad-t">
-      <div className="container-site cx-ad-grade">
+      <AoEntrar className="container-site cx-ad-grade" limite={0.35}>
         <div>
           <h2 id="cx-ad-t" className="section-title">
             <span className="cx-ad-t1">Plano comum prende.</span> <span className="gc-text-gradient">Gigachip solta.</span>
@@ -84,8 +135,8 @@ export function AntesDepois() {
           <p className="section-description">Veja o que muda quando a linha é Gigachip.</p>
         </div>
         <ul>
-          {TROCAS.map((t) => (
-            <li key={t.antes}>
+          {TROCAS.map((t, i) => (
+            <li key={t.antes} style={{ ["--i" as string]: i }}>
               <i aria-hidden="true">
                 <Check size={22} strokeWidth={3.5} />
               </i>
@@ -102,7 +153,7 @@ export function AntesDepois() {
             </li>
           ))}
         </ul>
-      </div>
+      </AoEntrar>
     </section>
   );
 }
@@ -123,8 +174,13 @@ const USOS: { Icone: LucideIcon; nome: string; valor: string; un: string; cor: s
 const VOLTA = [...USOS.slice(-3), ...USOS, ...USOS.slice(0, 3)];
 
 export function ArcoUsos() {
+  const ref = useRef<HTMLElement>(null);
+  useRolagem(ref, (el, r, h) => {
+    const p = lim((h - r.top) / (h + r.height));
+    el.style.setProperty("--volta", (3.2 + p * 6.6).toFixed(3));
+  });
   return (
-    <section className="cx-arco" aria-labelledby="cx-arco-t">
+    <section ref={ref} className="cx-arco" aria-labelledby="cx-arco-t">
       <div className="container-site text-center">
         <TituloFaixa
           id="cx-arco-t"
@@ -139,7 +195,7 @@ export function ArcoUsos() {
               style={{ ["--i" as string]: i }}
               aria-hidden={i < 3 || i >= VOLTA.length - 3 ? true : undefined}
             >
-              <div className={`cx-uso is-${cor}`}>
+              <div className={`cx-uso is-${cor}`} data-luz>
                 <Icone size={44} strokeWidth={1.7} />
                 <p>
                   <b>{valor}</b>
@@ -156,6 +212,34 @@ export function ArcoUsos() {
       </p>
     </section>
   );
+}
+
+/* ---------- "Glow no ponteiro do mouse": uma escuta só para a página inteira ---------- */
+export function LuzMouse() {
+  useEffect(() => {
+    if (calmo() || !window.matchMedia("(hover: hover)").matches) return;
+    let chip: HTMLElement | null = null;
+    const mover = (e: PointerEvent) => {
+      const alvo = (e.target as HTMLElement).closest?.<HTMLElement>("[data-luz], .sim, .px-bloco");
+      if (chip && chip !== alvo) {
+        chip.style.setProperty("--rx", "0");
+        chip.style.setProperty("--ry", "0");
+        chip = null;
+      }
+      if (!alvo) return;
+      const r = alvo.getBoundingClientRect();
+      if (alvo.classList.contains("sim")) {
+        chip = alvo;
+        alvo.style.setProperty("--rx", ((0.5 - (e.clientY - r.top) / r.height) * 7).toFixed(2));
+        alvo.style.setProperty("--ry", (((e.clientX - r.left) / r.width - 0.5) * 11).toFixed(2));
+      }
+      alvo.style.setProperty("--lx", `${e.clientX - r.left}px`);
+      alvo.style.setProperty("--ly", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("pointermove", mover, { passive: true });
+    return () => document.removeEventListener("pointermove", mover);
+  }, []);
+  return null;
 }
 
 /* ---------- "Botão fixo na tela conforme scroll" ----------

@@ -45,19 +45,10 @@
 .gc-site .sim .gc-watch { z-index: 1; }
 
 .gc-site .sim .gc-plan-foot { position: relative; z-index: 1; margin-top: 14px; padding-top: 0; border: 0; }
-.gc-site .sim .gc-plan-cta { margin-top: 14px; }
 .gc-site .sim .gc-plan-label { color: inherit; opacity: 0.75; }
 .gc-site .sim .gc-plan-price { font-size: 42px; letter-spacing: -0.05em; color: inherit; }
 .gc-site .sim .gc-plan-price span { color: inherit; opacity: 0.75; letter-spacing: 0; }
 .gc-site .sim.is-azul .gc-plan-pergb, .gc-site .sim.is-noite .gc-plan-pergb { background: rgb(255 255 255 / 0.15); color: #fff; }
-.gc-site .sim .gc-plan-cta { height: 60px; border-radius: 99px; font-size: 17px; }
-.gc-site .sim .gc-plan-cta::before { display: none; }
-.gc-site .sim .gc-plan-cta svg { transition: transform 0.3s; }
-.gc-site .sim .gc-plan-cta:hover svg { transform: translateX(6px); }
-.gc-site .sim.is-azul .gc-plan-cta { background: #fff; color: #0868a8; animation: none; box-shadow: 0 18px 34px -16px rgb(0 30 70 / 0.8); }
-.gc-site .sim.is-azul .gc-plan-cta:hover .gc-plan-cta-text { color: #0868a8; }
-.gc-site .sim.is-noite .gc-plan-cta { background: #c6ff3d; color: #0c1a04; animation: none; box-shadow: 0 0 44px -8px rgb(198 255 61 / 0.6); }
-.gc-site .sim.is-noite .gc-plan-cta:hover .gc-plan-cta-text { color: #0c1a04; }
 
 .gc-site .sim-selo { position: absolute; z-index: 3; left: 50%; top: -17px; display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 99px; background: #c6ff3d; color: #0c1a04; font-size: 14px; font-weight: 700; white-space: nowrap; transform: translateX(-50%); box-shadow: 0 12px 26px -12px rgb(80 130 0 / 0.9); animation: sim-selo 0.45s cubic-bezier(0.2, 1.5, 0.4, 1); }
 @keyframes sim-selo { from { transform: translateX(-50%) scale(0.5); opacity: 0; } }
@@ -68,7 +59,13 @@
   .gc-site .tem-dica .sim.is-dica { z-index: 3; transform: scale(1.06); opacity: 1; }
   .gc-site .tem-dica .sim:hover, .gc-site .tem-dica .sim:focus-within { opacity: 1; }
   /* entram empilhados e abrem em leque */
+  .gc-site .px-espera:not(.is-vista) .sim:nth-child(1) { transform: translate(104%, 40px) rotate(-9deg) scale(0.88); opacity: 0; }
+  .gc-site .px-espera:not(.is-vista) .sim:nth-child(2) { transform: translateY(120px) scale(0.88); opacity: 0; }
+  .gc-site .px-espera:not(.is-vista) .sim:nth-child(3) { transform: translate(-104%, 40px) rotate(9deg) scale(0.88); opacity: 0; }
 }
+.gc-site .px-espera .sim-barra i { transform: scaleX(0); transition: transform 1.1s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.gc-site .px-espera .sim-barra i.is-bonus { transition-delay: 1.3s; }
+.gc-site .px-espera.is-vista .sim-barra i { transform: none; }
 @media (max-width: 1180px) and (min-width: 1024px) {
   .gc-site .sim-grade { gap: 18px; }
   .gc-site .sim-corpo { padding-inline: 22px; }
@@ -83,3 +80,7 @@
   .gc-site .sim-corpo { padding: 26px 22px 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .gc-site .sim, .gc-site .sim-inclina { transition: none; } .gc-site .sim-selo { animation: none; } }
+
+/* o botão acompanha a cor do chip */
+.gc-site .sim.is-azul .bt { --f1: #fff; --f2: #e6f6ff; --t: #085a94; --s: #0a82c7; --st: #fff; --b: #a9dcf6; --luz: #c6ff3d; --aura: 0 30 70; }
+.gc-site .sim.is-noite .bt { --f1: #d6ff70; --f2: #b5f02a; --t: #0c1a04; --s: #0c1a04; --st: #c6ff3d; --b: #96cf1b; --luz: #33c9ff; --aura: 198 255 61; }

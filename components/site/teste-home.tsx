@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Clock, QrCode } from "lucide-react";
+import { BadgeCheck, Clock, QrCode } from "lucide-react";
 import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "@/lib/domain/teste-gratis";
+import { Botao } from "./botao";
+import { AoEntrar } from "./efeitos-home";
 import { TesteCartoes } from "./teste-visuais";
 import "./teste-home.css";
 
@@ -27,17 +29,17 @@ export function TesteGratisHome() {
               </li>
             </ul>
             <div className="th-botoes">
-              <Link href="/teste-gratis/pedir" className="ih-btn">
-                Quero testar grátis <ArrowRight size={18} />
-              </Link>
+              <Botao href="/teste-gratis/pedir" tom="limao">
+                Quero testar grátis
+              </Botao>
               <Link href="/teste-gratis" className="th-link">
                 Como funciona
               </Link>
             </div>
           </div>
-          <div className="px-teste">
+          <AoEntrar className="px-teste">
             <TesteCartoes />
-          </div>
+          </AoEntrar>
         </div>
       </div>
     </section>

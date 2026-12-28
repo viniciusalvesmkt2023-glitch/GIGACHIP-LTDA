@@ -1,10 +1,10 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
-import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { WATCH_TV } from "@/lib/domain/watch-tv";
+import { Botao } from "./botao";
 import { WatchCanaisInfo } from "./watch-canais";
 
 const reais = (cents: number) => {
@@ -49,11 +49,9 @@ export function PlanWatchFoot({ slug, priceCents, porGb }: { slug: string; price
             Sai a <b>R$ {porGb}</b> por GB
           </p>
         )}
-        <Link href={`/contratar/${slug}${tv ? "?tv=1" : ""}`} className="gc-plan-cta">
-          <span className="gc-plan-cta-text">
-            {tv ? "Quero este combo" : "Quero este plano"} <ArrowRight size={18} />
-          </span>
-        </Link>
+        <Botao href={`/contratar/${slug}${tv ? "?tv=1" : ""}`} className="gc-plan-bt">
+          {tv ? "Quero este combo" : "Quero este plano"}
+        </Botao>
       </div>
     </>
   );

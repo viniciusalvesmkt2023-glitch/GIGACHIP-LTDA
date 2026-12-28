@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, BadgeCheck, Tag, Unlock } from "lucide-react";
+import { BadgeCheck, Tag, Unlock } from "lucide-react";
 import { BarraBeneficios } from "@/components/site/beneficios";
 import { DepoimentosPalco } from "@/components/site/depoimentos-palco";
+import { Botao } from "@/components/site/botao";
 import { Destaques } from "@/components/site/destaques";
 import { IndiqueHome } from "@/components/site/indique-home";
 import { TesteGratisHome } from "@/components/site/teste-home";
 import "@/components/site/indique-home.css";
 import "@/components/site/home-celular.css";
 import "@/components/site/home-codigos.css";
-import { AntesDepois, ArcoUsos, BarraCompra, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
+import { AoEntrar, Inclina } from "@/components/site/efeitos-home";
+import { AntesDepois, ArcoUsos, BarraCompra, LuzMouse, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
 import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
@@ -58,6 +60,7 @@ export default function Home() {
   const whatsapp = whatsappLink("Olá! Quero tirar uma dúvida sobre os planos da Gigachip.");
   return (
     <div className="px">
+      <LuzMouse />
       <Pilha primeira>
       <section className="hero-section">
         <span className="px-ondas px-hero-ondas" aria-hidden="true">
@@ -66,7 +69,7 @@ export default function Home() {
           <i />
           <i />
         </span>
-        <div className="container-site hero-content">
+        <Inclina className="container-site hero-content" forca={10}>
           <div className="hero-copy">
             <div className="hero-eyebrow">
               <span className="status-dot" aria-hidden="true" />
@@ -83,14 +86,7 @@ export default function Home() {
               casa: você contrata pelo celular em poucos minutos.
             </p>
             <div className="hero-actions">
-              <Link href="/#planos" className="gc-hero-cta">
-                <span className="gc-hero-cta-text">
-                  Escolher meu plano
-                  <span className="gc-hero-cta-arrow" aria-hidden="true">
-                    <ArrowRight size={20} />
-                  </span>
-                </span>
-              </Link>
+              <Botao href="/#planos">Escolher meu plano</Botao>
               <Link href="/#teste" className="px-cta-2">
                 Testar grátis por 24h
               </Link>
@@ -107,12 +103,12 @@ export default function Home() {
               </Suspense>
             </div>
           </div>
-          <div className="px-palco">
+          <div className="px-palco" data-inclina>
             <span className="cx-orbita" aria-hidden="true" />
             <span className="px-disco" aria-hidden="true" />
             <PhoneHero />
           </div>
-        </div>
+        </Inclina>
       </section>
 
       <BarraBeneficios />
@@ -138,11 +134,11 @@ export default function Home() {
               Todos com ligações ilimitadas, 100GB de bônus todo mês e linha na rede Vivo.
             </p>
           </div>
-          <div className="px-planos">
+          <AoEntrar className="px-planos" limite={0.12}>
             <Suspense fallback={<PlanosChipEspera />}>
               <Planos />
             </Suspense>
-          </div>
+          </AoEntrar>
         </div>
       </section>
       </Pilha>
