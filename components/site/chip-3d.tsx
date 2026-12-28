@@ -3,8 +3,8 @@ import { IconeApp, type NomeIcone } from "./icones-apps";
 import "./chip-3d.css";
 
 /**
- * Chip da rede Vivo em 3D no centro do topo (D88). É roxo e com a marca da Vivo de propósito: a Gigachip
- * é parceira, não operadora, então o chip não leva a logo dela. Camadas empilhadas dão a espessura, ele balança
+ * Chip em 3D no centro do topo (D88), no azul do site e com a marca da Vivo. Não leva a logo da
+ * Gigachip de propósito: ela é parceira, não operadora. Camadas empilhadas dão a espessura, ele balança
  * sozinho e acompanha de leve o mouse (--mx/--my do Inclina). Em volta, apps que todo mundo usa.
  */
 const CORTE =
@@ -30,15 +30,15 @@ export function Chip3D() {
         <div className="ch-chip">
           {Array.from({ length: CAMADAS }, (_, k) => (
             <svg key={k} viewBox="-2 0 282 370" style={{ transform: `translateZ(${k * 2.8 - 28}px)` }}>
-              <path d={CORTE} fill={k === 0 ? "#660099" : "#3a0061"} />
+              <path d={CORTE} fill={k === 0 ? "#0a6fc2" : "#07508f"} />
             </svg>
           ))}
           <svg viewBox="-2 0 282 370" style={{ transform: "translateZ(3px)" }}>
             <defs>
-              <linearGradient id="ch-roxo" x1="0" y1="0" x2="1" y2="1">
-                <stop stopColor="#c063f2" />
-                <stop offset="0.45" stopColor="#8a1fc4" />
-                <stop offset="1" stopColor="#4d0080" />
+              <linearGradient id="ch-azul" x1="0" y1="0" x2="1" y2="1">
+                <stop stopColor="#5fd6ff" />
+                <stop offset="0.45" stopColor="#01a3ec" />
+                <stop offset="1" stopColor="#0862ad" />
               </linearGradient>
               <linearGradient id="ch-ouro" x1="0" y1="0" x2="1" y2="1">
                 <stop stopColor="#fff0b8" />
@@ -47,7 +47,7 @@ export function Chip3D() {
                 <stop offset="1" stopColor="#d9962a" />
               </linearGradient>
             </defs>
-            <path d={CORTE} fill="url(#ch-roxo)" stroke="#e3b8fb" strokeWidth="2.5" />
+            <path d={CORTE} fill="url(#ch-azul)" stroke="#aee9ff" strokeWidth="2.5" />
             <rect x="58" y="148" width="162" height="128" rx="26" fill="url(#ch-ouro)" />
             <path
               d="M58 191h50M58 233h50M170 191h50M170 233h50M108 148v128M170 148v128M108 212h62"
