@@ -77,6 +77,27 @@ export function isTransientDbError(e: unknown): boolean {
   return /too many (clients|connections)|max client connections|connection terminated|server closed the connection|socket hang up/i.test(msg);
 }
 
+/** A consulta falhou por causa da conexão (caiu ou não respondeu), e não por erro nos dados. */
+export function isConnectionFailure(e: unknown): boolean {
+  return e instanceof DatabaseTimeoutError || isTransientDbError(e);
+}
+
+/**
+ * Repete uma GRAVAÇÃO quando a conexão cai (D91). Só para gravações que dão o mesmo resultado se
+ * rodarem duas vezes (ex.: "etapa = ativar"): se a resposta se perdeu, não dá para saber se gravou.
+ */
+export async function retryIdempotentWrite<T>(write: () => PromiseLike<T>, waitMs = 400, tries = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await write();
+    } catch (e) {
+      if (i >= tries || !isConnectionFailure(e)) throw e;
+      console.error(`[db] gravação interrompida pela conexão: tentando de novo (${i})`);
+      await new Promise((r) => setTimeout(r, waitMs * i));
+    }
+  }
+}
+
 /** Só leitura (pode ser repetida sem efeito colateral). */
 export function isReadOnlyQuery(text: string): boolean {
   return /^\s*(select|with)\b/i.test(text) && !/\b(insert|update|delete|for\s+update|nextval|set_config)\b/i.test(text);

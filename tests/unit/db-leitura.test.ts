@@ -30,3 +30,23 @@ describe("falha passageira de conexão", async () => {
     expect(isTransientDbError(Object.assign(new Error("violates check constraint"), { code: "23514" }))).toBe(false);
   });
 });
+
+describe("gravação que pode repetir (D91)", async () => {
+  const { retryIdempotentWrite } = await import("@/lib/server/db");
+  const caiu = () => Object.assign(new Error("write CONNECTION_DESTROYED"), { code: "CONNECTION_DESTROYED" });
+  it("repete quando a conexão cai", async () => {
+    let n = 0;
+    const r = await retryIdempotentWrite(async () => { if (++n < 3) throw caiu(); return "ok"; }, 1);
+    expect([r, n]).toEqual(["ok", 3]);
+  });
+  it("desiste depois de 3 vezes", async () => {
+    let n = 0;
+    await expect(retryIdempotentWrite(async () => { n++; throw caiu(); }, 1)).rejects.toThrow("CONNECTION_DESTROYED");
+    expect(n).toBe(3);
+  });
+  it("não repete erro nos dados", async () => {
+    let n = 0;
+    await expect(retryIdempotentWrite(async () => { n++; throw Object.assign(new Error("x"), { code: "23505" }); }, 1)).rejects.toThrow("x");
+    expect(n).toBe(1);
+  });
+});

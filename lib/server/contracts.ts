@@ -11,7 +11,7 @@ import {
 import { CALLS_PER_CONTRACT, mapDocumentStatus, MAX_CONTRACT_ATTEMPTS, retryDelayMinutes } from "@/lib/integrations/d4sign/mapping";
 import { issueAccessToken } from "./customer-access";
 import { decryptBytes, decryptField, encryptBytes } from "./crypto";
-import { sql, withActor, type Tx } from "./db";
+import { isConnectionFailure, retryIdempotentWrite, sql, withActor, type Tx } from "./db";
 import { env } from "./env";
 import { identityMode } from "./identity-mode";
 import { newContractProvider, PLATAFORMA, type ContractProvider } from "./signature-platform";
@@ -202,7 +202,7 @@ async function advanceClicksign(r: ContractRow): Promise<void> {
   let envelopeId = r.provider_envelope_id;
   let documentId = r.provider_document_uuid;
   let signerId = r.provider_signer_id;
-  const save = (f: { step: Step; envelope?: string; doc?: string; signer?: string; sha?: string; auth?: string }) => sql()`
+  const save = (f: { step: Step; envelope?: string; doc?: string; signer?: string; sha?: string; auth?: string }) => retryIdempotentWrite(() => sql()`
     update public.contracts
     set step = ${f.step},
         provider_envelope_id = coalesce(${f.envelope ?? null}, provider_envelope_id),
@@ -210,7 +210,7 @@ async function advanceClicksign(r: ContractRow): Promise<void> {
         provider_signer_id = coalesce(${f.signer ?? null}, provider_signer_id),
         pdf_sha256 = coalesce(${f.sha ?? null}, pdf_sha256),
         signer_auth = coalesce(${f.auth ?? null}, signer_auth)
-    where id = ${contractId}`;
+    where id = ${contractId}`);
 
   if (step === "gerar_pdf") {
     envelopeId = await clicksign.createEnvelope(`Contrato Gigachip pedido ${numero}`, await signatureMessage(r));
@@ -264,14 +264,15 @@ async function advanceClicksign(r: ContractRow): Promise<void> {
   }
   if (step === "enviar") {
     await clicksign.notify(envelopeId, await signatureMessage(r));
-    await withActor({ type: "system", reason: "contrato enviado para assinatura (Clicksign)" }, async (tx) => {
+    // Repete se a conexão cair: sem este registro, a próxima tentativa mandaria o e-mail outra vez
+    await retryIdempotentWrite(() => withActor({ type: "system", reason: "contrato enviado para assinatura (Clicksign)" }, async (tx) => {
       // Sem aviso (webhook), confere sozinho só de 12 em 12 horas (a Clicksign não permite consultas frequentes)
       await tx`
         update public.contracts
         set step = 'concluido', status = 'sent', sent_at = now(), last_error = null, next_attempt_at = now() + interval '12 hours'
         where id = ${contractId}`;
       await tx`update public.orders set contract_status = 'sent' where id = ${r.order_id}`;
-    });
+    }));
   }
 }
 
@@ -356,6 +357,16 @@ export async function processQueuedContracts(limit = 2): Promise<{ sent: number;
         return { sent, failed, skipped: "limite da Clicksign (tenta de novo em 1 minuto)" };
       }
       failed++;
+      if (isConnectionFailure(err)) {
+        // A conexão com o banco caiu (não é problema do contrato): continua em 1 minuto, sem gastar tentativa (D91)
+        console.error(`[contratos] conexão caiu no contrato ${next.id}: ${err instanceof Error ? err.message : err}`);
+        await retryIdempotentWrite(() => sql()`
+          update public.contracts
+          set last_error = 'A conexão com o banco caiu durante o envio. O sistema continua sozinho em 1 minuto.',
+              next_attempt_at = now() + interval '1 minute'
+          where id = ${next.id} and status = 'queued'`);
+        continue;
+      }
       const attempts = next.attempts + 1;
       const message = err instanceof Error ? err.message : String(err);
       console.error(`[contratos] falha no contrato ${next.id} (tentativa ${attempts}): ${message}`);

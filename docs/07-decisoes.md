@@ -1235,3 +1235,12 @@ o teste" no painel. O prazo para liberar (até 2 horas) e a regra de um teste po
 No monitor de 27" (2560 px) o conteúdo parava de crescer e sobrava espaço em branco. Agora a página cresce por
 degraus, conforme a largura **e** a altura da janela, até 4K: `--u` no topo (`topo-home.css`) e `--pg` no resto
 (`site.css`). Vale para o site e para as telas de compra. Celular, tablet e notebook continuam com o tamanho que tinham.
+
+## D91 — Contrato: queda da conexão com o banco no meio do envio (2026-12-28)
+
+O pedido #66 ficou "Na fila" com `CONNECTION_DESTROYED`: a conexão com o Supabase caiu entre duas etapas do envio.
+O envio continua de onde parou (não cria outro contrato), mas só depois de 15 minutos. Agora:
+
+- a gravação de cada etapa da Clicksign é **repetida na hora**, até 3 vezes, se a conexão cair — inclusive a que marca
+  o contrato como enviado, para não repetir o e-mail ao cliente;
+- se ainda assim falhar, continua em **1 minuto** e **não gasta** uma das 6 tentativas; o painel explica em português.
