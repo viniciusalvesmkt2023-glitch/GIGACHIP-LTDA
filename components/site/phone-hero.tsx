@@ -14,7 +14,7 @@ import "./notificacoes.css";
  * Os números são só ilustrativos.
  */
 
-const PLANO_GB = 200;
+const PLANO_GB = 200; // plano mostrado quando ninguém escolheu outro
 const DIAS = 30;
 const DIA_INICIAL = 12;
 const INTERVALO_MS = 2600;
@@ -205,12 +205,12 @@ function curva(pontos: [number, number][]) {
   return d;
 }
 
-function GraficoConsumo({ historico }: { historico: number[] }) {
+function GraficoConsumo({ historico, limite }: { historico: number[]; limite: number }) {
   const W = 240;
   const H = 80;
-  const topo = 8; // linha do limite de 200 GB
+  const topo = 8; // linha do limite do plano
   const x = (i: number) => (i / (DIAS - 1)) * W;
-  const y = (v: number) => H - (v / PLANO_GB) * (H - topo);
+  const y = (v: number) => H - (v / limite) * (H - topo);
   const pontos = historico.map((v, i) => [x(i), y(v)] as [number, number]);
   const linha = curva(pontos);
   const [ux, uy] = pontos[pontos.length - 1]!;
@@ -243,7 +243,7 @@ function GraficoConsumo({ historico }: { historico: number[] }) {
           className="app-chart-path"
         />
       </svg>
-      <span className="app-chart-limit-label">limite 200 GB</span>
+      <span className="app-chart-limit-label">limite {limite} GB</span>
       <span
         className="app-chart-dot"
         style={{ left: `${(ux / W) * 100}%`, top: `${(uy / H) * 100}%` }}
@@ -304,7 +304,7 @@ function CartaoNotificacao({ nota, lado }: { nota: Notificacao; lado: "esquerda"
   );
 }
 
-export function PhoneHero() {
+export function PhoneHero({ planoGb = PLANO_GB, notificacoes = true }: { planoGb?: number; notificacoes?: boolean }) {
   const [estado, setEstado] = useState(inicial);
 
   useEffect(() => {
@@ -318,26 +318,22 @@ export function PhoneHero() {
 
   const usadoReal = estado.historico[estado.historico.length - 1] ?? 0;
   const usado = useNumero(usadoReal, 900, 300);
-  const restante = Math.max(0, PLANO_GB - usado);
+  const restante = Math.max(0, planoGb - usado);
   const maior = Math.max(...estado.apps);
 
   return (
     <div
       className="phone-wrap"
       role="img"
-      aria-label="App da Gigachip no celular: plano de 200GB, o consumo sobe ao longo do mês conforme os aplicativos são usados e sempre sobra internet"
+      aria-label="App da Gigachip no celular: o consumo sobe ao longo do mês conforme os aplicativos são usados e sempre sobra internet"
     >
       {/* notificações de uso chegando ao lado do celular */}
-      <CartaoNotificacao
-        key={`e${estado.notas.esquerda.id}`}
-        nota={estado.notas.esquerda}
-        lado="esquerda"
-      />
-      <CartaoNotificacao
-        key={`d${estado.notas.direita.id}`}
-        nota={estado.notas.direita}
-        lado="direita"
-      />
+      {notificacoes && (
+        <>
+          <CartaoNotificacao key={`e${estado.notas.esquerda.id}`} nota={estado.notas.esquerda} lado="esquerda" />
+          <CartaoNotificacao key={`d${estado.notas.direita.id}`} nota={estado.notas.direita} lado="direita" />
+        </>
+      )}
 
       <div className="phone">
         <div className="phone-screen">
@@ -368,14 +364,14 @@ export function PhoneHero() {
           <div className="app-plan">
             <div className="app-plan-top">
               <span>Seu plano</span>
-              <span className="app-plan-tag">{PLANO_GB}GB · Rede Vivo</span>
+              <span className="app-plan-tag">{planoGb}GB · Rede Vivo</span>
             </div>
             <div className="app-plan-gb">
               {Math.floor(restante)}
               <small> GB restantes</small>
             </div>
             <div className="app-plan-bar">
-              <span style={{ width: `${(restante / PLANO_GB) * 100}%` }} />
+              <span style={{ width: `${(restante / planoGb) * 100}%` }} />
             </div>
             <div className="app-plan-foot">
               <span>
@@ -390,7 +386,7 @@ export function PhoneHero() {
               <span>Consumo do mês</span>
               <strong>{gb(usado)} GB</strong>
             </div>
-            <GraficoConsumo historico={estado.historico} />
+            <GraficoConsumo historico={estado.historico} limite={planoGb} />
           </div>
 
           <div className="app-card">

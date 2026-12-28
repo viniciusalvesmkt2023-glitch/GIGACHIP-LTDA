@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BadgeCheck, Tag, Unlock } from "lucide-react";
 import { BarraBeneficios } from "@/components/site/beneficios";
 import { DepoimentosPalco } from "@/components/site/depoimentos-palco";
-import { Botao } from "@/components/site/botao";
 import { DesfoqueRodape } from "@/components/site/desfoque";
 import { RolagemSuave } from "@/components/site/rolagem-suave";
 import { Destaques } from "@/components/site/destaques";
@@ -12,13 +10,13 @@ import { TesteGratisHome } from "@/components/site/teste-home";
 import "@/components/site/indique-home.css";
 import "@/components/site/home-celular.css";
 import "@/components/site/home-codigos.css";
-import { AoEntrar, Inclina } from "@/components/site/efeitos-home";
-import { AntesDepois, ArcoUsos, BarraCompra, LuzMouse, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
+import { AoEntrar } from "@/components/site/efeitos-home";
+import { AntesDepois, ArcoUsos, BarraCompra, LuzMouse, TituloFaixa } from "@/components/site/efeitos-codigos";
 import { FaqConversa } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
-import { PhoneHero } from "@/components/site/phone-hero";
 import { Pilha } from "@/components/site/pilha";
+import { EscolhaTopo, TopoHome } from "@/components/site/topo-home";
 import { PlanosChip, PlanosChipEspera } from "@/components/site/planos-chip";
 import { whatsappLink } from "@/components/whatsapp";
 import { formatBRL } from "@/lib/domain/money";
@@ -41,14 +39,11 @@ async function Depoimentos() {
   return lista.length ? <DepoimentosPalco lista={lista} /> : null;
 }
 
-async function APartirDe() {
+/** Botões de 200/300/400GB do topo, com o preço do cadastro. */
+async function PlanosDoTopo() {
   const plans = await listActivePlans();
-  const menor = plans.length ? Math.min(...plans.map((p) => p.monthlyPriceCents)) : null;
-  if (menor === null) return null;
   return (
-    <span>
-      <Tag size={14} /> A partir de <strong>{formatBRL(menor)}/mês</strong>
-    </span>
+    <EscolhaTopo planos={plans.map((p) => ({ slug: p.slug, gb: p.dataTotalGb, precoCents: p.monthlyPriceCents }))} />
   );
 }
 
@@ -66,58 +61,11 @@ export default function Home() {
       <RolagemSuave />
       <DesfoqueRodape />
       <Pilha primeira>
-      <section className="hero-section">
-        <span className="px-ondas px-hero-ondas" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-        <Inclina className="container-site hero-content" forca={10}>
-          <div className="hero-copy">
-            <div className="hero-eyebrow">
-              <span className="status-dot" aria-hidden="true" />
-              <strong>+800 linhas vendidas</strong> na rede Vivo
-            </div>
-            <h1 className="hero-title">
-              <span className="px-sobe">Use sem medo.</span>{" "}
-              <span className="highlight px-sobe">
-                <span className="cx-grad">Sua internet não </span>
-                <span>
-                  <span className="cx-grad">acaba no meio</span>{" "}
-                  <TextoTroca opcoes={["do mês.", "do filme.", "da live.", "do jogo.", "da aula."]} />
-                </span>
-              </span>
-            </h1>
-            <p className="hero-description">
-              Linha Vivo com até 400GB, ligações ilimitadas e zero fidelidade. Sem consulta ao SPC/Serasa e sem sair de
-              casa: você contrata pelo celular em poucos minutos.
-            </p>
-            <div className="hero-actions">
-              <Botao href="/#planos">Escolher meu plano</Botao>
-              <Link href="/#teste" className="px-cta-2">
-                Testar grátis por 24h
-              </Link>
-            </div>
-            <div className="hero-seals">
-              <span>
-                <Unlock size={14} /> Sem fidelidade
-              </span>
-              <span>
-                <BadgeCheck size={14} /> Sem consulta SPC/Serasa
-              </span>
-              <Suspense fallback={null}>
-                <APartirDe />
-              </Suspense>
-            </div>
-          </div>
-          <div className="px-palco" data-inclina>
-            <span className="cx-orbita" aria-hidden="true" />
-            <span className="px-disco" aria-hidden="true" />
-            <PhoneHero />
-          </div>
-        </Inclina>
-      </section>
+      <TopoHome>
+        <Suspense fallback={<EscolhaTopo planos={[]} />}>
+          <PlanosDoTopo />
+        </Suspense>
+      </TopoHome>
 
       <BarraBeneficios />
       </Pilha>

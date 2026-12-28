@@ -247,7 +247,7 @@ export function LuzMouse() {
 export function BarraCompra({ preco }: { preco: string }) {
   const [mostra, setMostra] = useState(false);
   useEffect(() => {
-    const alvos = document.querySelectorAll(".hero-section, .cx-ad, .tr, .cx-arco, .gc-plans-section, .final-section, footer");
+    const alvos = document.querySelectorAll(".tp, .cx-ad, .tr, .cx-arco, .gc-plans-section, .final-section, footer");
     const na = new Set<Element>();
     const io = new IntersectionObserver((es) => {
       es.forEach((e) => (e.isIntersecting ? na.add(e.target) : na.delete(e.target)));
