@@ -1,0 +1,23 @@
+/* chamada final: os 30 dias do mês em blocos 3D (D88) */
+.gc-site .mi { --t: clamp(40px, 4.6vw, 72px); --g: calc(var(--t) * 0.15); perspective: 2200px; display: grid; place-items: center; }
+.gc-site .mi-mesa { display: grid; grid-template-columns: repeat(5, var(--t)); gap: var(--g); transform-style: preserve-3d; transform: rotateX(50deg) rotateZ(-34deg); }
+.gc-site .mi-mesa span { --lado: #b8dff5; position: relative; display: flex; align-items: flex-end; justify-content: space-between; width: var(--t); height: var(--t); padding: 0 calc(var(--t) * 0.13) calc(var(--t) * 0.08); border-radius: calc(var(--t) * 0.22); font-size: calc(var(--t) * 0.36); line-height: 1.2; letter-spacing: -0.05em; color: #fff; background: rgb(255 255 255 / 0.2); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.3) inset; animation: mi-dia 9s calc(var(--i) * 0.13s) cubic-bezier(0.3, 1.5, 0.5, 1) infinite both; }
+@keyframes mi-dia {
+  0% { transform: none; background: rgb(255 255 255 / 0.2); color: #fff; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.3) inset; }
+  6%, 46% { transform: translate3d(12px, -12px, 0); background: #fff; color: #0a6fc2; box-shadow: -2px 2px #a5d8f3, -4px 4px #a5d8f3, -6px 6px #a5d8f3, -8px 8px #a5d8f3, -10px 10px #a5d8f3, -12px 12px #8accef, -34px 40px 40px rgb(0 40 90 / 0.4); }
+  50% { transform: translate3d(24px, -24px, 0); background: #c6ff3d; color: #0c1a04; box-shadow: -2px 2px #86bf12, -5px 5px #86bf12, -9px 9px #86bf12, -13px 13px #86bf12, -18px 18px #86bf12, -24px 24px #78ad0c, -50px 60px 46px rgb(0 40 90 / 0.4); }
+  56%, 92% { transform: translate3d(12px, -12px, 0); background: #fff; color: #0a6fc2; box-shadow: -2px 2px #a5d8f3, -4px 4px #a5d8f3, -6px 6px #a5d8f3, -8px 8px #a5d8f3, -10px 10px #a5d8f3, -12px 12px #8accef, -34px 40px 40px rgb(0 40 90 / 0.4); }
+  100% { transform: none; background: rgb(255 255 255 / 0.2); color: #fff; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.3) inset; }
+}
+/* o dia 30 fica verde: é nele que a internet costuma fazer falta */
+.gc-site .mi-mesa .is-ultimo { animation-name: mi-ultimo; }
+@keyframes mi-ultimo {
+  0% { transform: none; background: rgb(255 255 255 / 0.2); color: #fff; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.3) inset; }
+  6%, 92% { transform: translate3d(30px, -30px, 0); background: #c6ff3d; color: #0c1a04; box-shadow: -2px 2px #86bf12, -5px 5px #86bf12, -9px 9px #86bf12, -13px 13px #86bf12, -17px 17px #86bf12, -21px 21px #86bf12, -25px 25px #86bf12, -30px 30px #78ad0c, -60px 70px 46px rgb(0 40 90 / 0.45); }
+  100% { transform: none; background: rgb(255 255 255 / 0.2); color: #fff; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.3) inset; }
+}
+.gc-site .mi-mesa svg { width: 38%; height: auto; margin-bottom: 8%; }
+.gc-site .px-espera:not(.is-vista) .mi-mesa span { animation: none; }
+@media (min-width: 961px) and (max-width: 1500px) { .gc-site .mi { translate: -3vw 0; } }
+@media (max-width: 960px) { .gc-site .mi { --t: min(11.2vw, 74px); margin-top: -10px; } }
+@media (prefers-reduced-motion: reduce) { .gc-site .mi-mesa span { animation: none; background: #fff; color: #0a6fc2; } .gc-site .mi-mesa .is-ultimo { background: #c6ff3d; } }

@@ -1,8 +1,8 @@
 import { Botao } from "./botao";
 import { AoEntrar } from "./efeitos-home";
-import { CelularApp } from "./celular-app";
+import { MesInteiro } from "./mes-inteiro";
 
-/** Chamada final azul: o celular da página sobe com a linha já ativada (D88). */
+/** Chamada final azul: os 30 dias do mês se acendem, até o último (D88). */
 export function FinalCall() {
   return (
     <section className="final-section gc-dotted-block gc-onda px-final">
@@ -18,9 +18,7 @@ export function FinalCall() {
             Quero minha linha agora
           </Botao>
         </div>
-        <div className="px-final-fone">
-          <CelularApp tela={4} />
-        </div>
+        <MesInteiro />
       </AoEntrar>
     </section>
   );

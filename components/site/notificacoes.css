@@ -11,3 +11,8 @@
 .gc-site .notif-gb b { font-size: 25px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .gc-site .notif-icon { animation: none; } }
 @media (min-width: 768px) and (max-width: 1099px) { .gc-site .phone-wrap .notif-direita { left: auto; } }
+/* inteiras: a de cima termina antes da borda da tela; a de baixo, antes da faixa azul */
+@media (min-width: 1100px) {
+  .gc-site .hero-section .phone-wrap .notif-direita { left: auto; right: -14px; top: -44px; transform-origin: right top; }
+  .gc-site .phone-wrap .notif-esquerda { top: 150px; right: calc(100% - 34px); }
+}

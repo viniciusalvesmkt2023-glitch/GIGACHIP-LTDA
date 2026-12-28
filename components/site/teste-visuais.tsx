@@ -42,14 +42,14 @@ export function RelogioTeste({ horas }: { horas: number }) {
         <div>
           <QrFalso />
         </div>
-        <small>QR Code no WhatsApp</small>
+        <img src="/vivo-logo.png" alt="" width={96} height={30} />
       </div>
       <div className="tv-sim">
         <svg viewBox="0 0 200 270">
           <defs>
             <linearGradient id="tv-c" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#33c9ff" />
-              <stop offset="1" stopColor="#0a5fb0" />
+              <stop offset="0" stopColor="#a335e0" />
+              <stop offset="1" stopColor="#4d0080" />
             </linearGradient>
             <linearGradient id="tv-o" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#ffe9a8" />
@@ -57,14 +57,14 @@ export function RelogioTeste({ horas }: { horas: number }) {
               <stop offset="1" stopColor="#ffdf87" />
             </linearGradient>
           </defs>
-          <path d="M26 2h106a24 24 0 0 1 17 7l42 42a24 24 0 0 1 7 17v176a24 24 0 0 1-24 24H26A24 24 0 0 1 2 244V26A24 24 0 0 1 26 2Z" fill="url(#tv-c)" stroke="#a5e4ff" strokeWidth="2" />
+          <path d="M26 2h106a24 24 0 0 1 17 7l42 42a24 24 0 0 1 7 17v176a24 24 0 0 1-24 24H26A24 24 0 0 1 2 244V26A24 24 0 0 1 26 2Z" fill="url(#tv-c)" stroke="#d9a3f7" strokeWidth="2" />
           <rect x="42" y="104" width="116" height="94" rx="20" fill="url(#tv-o)" />
           <path d="M42 136h36M42 167h36M122 136h36M122 167h36M78 104v94M122 104v94M78 151h44" fill="none" stroke="#9a6a10" strokeWidth="2.5" />
           <text x="100" y="238" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="600">
             Chip físico
           </text>
         </svg>
-        <img src="/logo-g.png" alt="" width={48} height={37} />
+        <img src="/vivo-logo.png" alt="" width={96} height={30} />
       </div>
     </div>
   );

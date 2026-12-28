@@ -14,7 +14,7 @@ import "@/components/site/home-celular.css";
 import "@/components/site/home-codigos.css";
 import { AoEntrar, Inclina } from "@/components/site/efeitos-home";
 import { AntesDepois, ArcoUsos, BarraCompra, LuzMouse, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
-import { FaqContato, FaqList } from "@/components/site/faq";
+import { FaqConversa } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
 import { PhoneHero } from "@/components/site/phone-hero";
@@ -168,19 +168,15 @@ export default function Home() {
 
       <Pilha id="duvidas">
       <section className="section gc-faq-section">
-        <div className="container-site faq-grid">
-          <div className="gc-faq-side">
+        <div className="container-site">
+          <div className="fq-cab">
             <TituloFaixa
               className="is-esq"
-              linhas={["Ficou com", <span key="d" className="gc-text-gradient">alguma dúvida?</span>]}
+              linhas={["Pergunta que", <span key="d" className="gc-text-gradient">a gente responde.</span>]}
             />
-            <p className="section-description">Sem letras miúdas. Veja o que você precisa saber antes de contratar.</p>
-            <Link href="/perguntas-frequentes" className="gc-faq-all">
-              Ver todas as perguntas →
-            </Link>
-            <FaqContato whatsapp={whatsapp} />
+            <Link href="/perguntas-frequentes">Ver todas as perguntas</Link>
           </div>
-          <FaqList />
+          <FaqConversa whatsapp={whatsapp} />
         </div>
       </section>
 

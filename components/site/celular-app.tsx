@@ -1,22 +1,19 @@
 /* eslint-disable @next/next/no-img-element -- ícone pequeno e estático */
 import type { ReactNode } from "react";
 import {
-  BadgeCheck,
   Camera,
   Check,
   FileText,
   IdCard,
-  Mail,
   PenLine,
   ScanFace,
-  Signal,
   Star,
   UserRound,
 } from "lucide-react";
 
 /**
  * Mesmo celular do topo, com as telas do passo a passo (D88): escolher o plano, pagar com PIX,
- * enviar os dados do chip, assinar e linha ativada. As telas ficam empilhadas; a que recebe
+ * enviar os dados do chip, assinar o contrato. As telas ficam empilhadas; a que recebe
  * `is-on` aparece e toca as próprias animações (tudo em CSS, `home-celular.css`). É só ilustração:
  * nenhum número é real e nenhum preço aparece aqui (os preços vêm do cadastro, nos cartões).
  */
@@ -192,45 +189,11 @@ function TelaContrato() {
   );
 }
 
-function TelaAtiva() {
-  return (
-    <div className="px-ativa">
-      <div className="px-ativa-selo">
-        <i />
-        <i />
-        <span>
-          <BadgeCheck size={54} />
-        </span>
-      </div>
-      <strong>Linha ativada!</strong>
-      <p>É só usar. O mês inteiro.</p>
-      <div className="px-ativa-sinal">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <i key={n} style={{ ["--n" as string]: n }} />
-        ))}
-      </div>
-      <div className="px-ativa-card">
-        <Signal size={18} />
-        <span>
-          Rede Vivo <small>sinal no máximo</small>
-        </span>
-      </div>
-      <div className="px-ativa-card">
-        <Mail size={18} />
-        <span>
-          Seu número novo <small>chegou no seu e-mail</small>
-        </span>
-      </div>
-    </div>
-  );
-}
-
 const CONTEUDO: ReactNode[] = [
   <TelaPlano key="p" />,
   <TelaPix key="x" />,
   <TelaChip key="c" />,
   <TelaContrato key="a" />,
-  <TelaAtiva key="v" />,
 ];
 
 export function CelularApp({ tela }: { tela: number }) {
