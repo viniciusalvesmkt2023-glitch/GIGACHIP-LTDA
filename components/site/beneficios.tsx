@@ -41,7 +41,8 @@ function Carrossel({ items, label, speed = 60 }: { items: Item[]; label: string;
     const g = grupo.current;
     if (!c || !g || typeof ResizeObserver === "undefined") return;
     const medir = () => {
-      const lg = g.getBoundingClientRect().width;
+      // em monitor grande a faixa tem zoom: volta para a medida de dentro
+      const lg = g.getBoundingClientRect().width / (c.getBoundingClientRect().width / c.clientWidth || 1);
       setLargura(lg);
       setCopias(repeticoes(c.clientWidth, lg));
     };

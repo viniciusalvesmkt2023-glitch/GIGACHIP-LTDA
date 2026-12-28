@@ -2792,3 +2792,22 @@ html:has(.gc-site) {
   line-height: 1;
   padding: 4px 7px;
 }
+
+/* ---------- monitores grandes (D90) ----------
+ * --pg aumenta a página inteira junto com a tela, para não sobrar espaço dos lados. O zoom vai no
+ * conteúdo, e não no .gc-site, porque as seções usam svh. O topo da página inicial tem escala
+ * própria (--u em topo-home.css). */
+.gc-site { --pg: 1; }
+@media (min-width: 1840px) and (min-height: 860px) { .gc-site { --pg: 1.15; } }
+@media (min-width: 2040px) and (min-height: 1060px) { .gc-site { --pg: 1.28; } }
+@media (min-width: 2240px) and (min-height: 1150px) { .gc-site { --pg: 1.38; } }
+@media (min-width: 2400px) and (min-height: 1240px) { .gc-site { --pg: 1.5; } }
+@media (min-width: 2760px) and (min-height: 1450px) { .gc-site { --pg: 1.72; } }
+@media (min-width: 3200px) and (min-height: 1700px) { .gc-site { --pg: 2; } }
+@media (min-width: 3600px) and (min-height: 1900px) { .gc-site { --pg: 2.25; } }
+@media (min-width: 1840px) and (min-height: 860px) {
+  .gc-site .container-site, .gc-site .gc-nav, .gc-site .gc-benefits, .gc-site .cx-roda, .gc-site .cx-arco-nota, .gc-site .ft-apps, .gc-site .cx-barra, .gc-site > a.fixed { zoom: var(--pg); }
+  .gc-site > main > :where(.mx-auto) { zoom: var(--pg); }
+  .gc-site .container-site .container-site { zoom: 1; }
+  .gc-site > main { padding-top: calc(6rem * var(--pg)); }
+}

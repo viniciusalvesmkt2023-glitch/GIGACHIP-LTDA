@@ -234,8 +234,9 @@ export function LuzMouse() {
         alvo.style.setProperty("--rx", ((0.5 - (e.clientY - r.top) / r.height) * 7).toFixed(2));
         alvo.style.setProperty("--ry", (((e.clientX - r.left) / r.width - 0.5) * 11).toFixed(2));
       }
-      alvo.style.setProperty("--lx", `${e.clientX - r.left}px`);
-      alvo.style.setProperty("--ly", `${e.clientY - r.top}px`);
+      const z = r.width / alvo.offsetWidth || 1; // zoom dos monitores grandes
+      alvo.style.setProperty("--lx", `${(e.clientX - r.left) / z}px`);
+      alvo.style.setProperty("--ly", `${(e.clientY - r.top) / z}px`);
     };
     document.addEventListener("pointermove", mover, { passive: true });
     return () => document.removeEventListener("pointermove", mover);

@@ -1,7 +1,7 @@
 /* Topo da página inicial (D88) — ver topo-home.tsx.
  * --u é a escala do topo no computador: muda com a largura E a altura da tela, para tudo
  * caber na primeira dobra. */
-.gc-site .tp { --u: 0.86; position: relative; z-index: 1; margin-top: -6rem; color: #07111d; }
+.gc-site .tp { --u: 0.86; position: relative; z-index: 1; margin-top: calc(-6rem * var(--pg, 1)); color: #07111d; }
 .gc-site .tp-fundo { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(#fff 22%, #d6f1ff); }
 .gc-site .tp-grade { position: relative; display: grid; margin-inline: auto; }
 
@@ -26,7 +26,7 @@
 .gc-site .tp-acoes .bt { white-space: nowrap; }
 
 @media (min-width: 1100px) {
-  .gc-site .tp { display: flex; align-items: flex-end; justify-content: center; min-height: calc(100svh - 65px); padding-top: 92px; }
+  .gc-site .tp { display: flex; align-items: center; justify-content: center; min-height: calc(100svh - 65px * var(--pg, 1)); padding-top: calc(92px * var(--pg, 1)); }
   .gc-site .tp-grade { width: min(calc(1200px * var(--u)), calc(100% - 96px)); grid-template-columns: minmax(0, 1fr) calc(560px * var(--u)) minmax(0, 1fr); column-gap: calc(22px * var(--u)); align-items: center; }
   .gc-site .tp-titulo { grid-column: 1 / -1; font-size: calc(150px * var(--u)); margin-bottom: calc(-40px * var(--u)); }
   .gc-site .tp-esq, .gc-site .tp-dir, .gc-site .tp-palco { zoom: var(--u); }
@@ -39,6 +39,13 @@
 @media (min-width: 1500px) and (min-height: 860px) { .gc-site .tp { --u: 1.11; } }
 @media (min-width: 1640px) and (min-height: 930px) { .gc-site .tp { --u: 1.21; } }
 @media (min-width: 1840px) and (min-height: 1030px) { .gc-site .tp { --u: 1.35; } }
+/* monitores grandes (24, 27, 32 polegadas e 4K) */
+@media (min-width: 2040px) and (min-height: 1160px) { .gc-site .tp { --u: 1.5; } }
+@media (min-width: 2240px) and (min-height: 1250px) { .gc-site .tp { --u: 1.62; } }
+@media (min-width: 2400px) and (min-height: 1340px) { .gc-site .tp { --u: 1.74; } }
+@media (min-width: 2760px) and (min-height: 1540px) { .gc-site .tp { --u: 2; } }
+@media (min-width: 3200px) and (min-height: 1770px) { .gc-site .tp { --u: 2.3; } }
+@media (min-width: 3600px) and (min-height: 1980px) { .gc-site .tp { --u: 2.58; } }
 
 @media (max-width: 1099px) {
   .gc-site .tp { --u: 1; padding: 112px 18px 0; overflow-x: clip; }

@@ -1209,6 +1209,18 @@ planilha** (vendas do site e as antigas, feitas à mão) e procura quem paga por
 - Só lê: não bloqueia, não cobra, não escreve. Se o Asaas não responder tudo, não mostra relatório incompleto.
 - Vale o valor mínimo da D39. Fica na auditoria quem rodou e os totais (sem nomes). Sem migração.
 
+## D88 — Página inicial com visual novo (2026-12-28)
+
+Pedido do dono: site mais bonito e profissional, com claro, escuro e azul. Principais escolhas dele:
+
+- **Topo**: "Use sem medo." de ponta a ponta e, no centro, um **chip 3D azul com a marca da Vivo** (a Gigachip é
+  parceira, não operadora, por isso o chip não leva a logo dela). A cada frase ("do filme.", "da live."...) a luz sai
+  do contato e acende o app correspondente. **Sem preço no topo**: primeiro o valor, depois o plano.
+- Botão principal: **"Conhecer os planos"**; o teste grátis fica em segundo.
+- Blocos separados pelo divisor em degrau; planos em formato de chip; mural de apps no rodapé; rolagem suave.
+- Fora por escolha dele: tarja nos títulos, blocos que grudam na rolagem, efeito do mouse no topo e pulso atrás do chip.
+- Tudo respeita a opção "reduzir movimento" do aparelho.
+
 ## D89 — Teste grátis passa de 24 para 3 horas (2026-12-28)
 
 Pedido do dono. O tempo do teste (D78) agora é de **3 horas**, contadas de quando a equipe clica em "Liberei
@@ -1217,3 +1229,9 @@ o teste" no painel. O prazo para liberar (até 2 horas) e a regra de um teste po
 - O número fica só em `lib/domain/teste-gratis-prazo.ts`; site, formulário, painel, e-mail interno e mensagem
   do WhatsApp puxam de lá. Sem migração.
 - Teste já liberado antes da mudança continua com o fim que tinha (24 horas).
+
+## D90 — Site proporcional em monitor grande (2026-12-28)
+
+No monitor de 27" (2560 px) o conteúdo parava de crescer e sobrava espaço em branco. Agora a página cresce por
+degraus, conforme a largura **e** a altura da janela, até 4K: `--u` no topo (`topo-home.css`) e `--pg` no resto
+(`site.css`). Vale para o site e para as telas de compra. Celular, tablet e notebook continuam com o tamanho que tinham.

@@ -124,7 +124,7 @@
 .gc-site .px .th-section { display: grid; align-items: center; min-height: 100svh; }
 .gc-site .px .px-final { display: grid; align-items: center; min-height: max(100svh, 640px); }
 @media (min-width: 900px) {
-  .gc-site .px .px-final-grade { height: max(100svh, 640px); }
+  .gc-site .px .px-final-grade { align-self: stretch; height: auto; }
   .gc-site .px .px-final .section-title { font-size: clamp(48px, 6.4vw, 92px); line-height: 0.98; }
 }
 
