@@ -1,98 +1,20 @@
-/* Faixa do teste grátis na página inicial (D78) */
-/* mesmo fundo escuro da seção "Por que a Gigachip" (.t-dark), de ponta a ponta */
-.gc-site .th-section {
-  padding-block: 72px;
+/* Teste grátis na página inicial (D78, visual da D88), no fundo escuro de ponta a ponta */
+.gc-site .th-section { padding-block: 110px; overflow: clip; }
+.gc-site .th-card { display: grid; grid-template-columns: 1.04fr 0.96fr; align-items: center; gap: 56px; color: #fff; }
+.gc-site .th-title { font-size: clamp(38px, 5vw, 72px); font-weight: 700; line-height: 1.08; letter-spacing: -0.05em; color: #fff; }
+.gc-site .th-title span { color: #c6ff3d; white-space: nowrap; }
+.gc-site .th-linha { margin: 40px 0 0; padding: 0; list-style: none; }
+.gc-site .th-linha li { position: relative; padding: 0 0 26px 44px; font-size: 16px; line-height: 1.5; color: #a9c2d4; transition: opacity 0.6s calc(0.2s + var(--i) * 0.25s), translate 0.7s calc(0.2s + var(--i) * 0.25s) cubic-bezier(0.16, 1, 0.3, 1); }
+.gc-site .th-linha strong { display: block; font-size: 21px; letter-spacing: -0.02em; line-height: 1.3; color: #fff; }
+.gc-site .th-linha li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 18px; height: 18px; border: 5px solid #c6ff3d; border-radius: 50%; background: #07111d; box-shadow: 0 0 0 6px rgb(198 255 61 / 0.14); }
+.gc-site .th-linha li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 32px; bottom: 2px; width: 2px; background: linear-gradient(#c6ff3d, rgb(198 255 61 / 0.2)); transform-origin: top; transition: scale 0.6s calc(0.5s + var(--i) * 0.25s); }
+.gc-site .px-espera:not(.is-vista) .th-linha li { opacity: 0; translate: -40px 0; }
+.gc-site .px-espera:not(.is-vista) .th-linha li::after { scale: 1 0; }
+.gc-site .th-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-top: 18px; }
+.gc-site .th-link { font-size: 16px; font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 960px) {
+  .gc-site .th-section { padding-block: 90px 100px; }
+  .gc-site .th-card { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+  .gc-site .th-linha { margin-top: 30px; }
 }
-.gc-site .th-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  align-items: center;
-  gap: 24px;
-  color: #fff;
-}
-.gc-site .th-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 13px;
-  border: 1px solid rgb(198 255 61 / 0.4);
-  border-radius: 999px;
-  background: rgb(198 255 61 / 0.1);
-  color: #d9ff7a;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.gc-site .th-title {
-  margin-top: 16px;
-  color: #fff;
-  font-size: 42px;
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-}
-.gc-site .th-title span {
-  color: #c6ff3d;
-}
-.gc-site .th-sub {
-  max-width: 480px;
-  margin-top: 12px;
-  color: #b9cddd;
-  font-size: 17px;
-  line-height: 1.55;
-}
-.gc-site .th-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 15px;
-  font-weight: 700;
-}
-.gc-site .th-lista li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.gc-site .th-botoes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 22px;
-  margin-top: 26px;
-}
-.gc-site .th-link {
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-@media (max-width: 900px) {
-  .gc-site .th-card {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .gc-site .th-title {
-    font-size: 30px;
-  }
-  .gc-site .th-card .tv-cartoes {
-    order: -1;
-  }
-}
-@media (max-width: 760px) {
-  .gc-site .th-botoes .ih-btn {
-    width: 100%;
-    justify-content: center;
-  }
-  .gc-site .th-botoes {
-    justify-content: center;
-  }
-}
-
-/* faixa escura: o anel do relógio e os ícones em verde-limão */
-.gc-site .th-lista svg {
-  color: #c6ff3d;
-}
+@media (prefers-reduced-motion: reduce) { .gc-site .th-section * { transition: none; } }

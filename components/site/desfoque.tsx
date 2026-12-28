@@ -4,11 +4,11 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 /*
  * Desfoque fixo no rodapé da tela — cópia do BottomBlur do EngajaEu 2.0
- * (src/components/landing/LandingEffects.tsx): 8 camadas, cada uma desfocando um pouco mais
- * (0,25px até 32px) e aparecendo só numa faixa, para o desfoque crescer suave até a borda.
+ * (src/components/landing/LandingEffects.tsx): 3 camadas (o original tem 8, que pesavam na
+ * rolagem), cada uma desfocando um pouco mais, e aparecendo só numa faixa, para o desfoque crescer suave até a borda.
  * Convida a pessoa a rolar a página. Não bloqueia cliques.
  */
-const DESFOQUES = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
+const DESFOQUES = [2, 8, 22];
 
 export function DesfoqueRodape() {
   // Some quando a pessoa chega ao fim da página, para não embaçar o rodapé

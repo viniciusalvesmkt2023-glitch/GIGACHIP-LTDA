@@ -1,18 +1,10 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- ícone pequeno e estático */
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
-import {
-  BarChart3,
-  Camera,
-  CircleHelp,
-  House,
-  MessageCircle,
-  Music2,
-  Play,
-  RefreshCw,
-  Wifi,
-} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BarChart3, CircleHelp, House, RefreshCw, Wifi } from "lucide-react";
+import { IconeApp, type NomeIcone } from "./icones-apps";
+import "./notificacoes.css";
 
 /**
  * Celular do topo desenhado em código, com o app da Gigachip aberto e "vivo":
@@ -29,28 +21,37 @@ const INTERVALO_MS = 2600;
 
 type App = {
   nome: string;
-  cor: string;
-  Icone: ComponentType<{ className?: string }>;
+  icone: NomeIcone;
+  cor: string; // fundo do ícone
+  fazendo: string; // o que a notificação conta
+  gbHora: number; // só ilustrativo
+  maxMin?: number;
 };
 
+// os quatro primeiros também aparecem em "Mais usados"; os outros, só nas notificações
 const APPS: App[] = [
-  { nome: "TikTok", cor: "bg-[#0b0f17]", Icone: Music2 },
+  { nome: "TikTok", icone: "tiktok", cor: "#0b0f17", fazendo: "Vídeos curtos", gbHora: 0.8 },
   {
     nome: "Instagram",
-    cor: "bg-gradient-to-tr from-[#f9a43a] via-[#e1306c] to-[#7b3fe4]",
-    Icone: Camera,
+    icone: "instagram",
+    cor: "radial-gradient(circle at 25% 105%, #ffd35c 8%, #f7702f 32%, #d6257d 58%, #7b3fe4 95%)",
+    fazendo: "Reels e stories",
+    gbHora: 0.6,
   },
-  { nome: "YouTube", cor: "bg-[#ff0033]", Icone: Play },
-  { nome: "WhatsApp", cor: "bg-[#25d366]", Icone: MessageCircle },
+  { nome: "YouTube", icone: "youtube", cor: "#ff0033", fazendo: "Vídeo em HD", gbHora: 1 },
+  { nome: "WhatsApp", icone: "whatsapp", cor: "linear-gradient(#5ff27a, #1fbf57)", fazendo: "Chamada de vídeo", gbHora: 0.3 },
+  { nome: "Netflix", icone: "netflix", cor: "#e50914", fazendo: "Série em HD", gbHora: 2, maxMin: 90 },
+  { nome: "Spotify", icone: "spotify", cor: "#1db954", fazendo: "Tocando playlist", gbHora: 0.1 },
+  { nome: "Waze", icone: "waze", cor: "linear-gradient(#5cd9ff, #14b5ea)", fazendo: "Rota no mapa", gbHora: 0.04 },
+  { nome: "Twitch", icone: "twitch", cor: "#9146ff", fazendo: "Assistindo live", gbHora: 1.4, maxMin: 90 },
 ];
+const NA_LISTA = APPS.slice(0, 4);
 
-// quanto cada app costuma pesar no dia (TikTok, Instagram, YouTube, WhatsApp)
+// quanto cada app da lista costuma pesar no dia (TikTok, Instagram, YouTube, WhatsApp)
 const PESO = [0.32, 0.25, 0.22, 0.09];
 const PESO_OUTROS = 0.12;
-// quanto cada app gasta por hora de uso (TikTok, Instagram, YouTube, WhatsApp), só ilustrativo
-const GB_POR_HORA = [0.8, 0.6, 1, 0.1];
 // ordem das notificações
-const ROTACAO = [1, 0, 2, 1, 3, 0, 2];
+const ROTACAO = [4, 5, 0, 6, 2, 3, 7, 1];
 
 type Notificacao =
   | { id: number; tipo: "uso"; app: number; minutos: number }
@@ -80,7 +81,7 @@ function inicial(): Estado {
     historico,
     apps: [22, 17, 14, 6.6],
     outros: total - 59.6,
-    minutos: [60, 30, 60, 30],
+    minutos: [60, 30, 60, 30, 30, 60, 0, 30],
     passo: 0,
     notas: {
       esquerda: { id: -2, tipo: "uso", app: 1, minutos: 30 },
@@ -103,7 +104,7 @@ function avancar(e: Estado): Estado {
       historico: [primeiroDia],
       apps: PESO.map((p) => Math.round(primeiroDia * p * 10) / 10),
       outros: primeiroDia * PESO_OUTROS,
-      minutos: [0, 0, 0, 0],
+      minutos: APPS.map(() => 0),
       passo,
       notas: { ...e.notas, [lado]: { id: passo, tipo: "renovou", sobra } },
     };
@@ -111,14 +112,21 @@ function avancar(e: Estado): Estado {
 
   const app = ROTACAO[e.passo % ROTACAO.length]!;
   // cada sessão vai de 30 min até 3h; depois começa uma nova
-  const minutos = e.minutos.map((m, i) => (i === app ? (m >= 180 ? 30 : m + 30) : m));
+  const minutos = e.minutos.map((m, i) => (i === app ? (m >= (APPS[i]!.maxMin ?? 180) ? 30 : m + 30) : m));
   // uso do dia entre 4 e 6,5 GB: no fim do mês fica perto de 170 GB, longe dos 200
   const doDia = 4 + Math.random() * 2.5;
+  // o app da vez pesa mais: um da lista leva 40% do dia; os outros aplicativos somam em "outros"
+  const parteApps = 1 - PESO_OUTROS;
+  const daLista = app < PESO.length;
   const apps = e.apps.map((v, i) => {
-    const parte = i === app ? 0.4 : (PESO[i]! / (1 - PESO[app]!)) * (0.6 - PESO_OUTROS);
+    const parte = !daLista
+      ? (PESO[i]! / parteApps) * 0.6
+      : i === app
+        ? 0.4
+        : (PESO[i]! / (1 - PESO[app]!)) * (0.6 - PESO_OUTROS);
     return v + doDia * parte;
   });
-  const outros = e.outros + doDia * PESO_OUTROS;
+  const outros = e.outros + doDia * (daLista ? PESO_OUTROS : 0.4);
   const anterior = e.historico[e.historico.length - 1] ?? 0;
   return {
     dia: e.dia + 1,
@@ -251,11 +259,10 @@ function GraficoConsumo({ historico }: { historico: number[] }) {
 
 function AppLinha({ app, valor, maior, i }: { app: App; valor: number; maior: number; i: number }) {
   const v = useNumero(valor, 900, 700 + i * 150);
-  const Icone = app.Icone;
   return (
     <li className="app-row">
-      <span className={`app-icon ${app.cor}`}>
-        <Icone className="h-3.5 w-3.5 text-white" />
+      <span className="app-icon text-white" style={{ background: app.cor }}>
+        <IconeApp nome={app.icone} size={15} />
       </span>
       <span className="app-row-main">
         <span className="app-row-top">
@@ -272,44 +279,27 @@ function AppLinha({ app, valor, maior, i }: { app: App; valor: number; maior: nu
   );
 }
 
+/** Consumo em GB; o que é pouquinho aparece em MB. */
+const dados = (v: number) => (v < 0.1 ? [String(Math.round(v * 1000)), "MB"] : [gb(v), "GB"]);
+
 function CartaoNotificacao({ nota, lado }: { nota: Notificacao; lado: "esquerda" | "direita" }) {
-  if (nota.tipo === "renovou") {
-    return (
-      <div className={`notif notif-${lado}`}>
-        <span className="notif-icon bg-gradient-to-br from-[#33c8ff] to-[#0a82c7]">
-          <RefreshCw className="h-4 w-4 text-white" />
-        </span>
-        <span className="notif-body">
-          <span className="notif-top">
-            <strong>Gigachip</strong>
-            <small>agora</small>
-          </span>
-          <span className="notif-text">
-            Plano renovado! Sobraram <b>{nota.sobra} GB</b>.
-          </span>
-        </span>
-        <span className="notif-timer" aria-hidden="true" />
-      </div>
-    );
-  }
-  const app = APPS[nota.app]!;
-  const Icone = app.Icone;
+  const app = nota.tipo === "uso" ? APPS[nota.app]! : null;
+  const [valor, unidade] =
+    nota.tipo === "uso" ? dados((nota.minutos / 60) * app!.gbHora) : [String(nota.sobra), "GB"];
   return (
     <div className={`notif notif-${lado}`}>
-      <span className={`notif-icon ${app.cor}`}>
-        <Icone className="h-4 w-4 text-white" />
+      <span className="notif-icon" style={{ background: app?.cor ?? "linear-gradient(135deg, #33c8ff, #0a6fc2)" }}>
+        {app ? <IconeApp nome={app.icone} size={25} /> : <RefreshCw size={24} />}
       </span>
       <span className="notif-body">
-        <span className="notif-top">
-          <strong>{app.nome}</strong>
-          <small>agora</small>
-        </span>
-        <span className="notif-text">
-          Usando há {tempo(nota.minutos)} ·{" "}
-          <b>{gb((nota.minutos / 60) * (GB_POR_HORA[nota.app] ?? 0.5))} GB</b>
-        </span>
+        <strong>{app?.nome ?? "Plano renovado"}</strong>
+        <span>{app?.fazendo ?? "Sobrou internet no mês"}</span>
+        <small>{nota.tipo === "uso" ? `há ${tempo(nota.minutos)}` : "agora"}</small>
       </span>
-      <span className="notif-timer" aria-hidden="true" />
+      <span className="notif-gb">
+        <b>{valor}</b>
+        {unidade}
+      </span>
     </div>
   );
 }
@@ -408,7 +398,7 @@ export function PhoneHero() {
               <span>Mais usados</span>
             </div>
             <ul className="app-list">
-              {APPS.map((app, i) => (
+              {NA_LISTA.map((app, i) => (
                 <AppLinha key={app.nome} app={app} valor={estado.apps[i]!} maior={maior} i={i} />
               ))}
             </ul>

@@ -23,3 +23,10 @@
 @media (max-width: 380px) { .gc-site .bt { padding: 0 56px 0 18px; font-size: 15px !important; } }
 @media (prefers-reduced-motion: reduce) { .gc-site .bt, .gc-site .bt * { animation: none; transition: none; } }
 .gc-site .gc-plan-bt { width: 100%; margin-top: 14px; justify-content: center; padding: 0 58px 0 20px; }
+
+/* "Botão com shapes expandindo no hover", dos Códigos Úteis, nas cores da Gigachip */
+.gc-site .px-cta-2 { display: inline-flex; align-items: center; height: 64px; padding-inline: 28px; border: 2px solid; border-color: #b9e3f7 #0a82c7 #0a82c7 #b9e3f7; border-radius: 99px; background: #fff; color: #07304a; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; box-shadow: 0 0 #01a3ec, 0 0 #0a6fc2, 0 0 #07406f; transition: border-color 0.6s, box-shadow 0.6s cubic-bezier(0.2, 0.9, 0.3, 1), transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.gc-site .px-cta-2:active, .gc-site .px-cta-2:focus-visible { border-color: #33c9ff; box-shadow: 5px 5px #33c9ff, 10px 10px #0a82c7, 15px 15px #07406f; transform: translate(-5px, -5px); }
+@media (hover: hover) { .gc-site .px-cta-2:hover { border-color: #33c9ff; box-shadow: 5px 5px #33c9ff, 10px 10px #0a82c7, 15px 15px #07406f; transform: translate(-5px, -5px); } }
+@media (max-width: 767px) { .gc-site .px-cta-2 { height: 60px; justify-content: center; box-shadow: 4px 4px #33c9ff; } }
+@media (prefers-reduced-motion: reduce) { .gc-site .px-cta-2 { transition: none; } }

@@ -32,9 +32,7 @@
 }
 @media (max-width: 767px) { .gc-site .px, .gc-site footer.gc-footer { --dv-h: 28px; --dv-r: 34px; } }
 
-.gc-site .px .cx-folha .ih-section { padding-top: 120px; }
 .gc-site .px .gc-faq-section { background: linear-gradient(#fff, #eef9ff); }
-.gc-site .px .ih-section { background: #fff; }
 .gc-site .px .gc-onda { margin-top: 0; border-top: 0; -webkit-mask: none; mask: none; }
 
 /* antes x depois */
@@ -131,3 +129,13 @@
   .gc-site .px .px-final-fone { padding-top: calc(50svh - 330px); }
   .gc-site .px .px-final-fone .px-fone { scale: 1.32; }
 }
+
+/* frase do topo: só o fim troca, sempre na mesma linha */
+.gc-site .px .hero-title .highlight > span:not(.sr-only) { display: block; white-space: nowrap; }
+.gc-site .px .hero-title .highlight .cx-troca { display: inline-block; }
+@media (max-width: 767px) {
+  .gc-site .px .hero-title .highlight { font-size: min(0.88em, 10vw); }
+  .gc-site .px .hero-title .highlight .cx-troca { display: block; width: fit-content; }
+}
+/* o "g" de Chega não pode encostar no "i" de internet */
+.gc-site .px .px-final-texto .section-title { line-height: 1.24; letter-spacing: -0.04em; }

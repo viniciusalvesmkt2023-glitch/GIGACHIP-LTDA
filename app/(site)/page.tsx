@@ -4,6 +4,8 @@ import { BadgeCheck, Tag, Unlock } from "lucide-react";
 import { BarraBeneficios } from "@/components/site/beneficios";
 import { DepoimentosPalco } from "@/components/site/depoimentos-palco";
 import { Botao } from "@/components/site/botao";
+import { DesfoqueRodape } from "@/components/site/desfoque";
+import { RolagemSuave } from "@/components/site/rolagem-suave";
 import { Destaques } from "@/components/site/destaques";
 import { IndiqueHome } from "@/components/site/indique-home";
 import { TesteGratisHome } from "@/components/site/teste-home";
@@ -61,6 +63,8 @@ export default function Home() {
   return (
     <div className="px">
       <LuzMouse />
+      <RolagemSuave />
+      <DesfoqueRodape />
       <Pilha primeira>
       <section className="hero-section">
         <span className="px-ondas px-hero-ondas" aria-hidden="true">
@@ -77,8 +81,12 @@ export default function Home() {
             </div>
             <h1 className="hero-title">
               <span className="px-sobe">Use sem medo.</span>{" "}
-              <span className="highlight px-sobe"><span className="cx-grad">Sua internet não acaba no meio</span>{" "}
-                <TextoTroca opcoes={["do mês.", "do filme.", "da live.", "do jogo.", "da aula."]} />
+              <span className="highlight px-sobe">
+                <span className="cx-grad">Sua internet não </span>
+                <span>
+                  <span className="cx-grad">acaba no meio</span>{" "}
+                  <TextoTroca opcoes={["do mês.", "do filme.", "da live.", "do jogo.", "da aula."]} />
+                </span>
               </span>
             </h1>
             <p className="hero-description">

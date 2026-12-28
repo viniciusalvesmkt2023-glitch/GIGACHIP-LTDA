@@ -1,33 +1,25 @@
-/* Cartões do eSIM e do chip físico na faixa do teste grátis (D78) — fundo escuro */
-
-/* B: cartões */
-.gc-site .tv-cartoes { position: relative; min-height: 380px; }
-.gc-site .tv-cartao { position: absolute; display: grid; justify-items: center; gap: 10px; width: 190px; padding: 16px; border-radius: 22px; background: #fff; color: #0f172a; box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.6); }
-.gc-site .tv-cartao small { color: #475569; font-size: 12.5px; font-weight: 700; }
-.gc-site .tv-cartao-esim { top: 6%; left: 8%; transform: rotate(-8deg); animation: tv-card1 6s ease-in-out infinite; }
-.gc-site .tv-cartao-chip { bottom: 4%; right: 6%; transform: rotate(7deg); animation: tv-card2 6s ease-in-out infinite; }
-.gc-site .tv-cartao-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; font-size: 12px; font-weight: 800; }
-.gc-site .tv-cartao-tag.is-chip { background: #f3e8ff; color: #6b21a8; }
-.gc-site .tv-qr { width: 120px; height: 120px; fill: #0f172a; }
-.gc-site .tv-chip { display: grid; grid-template-columns: repeat(2, 38px); gap: 4px; padding: 10px; border-radius: 14px; background: linear-gradient(135deg, #fde68a, #f59e0b 60%, #fcd34d); box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.12); }
-.gc-site .tv-chip i { height: 26px; border-radius: 5px; background: rgb(255 255 255 / 0.35); box-shadow: inset 0 0 0 1px rgb(120 53 15 / 0.35); }
-.gc-site .tv-selo-24 { position: absolute; top: 12%; left: 80%; z-index: 2; padding: 12px 20px; border-radius: 999px; background: #c6ff3d; color: #04131f; font-size: 16px; font-weight: 800; box-shadow: 0 0 0 8px rgb(198 255 61 / 0.2), 0 20px 40px -14px rgb(0 0 0 / 0.6); transform: translate(-50%, -50%) rotate(-6deg); animation: tv-selo 3s ease-in-out infinite; }
-.gc-site .tv-selo-24 b { font-size: 26px; }
-.gc-site .tv-selo-2h { position: absolute; bottom: 8%; left: 6%; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.25); color: #fff; font-size: 13px; font-weight: 700; backdrop-filter: blur(6px); }
-
-@keyframes tv-card1 { 50% { transform: rotate(-5deg) translateY(-10px); } }
-@keyframes tv-card2 { 50% { transform: rotate(4deg) translateY(-10px); } }
-@keyframes tv-selo { 50% { transform: translate(-50%, -50%) rotate(-6deg) scale(1.06); } }
-
-@media (max-width: 900px) {
-  .gc-site .tv-cartoes { min-height: 340px; }
-  .gc-site .tv-cartao { width: 160px; }
-  .gc-site .tv-qr { width: 100px; height: 100px; }
-  .gc-site .tv-cartao-esim { left: 4%; }
-  .gc-site .tv-cartao-chip { right: 2%; }
-  .gc-site .tv-selo-24 { left: 76%; }
-  .gc-site .tv-selo-2h { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gc-site .tv-cartao-esim, .gc-site .tv-cartao-chip, .gc-site .tv-selo-24 { animation: none; }
-}
+/* relógio de 24 horas, com o eSIM e o chip físico na frente (D88) */
+.gc-site .tv-cena { position: relative; width: min(100%, 580px); aspect-ratio: 1; margin-inline: auto; container-type: inline-size; }
+.gc-site .tv-disco { position: absolute; inset: 7%; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, rgb(198 255 61 / 0.2), transparent 58%), radial-gradient(circle, #0d2438 40%, #081624 71%); box-shadow: inset 0 0 0 1px rgb(127 220 255 / 0.16), 0 0 120px -20px rgb(1 163 236 / 0.55); }
+.gc-site .tv-disco::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 55%, rgb(198 255 61 / 0.34)); -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 73%); mask: radial-gradient(closest-side, transparent 72%, #000 73%); animation: tv-roda 12s linear infinite; }
+@keyframes tv-roda { to { rotate: 360deg; } }
+.gc-site .tv-disco i { position: absolute; left: 50%; top: 3.5%; width: 2.1cqw; height: 8cqw; margin-left: -1.05cqw; border-radius: 9px; background: #21435c; transform-origin: 50% 40cqw; transform: rotate(calc(var(--i) * 15deg)); animation: tv-hora 12s calc(var(--i) * 0.5s - 12s) linear infinite; }
+@keyframes tv-hora { 0% { background: #f0ffc6; box-shadow: 0 0 22px #c6ff3d; } 4% { background: #c6ff3d; } 55% { background: #c6ff3d; box-shadow: none; } 90%, 100% { background: #21435c; } }
+.gc-site .tv-disco p { position: relative; margin-top: -3cqw; text-align: center; font-size: 6.6cqw; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: #fff; }
+.gc-site .tv-disco b { display: block; margin-bottom: 1cqw; font-size: 26cqw; font-weight: 700; letter-spacing: -0.07em; line-height: 0.95; color: #c6ff3d; }
+.gc-site .tv-esim, .gc-site .tv-sim { position: absolute; transition: translate 1s cubic-bezier(0.2, 1.2, 0.3, 1), opacity 0.4s; }
+.gc-site .tv-esim { left: -2%; bottom: 0; width: 33cqw; padding: 2.6cqw; border-radius: 5cqw; background: #fff; color: #07111d; text-align: center; rotate: -9deg; box-shadow: 0 34px 60px -20px rgb(0 0 0 / 0.8); animation: tv-boia 6s ease-in-out infinite; }
+.gc-site .tv-esim span { display: inline-flex; align-items: center; gap: 6px; font-size: max(13px, 3.1cqw); font-weight: 700; color: #0a6fc2; }
+.gc-site .tv-esim div { position: relative; overflow: hidden; margin: 1.6cqw 0; padding: 2cqw; border-radius: 3cqw; background: #e8f6ff; }
+.gc-site .tv-esim div::after { content: ""; position: absolute; inset: 0 0 auto; height: 40%; background: linear-gradient(transparent, rgb(1 186 254 / 0.5)); border-bottom: 2px solid #01a3ec; animation: tv-ler 3.4s ease-in-out infinite; }
+@keyframes tv-ler { 0%, 100% { transform: translateY(-105%); } 50% { transform: translateY(155%); } }
+.gc-site .tv-qr { display: block; width: 100%; fill: #07111d; }
+.gc-site .tv-esim small { display: block; font-size: max(10.5px, 2.25cqw); font-weight: 600; line-height: 1.25; color: #3f5668; }
+.gc-site .tv-sim { right: -1%; top: 3%; width: 28cqw; rotate: 11deg; filter: drop-shadow(0 28px 34px rgb(0 0 0 / 0.65)); animation: tv-boia 7s -3s ease-in-out infinite; }
+.gc-site .tv-sim svg { display: block; width: 100%; }
+.gc-site .tv-sim img { position: absolute; left: 15%; top: 13%; width: 26%; height: auto; filter: brightness(0) invert(1); }
+@keyframes tv-boia { 50% { transform: translateY(-14px); } }
+.gc-site .px-espera:not(.is-vista) .tv-esim { translate: -160px 80px; opacity: 0; }
+.gc-site .px-espera:not(.is-vista) .tv-sim { translate: 160px -80px; opacity: 0; }
+@media (max-width: 767px) { .gc-site .tv-esim { left: 1%; } }
+@media (prefers-reduced-motion: reduce) { .gc-site .tv-cena * { animation: none; transition: none; } .gc-site .tv-disco i { background: #c6ff3d; } }
