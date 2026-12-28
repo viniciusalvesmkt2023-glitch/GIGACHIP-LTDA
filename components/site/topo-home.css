@@ -2,10 +2,7 @@
  * --u é a escala do topo no computador: muda com a largura E a altura da tela, para tudo
  * caber na primeira dobra. */
 .gc-site .tp { --u: 0.86; position: relative; z-index: 1; margin-top: -6rem; color: #07111d; }
-.gc-site .tp-fundo { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(#fff 18%, #c4eaff); }
-/* sol azul nascendo atrás do chip */
-.gc-site .tp-fundo::before { content: ""; position: absolute; left: 50%; bottom: calc(-120px * var(--u)); width: calc(560px * var(--u)); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: linear-gradient(#33c9ff, #0a82c7 70%); box-shadow: 0 0 0 calc(56px * var(--u)) rgb(51 201 255 / 0.2), 0 0 0 calc(120px * var(--u)) rgb(51 201 255 / 0.12); animation: tp-sol 1.2s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
-@keyframes tp-sol { from { transform: translateY(70%); } }
+.gc-site .tp-fundo { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(#fff 22%, #d6f1ff); }
 .gc-site .tp-grade { position: relative; display: grid; margin-inline: auto; }
 
 .gc-site .tp-titulo { margin: 0; font-weight: 700; line-height: 1; letter-spacing: -0.07em; white-space: nowrap; text-align: center; }
@@ -20,7 +17,7 @@
 .gc-site .tp-sub > span { display: block; }
 .gc-site .tp-sub > .sr-only { position: absolute; }
 .gc-site .tp-sub .cx-troca { width: fit-content; font-size: 1.25em; }
-.gc-site .tp-texto { margin: 16px 0 0; max-width: 310px; font-size: 16.5px; line-height: 1.55; color: #24455c; }
+.gc-site .tp-texto { margin: 16px 0 0; max-width: 298px; font-size: 16.5px; line-height: 1.55; color: #24455c; }
 .gc-site .tp-valor { display: grid; gap: 17px; margin: 0; padding: 0; list-style: none; }
 .gc-site .tp-valor li { display: flex; align-items: center; gap: 13px; font-size: 14.5px; line-height: 1.35; color: #24455c; }
 .gc-site .tp-valor b { display: block; font-size: 18px; letter-spacing: -0.03em; color: #07111d; }
@@ -30,12 +27,13 @@
 
 @media (min-width: 1100px) {
   .gc-site .tp { display: flex; align-items: flex-end; justify-content: center; min-height: calc(100svh - 65px); padding-top: 92px; }
-  .gc-site .tp-grade { width: min(calc(1200px * var(--u)), calc(100% - 96px)); grid-template-columns: minmax(0, 1fr) calc(480px * var(--u)) minmax(0, 1fr); column-gap: calc(38px * var(--u)); align-items: center; }
+  .gc-site .tp-grade { width: min(calc(1200px * var(--u)), calc(100% - 96px)); grid-template-columns: minmax(0, 1fr) calc(560px * var(--u)) minmax(0, 1fr); column-gap: calc(22px * var(--u)); align-items: center; }
   .gc-site .tp-titulo { grid-column: 1 / -1; font-size: calc(150px * var(--u)); margin-bottom: calc(-40px * var(--u)); }
   .gc-site .tp-esq, .gc-site .tp-dir, .gc-site .tp-palco { zoom: var(--u); }
   .gc-site .tp-dir { justify-self: end; }
-  .gc-site .tp-sub { font-size: 39px; }
+  .gc-site .tp-sub { font-size: 37px; }
 }
+@media (min-width: 1100px) and (max-width: 1219px) { .gc-site .tp { --u: 0.79; } }
 @media (min-width: 1100px) and (max-height: 699px) { .gc-site .tp { --u: 0.76; } }
 @media (min-width: 1360px) and (min-height: 780px) { .gc-site .tp { --u: 1; } }
 @media (min-width: 1500px) and (min-height: 860px) { .gc-site .tp { --u: 1.11; } }
@@ -53,9 +51,9 @@
   .gc-site .tp-acoes { justify-items: stretch; }
   .gc-site .tp-acoes .bt-txt { flex: 1; text-align: center; }
   .gc-site .tp-acoes .px-cta-2 { justify-content: center; }
-  .gc-site .tp-palco { order: 9; width: 480px; justify-self: center; zoom: 0.76; margin-block: 44px 24px; }
+  .gc-site .tp-palco { order: 9; width: 560px; justify-self: center; zoom: 0.68; margin-block: 44px 24px; }
 }
-@media (max-width: 379px) { .gc-site .tp-palco { zoom: 0.7; } }
+@media (max-width: 379px) { .gc-site .tp-palco { zoom: 0.62; } }
 @media (prefers-reduced-motion: reduce) {
-  .gc-site .tp-titulo > span > span, .gc-site .tp-fundo::before { animation: none; }
+  .gc-site .tp-titulo > span > span { animation: none; }
 }

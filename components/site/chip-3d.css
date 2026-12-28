@@ -1,21 +1,52 @@
-/* Chip 3D do topo (D88) — ver chip-3d.tsx. Caixa de 480 x 490, escalada com zoom pelo topo. */
-.gc-site .ch { position: relative; width: 480px; height: 490px; margin-inline: auto; perspective: 1200px; }
-.gc-site .ch-onda { position: absolute; left: 50%; top: 45%; width: 560px; height: 560px; margin: -280px; border-radius: 50%; border: 2px solid #fff; opacity: 0; animation: ch-onda 4.5s linear infinite; }
-.gc-site .ch-onda:nth-child(2) { animation-delay: -1.5s; }
-.gc-site .ch-onda:nth-child(3) { animation-delay: -3s; }
-@keyframes ch-onda { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.15); opacity: 0; } }
-.gc-site .ch-mouse { position: absolute; left: 104px; top: 36px; width: 272px; height: 357px; transform-style: preserve-3d; transform: rotateX(calc(var(--my, 0) * 3deg)) rotateY(calc(var(--mx, 0) * 4deg)); transition: transform 0.35s ease-out; }
-.gc-site .ch-chip { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(8deg) rotateY(-24deg) rotateZ(5deg); animation: ch-gira 8s ease-in-out infinite; }
-@keyframes ch-gira { 0%, 100% { transform: rotateX(10deg) rotateY(-30deg) rotateZ(7deg); } 50% { transform: translateY(-14px) rotateX(6deg) rotateY(26deg) rotateZ(-4deg); } }
-.gc-site .ch-chip svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.gc-site .ch-chip img { position: absolute; left: 34px; top: 58px; width: 140px; height: auto; transform: translateZ(4px); filter: brightness(0) invert(1); }
-.gc-site .ch-app { position: absolute; display: grid; place-items: center; width: 70px; height: 70px; border-radius: 30%; color: #fff; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.4), 0 20px 30px -12px rgb(0 40 90 / 0.6); animation: ch-boia 5s ease-in-out infinite; }
-@keyframes ch-boia { 50% { transform: translateY(-12px) rotate(4deg); } }
-.gc-site .ch-app.a0 { left: 18px; top: 62px; rotate: -10deg; }
-.gc-site .ch-app.a1 { left: -8px; top: 214px; rotate: 8deg; animation-delay: -1.6s; }
-.gc-site .ch-app.a2 { left: 26px; top: 360px; rotate: -7deg; animation-delay: -3s; }
-.gc-site .ch-app.a3 { right: 8px; top: 92px; rotate: 10deg; animation-delay: -0.8s; }
-.gc-site .ch-app.a4 { right: -10px; top: 244px; rotate: -8deg; animation-delay: -2.3s; }
-.gc-site .ch-app.a5 { right: 28px; top: 384px; rotate: 7deg; animation-delay: -4s; }
-@media (max-width: 1099px) { .gc-site .ch-app.a1 { left: 4px; } .gc-site .ch-app.a4 { right: 4px; } }
-@media (prefers-reduced-motion: reduce) { .gc-site :is(.ch-onda, .ch-chip, .ch-app) { animation: none; } }
+/* Chip 3D do topo (D88) — ver chip-3d.tsx. Caixa de 560 x 490, escalada com zoom pelo topo.
+ * Ordem do movimento a cada frase: clarão no contato (0s) → trilha no chip (0,05s) → fio (0,3s) → app (0,8s). */
+.gc-site .ch { position: relative; width: 560px; height: 490px; margin-inline: auto; --corte: path("M34 3h146a34 34 0 0 1 24 10l63 63a34 34 0 0 1 10 24v233a34 34 0 0 1-34 34H34A34 34 0 0 1 0 333V37A34 34 0 0 1 34 3Z"); }
+.gc-site .ch-brilho { position: absolute; left: 60px; top: 20px; width: 440px; height: 440px; border-radius: 50%; background: radial-gradient(closest-side, rgb(51 201 255 / 0.55), rgb(51 201 255 / 0.22) 55%, transparent); }
+
+/* circuito */
+.gc-site .ch-fios { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gc-site .ch-fios path { fill: none; stroke-linecap: round; }
+.gc-site .ch-enfeite path { stroke: #a9dcf5; stroke-width: 2.5; }
+.gc-site .ch-enfeite circle { fill: #fff; stroke: #a9dcf5; stroke-width: 2.5; }
+.gc-site .ch-fio { stroke: #fff; stroke-width: 11; }
+.gc-site .ch-dados { stroke: #33b4ec; stroke-width: 3.5; stroke-dasharray: 0.1 10; animation: ch-dados 0.7s linear infinite; }
+@keyframes ch-dados { to { stroke-dashoffset: -10.1; } }
+.gc-site .ch-raio { stroke: var(--luz); stroke-width: 11; stroke-dasharray: 46 200; stroke-dashoffset: 47; animation: ch-raio 0.75s 0.28s cubic-bezier(0.5, 0, 0.6, 1) both; }
+.gc-site .ch-raio.is-miolo { stroke: #fff; stroke-width: 4; stroke-dasharray: 26 200; stroke-dashoffset: 27; animation-name: ch-miolo; }
+@keyframes ch-raio { from { stroke-dashoffset: 47; } to { stroke-dashoffset: -101; } }
+@keyframes ch-miolo { from { stroke-dashoffset: 27; } to { stroke-dashoffset: -112; } }
+
+/* apps */
+.gc-site .ch-app { position: absolute; width: 76px; height: 76px; margin: -38px; }
+.gc-site .ch-app b { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 30%; color: #fff; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.4), 0 18px 28px -12px rgb(0 40 90 / 0.55); }
+.gc-site .ch-app b.is-on { animation: ch-acende 1.85s 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.gc-site .ch-app b.is-todos { --g: 1.12; }
+@keyframes ch-acende { 0% { transform: none; } 22%, 78% { transform: scale(var(--g, 1.26)); } 100% { transform: none; } }
+.gc-site .ch-anel { position: absolute; inset: 0; border-radius: 30%; background: var(--luz); opacity: 0; animation: ch-anel 1s 0.85s ease-out both; }
+@keyframes ch-anel { 0% { opacity: 0.6; transform: scale(1); } 100% { opacity: 0; transform: scale(1.95); } }
+
+/* chip */
+.gc-site .ch-flutua { position: absolute; inset: 0; perspective: 1300px; animation: ch-flutua 6s ease-in-out infinite; }
+@keyframes ch-flutua { 50% { transform: translateY(-10px); } }
+.gc-site .ch-sombra { position: absolute; left: 150px; top: 436px; width: 260px; height: 28px; border-radius: 50%; background: radial-gradient(closest-side, rgb(3 40 80 / 0.5), transparent); animation: ch-sombra 6s ease-in-out infinite; }
+@keyframes ch-sombra { 50% { transform: scale(0.84); opacity: 0.7; } }
+.gc-site .ch-mouse { position: absolute; left: 141px; top: 38px; width: 278px; height: 370px; transform-style: preserve-3d; transform: rotateX(calc(var(--my, 0) * 2.5deg)) rotateY(calc(var(--mx, 0) * 3deg)); transition: transform 0.35s ease-out; }
+.gc-site .ch-chip { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(7deg) rotateY(0deg); transition: transform 1s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.gc-site .ch-chip.vai-esq { transform: rotateX(6deg) rotateY(-24deg) rotateZ(3deg); }
+.gc-site .ch-chip.vai-dir { transform: rotateX(6deg) rotateY(24deg) rotateZ(-3deg); }
+.gc-site .ch-borda { position: absolute; inset: 0; clip-path: var(--corte); background: #07508f; }
+.gc-site .ch-face { position: absolute; inset: 0; clip-path: var(--corte); transform: translateZ(15px); background: linear-gradient(135deg, #5fd6ff, #01a3ec 45%, #0862ad); }
+.gc-site .ch-face svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gc-site .ch-face img { position: absolute; left: 34px; top: 46px; width: 142px; height: auto; filter: brightness(0) invert(1); }
+.gc-site .ch-trilha { fill: none; stroke: rgb(255 255 255 / 0.4); stroke-width: 4; stroke-linejoin: round; }
+.gc-site .ch-trilha-luz { fill: none; stroke: #fff; stroke-width: 7; stroke-linejoin: round; stroke-dasharray: 60 200; stroke-dashoffset: 61; animation: ch-trilha 0.42s 0.05s linear both; }
+@keyframes ch-trilha { from { stroke-dashoffset: 61; } to { stroke-dashoffset: -101; } }
+.gc-site .ch-flash { fill: #fff; opacity: 0; animation: ch-flash 0.7s ease-out; }
+@keyframes ch-flash { 0% { opacity: 0; } 18% { opacity: 0.85; } 100% { opacity: 0; } }
+.gc-site .ch-reflexo { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.4) 50%, transparent 60%); transform: translateX(-100%); animation: ch-reflexo 5.2s 1s ease-in-out infinite; }
+@keyframes ch-reflexo { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-site .ch, .gc-site .ch * { animation: none !important; transition: none !important; }
+  .gc-site .ch-raio, .gc-site .ch-trilha-luz { display: none; }
+}

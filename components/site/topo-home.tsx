@@ -1,17 +1,22 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useState } from "react";
 import { Gift, Radio, Smartphone } from "lucide-react";
 import { TRIAL_HOURS } from "@/lib/domain/teste-gratis";
 import { Botao } from "./botao";
-import { Chip3D } from "./chip-3d";
+import { Chip3D, type AppDoChip } from "./chip-3d";
 import { TextoTroca } from "./efeitos-codigos";
 import { Inclina } from "./efeitos-home";
 import "./topo-home.css";
 
 /**
- * Topo da página inicial (D88): título de ponta a ponta, chip 3D no centro e as vantagens à direita.
+ * Topo da página inicial (D88): título de ponta a ponta, chip 3D no centro (acende o app da frase) e as vantagens à direita.
  * Sem preço e sem planos aqui, de propósito: primeiro o valor, depois a seção de planos.
  */
 const FINAIS = ["do mês.", "do filme.", "da live.", "do jogo.", "da aula."];
+/** App que acende no chip em cada final da frase (mesma ordem). */
+const ACENDE: AppDoChip[] = ["todos", "netflix", "instagram", "twitch", "youtube"];
 
 const VANTAGENS = [
   { Icone: Gift, titulo: `Teste ${TRIAL_HOURS}h de graça`, texto: "Sem pagar nada e sem cartão" },
@@ -20,6 +25,8 @@ const VANTAGENS = [
 ];
 
 export function TopoHome() {
+  const [passo, setPasso] = useState(0);
+  const proximo = useCallback(() => setPasso((x) => x + 1), []);
   return (
     <section className="tp">
       <span className="tp-fundo" aria-hidden="true" />
@@ -37,14 +44,14 @@ export function TopoHome() {
             <strong>+800 linhas vendidas</strong> na rede Vivo
           </div>
           <p className="tp-sub">
-            <span>Sua internet não</span> <span>acaba no meio</span> <TextoTroca opcoes={FINAIS} />
+            <span>Sua internet não</span> <span>acaba no meio</span> <TextoTroca opcoes={FINAIS} aoTrocar={proximo} />
           </p>
           <p className="tp-texto">
             Internet de sobra na rede Vivo, com ligações ilimitadas. Sem fidelidade e sem consulta ao SPC/Serasa.
           </p>
         </div>
         <div className="tp-palco">
-          <Chip3D />
+          <Chip3D ativo={ACENDE[passo % ACENDE.length]!} passo={passo} />
         </div>
         <div className="tp-dir">
           <ul className="tp-valor">

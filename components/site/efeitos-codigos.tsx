@@ -58,7 +58,7 @@ function useRolagem(ref: React.RefObject<HTMLElement | null>, fn: (el: HTMLEleme
 }
 
 /* ---------- "Texto trocando informações" ---------- */
-export function TextoTroca({ opcoes }: { opcoes: string[] }) {
+export function TextoTroca({ opcoes, aoTrocar }: { opcoes: string[]; aoTrocar?: () => void }) {
   const [i, setI] = useState(0);
   const [saindo, setSaindo] = useState(false);
   useEffect(() => {
@@ -70,13 +70,14 @@ export function TextoTroca({ opcoes }: { opcoes: string[] }) {
       t = setTimeout(() => {
         setI((x) => (x + 1) % opcoes.length);
         setSaindo(false);
+        aoTrocar?.();
       }, 280);
     }, 2600);
     return () => {
       clearInterval(id);
       clearTimeout(t);
     };
-  }, [opcoes.length]);
+  }, [opcoes.length, aoTrocar]);
   return (
     <>
       <span className="sr-only">{opcoes[0]}</span>
