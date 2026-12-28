@@ -20,10 +20,10 @@
 .gc-site .sim.is-noite .sim-corpo { background: radial-gradient(90% 45% at 10% 0%, #17476c, transparent), linear-gradient(165deg, #0e2438, #060e18); color: #fff; }
 .gc-site .sim.is-noite .sim-corpo::after { background: radial-gradient(420px circle at var(--lx) var(--ly), rgb(51 201 255 / 0.3), transparent 65%); }
 
-.gc-site .sim-topo { display: flex; align-items: center; justify-content: space-between; padding-right: 46px; }
-.gc-site .sim-ouro { width: 70px; height: auto; border-radius: 12px; filter: drop-shadow(0 6px 12px rgb(60 35 0 / 0.3)); }
+.gc-site .sim-topo { display: flex; align-items: center; min-height: 36px; padding-right: 46px; }
 .gc-site .sim-topo img { box-sizing: content-box; width: 74px; height: auto; padding: 9px 14px; border-radius: 99px; background: #fff; }
-.gc-site .sim-gb { margin-top: 18px; font-weight: 800; line-height: 0.86; letter-spacing: -0.055em; font-size: clamp(92px, 9vw, 126px); }
+.gc-site .sim.is-claro .sim-topo img { padding-left: 0; }
+.gc-site .sim-gb { margin-top: 22px; font-weight: 800; line-height: 0.86; letter-spacing: -0.055em; font-size: clamp(92px, 9vw, 126px); }
 .gc-site .sim-gb > span[aria-hidden] { display: flex; align-items: flex-start; }
 .gc-site .sim-gb .px-conta { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; font-variant-numeric: tabular-nums; }
 .gc-site .sim-gb small { margin: 0.22em 0 0 0.42em; font-size: 0.23em; letter-spacing: -0.02em; line-height: 1; }

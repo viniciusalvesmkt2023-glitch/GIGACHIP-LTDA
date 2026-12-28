@@ -19,7 +19,7 @@ import {
 
 /**
  * Efeitos da biblioteca Códigos Úteis do dono, refeitos para a página inicial (D88) nas cores da
- * Gigachip e sem bibliotecas externas: grade no cursor, texto trocando, antes x
+ * Gigachip e sem bibliotecas externas: texto trocando, antes x
  * depois no scroll, cards em arco, luz no ponteiro e botão fixo conforme o scroll.
  */
 
@@ -55,101 +55,6 @@ function useRolagem(ref: React.RefObject<HTMLElement | null>, fn: (el: HTMLEleme
       cancelAnimationFrame(raf);
     };
   }, [ref]);
-}
-
-/* ---------- "Grade no cursor": pontos que fogem do mouse e se ligam por fios ---------- */
-export function GradeCursor() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current;
-    const pai = cv?.parentElement;
-    const c = cv?.getContext("2d");
-    if (!cv || !pai || !c) return;
-    const ESP = 30;
-    const RAIO = 170;
-    let W = 0;
-    let H = 0;
-    let raf = 0;
-    let mx = -9999;
-    let my = -9999;
-    let pts: { ox: number; oy: number; x: number; y: number; vx: number; vy: number }[] = [];
-    const desenhar = () => {
-      raf = 0;
-      c.clearRect(0, 0, W, H);
-      let mexe = false;
-      const perto: typeof pts = [];
-      for (const p of pts) {
-        const dx = p.x - mx;
-        const dy = p.y - my;
-        const d = Math.hypot(dx, dy) || 1;
-        const f = d < RAIO ? (1 - d / RAIO) * 2.4 : 0;
-        p.vx = (p.vx + (dx / d) * f + (p.ox - p.x) * 0.06) * 0.82;
-        p.vy = (p.vy + (dy / d) * f + (p.oy - p.y) * 0.06) * 0.82;
-        p.x += p.vx;
-        p.y += p.vy;
-        if (Math.abs(p.vx) + Math.abs(p.vy) > 0.03) mexe = true;
-        const a = d < RAIO ? 1 - d / RAIO : 0;
-        if (a > 0.05) perto.push(p);
-        c.fillStyle = `rgba(1,130,199,${0.2 + a * 0.8})`;
-        c.beginPath();
-        c.arc(p.x, p.y, 1.3 + a * 2, 0, 7);
-        c.fill();
-      }
-      c.lineWidth = 1;
-      for (let i = 0; i < perto.length; i++)
-        for (let j = i + 1; j < perto.length; j++) {
-          const a = perto[i]!;
-          const b = perto[j]!;
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d > 48) continue;
-          c.strokeStyle = `rgba(1,163,236,${(1 - d / 48) * 0.6})`;
-          c.beginPath();
-          c.moveTo(a.x, a.y);
-          c.lineTo(b.x, b.y);
-          c.stroke();
-        }
-      if (mexe) pedir();
-    };
-    const pedir = () => {
-      if (!raf) raf = requestAnimationFrame(desenhar);
-    };
-    const montar = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = pai.clientWidth;
-      H = pai.clientHeight;
-      cv.width = W * dpr;
-      cv.height = H * dpr;
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      pts = [];
-      for (let y = ESP / 2; y < H; y += ESP)
-        for (let x = ESP / 2; x < W; x += ESP) pts.push({ ox: x, oy: y, x, y, vx: 0, vy: 0 });
-      pedir();
-    };
-    const mover = (e: PointerEvent) => {
-      const r = cv.getBoundingClientRect();
-      mx = e.clientX - r.left;
-      my = e.clientY - r.top;
-      pedir();
-    };
-    const sair = () => {
-      mx = my = -9999;
-      pedir();
-    };
-    const ro = new ResizeObserver(montar);
-    ro.observe(pai);
-    const vivo = !calmo() && window.matchMedia("(hover: hover)").matches;
-    if (vivo) {
-      pai.addEventListener("pointermove", mover);
-      pai.addEventListener("pointerleave", sair);
-    }
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(raf);
-      pai.removeEventListener("pointermove", mover);
-      pai.removeEventListener("pointerleave", sair);
-    };
-  }, []);
-  return <canvas ref={ref} className="cx-grade" aria-hidden="true" />;
 }
 
 /* ---------- "Texto trocando informações" ---------- */
@@ -369,7 +274,7 @@ export function LuzMouse() {
 export function BarraCompra({ preco }: { preco: string }) {
   const [mostra, setMostra] = useState(false);
   useEffect(() => {
-    const alvos = document.querySelectorAll(".hero-section, .cx-ad, .px-passos, .cx-arco, .gc-plans-section, .final-section, footer");
+    const alvos = document.querySelectorAll(".hero-section, .cx-ad, .tr, .cx-arco, .gc-plans-section, .final-section, footer");
     const na = new Set<Element>();
     const io = new IntersectionObserver((es) => {
       es.forEach((e) => (e.isIntersecting ? na.add(e.target) : na.delete(e.target)));

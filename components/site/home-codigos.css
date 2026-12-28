@@ -1,13 +1,7 @@
 /* Efeitos da biblioteca Códigos Úteis na página inicial (D88) — ver efeitos-codigos.tsx */
 
-/* grade no cursor */
-.gc-site .cx-grade { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / 0.35), #000 60%), linear-gradient(#000, transparent); mask: linear-gradient(90deg, rgb(0 0 0 / 0.35), #000 60%); }
-.gc-site .px .hero-section::before { display: none; }
-
 /* órbitas atrás do celular */
 .gc-site .cx-orbita { position: absolute; left: 50%; bottom: -290px; width: 840px; height: 840px; margin-left: -420px; border-radius: 50%; border: 1.5px dashed rgb(1 130 199 / 0.35); animation: cx-gira 26s linear infinite; pointer-events: none; }
-.gc-site .cx-orbita i { position: absolute; left: 50%; top: -9px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #01a3ec; box-shadow: 0 0 0 7px rgb(1 163 236 / 0.2); }
-.gc-site .cx-orbita i:nth-child(2) { left: -9px; top: 50%; margin: -9px 0 0; background: #c6ff3d; box-shadow: 0 0 0 7px rgb(150 220 20 / 0.25); }
 @keyframes cx-gira { to { transform: rotate(360deg); } }
 
 /* texto trocando */
@@ -24,22 +18,24 @@
 .gc-site .cx-faixa.is-visivel .cx-faixa-linha > span { transform: none; transition: transform 1s calc(var(--l) * 0.12s) cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* folhas empilhadas (pilha.tsx) */
-.gc-site .px { background: #07111d; }
+.gc-site .px { background: #06355a; }
 .gc-site .cx-pilha, .gc-site .cx-folha { position: relative; }
 /* links "/#planos" param com a folha cheia na tela (desconta a folga do menu) */
 .gc-site .cx-pilha[id], .gc-site .cx-folha[id] { scroll-margin-top: -110px; }
 .gc-site .cx-folha { border-radius: 56px 56px 0 0; overflow: clip; background: #07111d; }
 .gc-site .cx-folha.is-primeira { border-radius: 0; background: none; }
-.gc-site .cx-pilha.is-viva { padding-bottom: 100svh; margin-bottom: -100svh; pointer-events: none; }
+/* o espaço fica num ::after (e não em padding): só assim a folha presa pode andar por ele */
+.gc-site .cx-pilha.is-viva::after { content: ""; display: block; height: calc(100svh + var(--segura, 0svh)); }
+.gc-site .cx-pilha.is-viva { margin-bottom: -100svh; pointer-events: none; }
 .gc-site .cx-pilha.is-viva > .cx-folha { position: sticky; pointer-events: auto; transform-origin: 50% 100%; }
-.gc-site .cx-pilha.is-viva > .cx-folha.is-coberta { transform: scale(calc(1 - var(--c, 0) * 0.08)); opacity: calc(1 - var(--c, 0) * 0.6); will-change: transform, opacity; }
+.gc-site .cx-pilha.is-viva > .cx-folha.is-coberta { transform: scale(calc(1 - var(--c, 0) * 0.06)); will-change: transform; }
 .gc-site .px .gc-faq-section { background: linear-gradient(#fff, #eef9ff); }
 .gc-site .px .ih-section { background: #fff; }
 .gc-site .px .gc-onda { margin-top: 0; border-top: 0; -webkit-mask: none; mask: none; }
 @media (max-width: 767px) { .gc-site .cx-folha { border-radius: 38px 38px 0 0; } }
 
 /* antes x depois */
-.gc-site .cx-ad { position: relative; height: 300svh; }
+.gc-site .cx-ad { position: relative; height: 210svh; }
 .gc-site .cx-ad-fixo { position: sticky; top: 0; height: 100svh; min-height: 540px; display: grid; align-items: center; overflow: hidden; padding-top: 70px; background: #fbf1f0; background: color-mix(in srgb, #d5f0ff calc(var(--p, 0) * 100%), #fbf1f0); }
 .gc-site .cx-ad-grade { display: grid; grid-template-columns: 1fr 1.05fr; gap: 60px; align-items: center; }
 .gc-site .cx-ad .section-title { font-size: clamp(36px, 5vw, 70px); }
@@ -60,12 +56,6 @@
 .gc-site .cx-ad-antes > span { background: linear-gradient(#c2392f, #c2392f) no-repeat 0 54% / calc(var(--risco, 0) * 100%) 2.5px; }
 .gc-site .cx-ad-depois { transform: rotateX(180deg); background: linear-gradient(110deg, #0a6fc2, #01a3ec); color: #fff; box-shadow: 0 26px 50px -26px rgb(1 110 190 / 0.95); }
 .gc-site .cx-ad-depois i { background: #fff; color: #0a82c7; }
-
-/* luzes descendo no fundo do passo a passo */
-.gc-site .cx-linhas { position: absolute; inset: 0; display: flex; justify-content: space-between; padding-inline: 5vw; }
-.gc-site .cx-linhas i { position: relative; width: 1px; overflow: hidden; background: rgb(255 255 255 / 0.07); }
-.gc-site .cx-linhas i::after { content: ""; position: absolute; inset: 0 0 auto; height: 22vh; background: linear-gradient(transparent, #33c9ff); transform: translateY(-24vh); animation: cx-desce 6s calc(var(--n) * -1.7s) cubic-bezier(0.4, 0.26, 0, 0.97) infinite; }
-@keyframes cx-desce { to { transform: translateY(102vh); } }
 
 /* cards em arco */
 .gc-site .cx-arco { position: relative; overflow: hidden; padding: 120px 0 170px; background: radial-gradient(80% 60% at 50% 30%, #1db8fa, transparent 75%), linear-gradient(#0a82c7, #0868a8); color: #fff; }
@@ -132,3 +122,19 @@
 }
 @media (min-width: 768px) and (max-width: 1099px) { .gc-site .px-lig-ondas i:nth-child(n + 6) { display: none; } }
 @media (max-width: 385px) { .gc-site .cx-barra > span { font-size: 0; } .gc-site .cx-barra b { font-size: 16px; } }
+
+/* celular com moldura de titânio e ilha */
+.gc-site .px .phone { background: linear-gradient(120deg, #cdd7df, #6d7d8b 22%, #aebbc6 45%, #586775 70%, #c3ced7); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 0 0 2.5px #7c8b98, inset 0 0 0 8px #05080d, 0 50px 90px -30px rgb(2 30 60 / 0.75); }
+.gc-site .px .phone-cam { position: relative; width: 78px; height: 23px; border: 0; border-radius: 99px; background: #05080d; box-shadow: none; animation: none; }
+.gc-site .px .phone-cam::before { display: none; }
+.gc-site .px .phone-cam::after { content: ""; position: absolute; right: 7px; top: 7px; left: auto; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #3c6c9a, #0a1420 65%); inset-block: auto; margin: 0; transform: none; }
+
+/* teste e chamada final ocupam a tela inteira */
+.gc-site .px .th-section { display: grid; align-items: center; min-height: 100svh; }
+.gc-site .px .px-final { display: grid; align-items: center; min-height: max(100svh, 640px); }
+@media (min-width: 900px) {
+  .gc-site .px .px-final-grade { height: max(100svh, 640px); }
+  .gc-site .px .px-final .section-title { font-size: clamp(48px, 6.4vw, 100px); line-height: 0.98; }
+  .gc-site .px .px-final-fone { padding-top: calc(50svh - 330px); }
+  .gc-site .px .px-final-fone .px-fone { scale: 1.32; }
+}

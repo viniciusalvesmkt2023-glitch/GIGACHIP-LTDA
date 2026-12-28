@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { FileSignature, QrCode, Smartphone, Wifi } from "lucide-react";
 import { CelularApp, TELAS } from "./celular-app";
+import "./passos.css";
 
 /** Passos do fluxo oficial (D28). */
 const passos = [
@@ -15,92 +17,104 @@ const passos = [
   { titulo: "Pronto. Linha ativada!", texto: "Você recebe seu número por e-mail. É só aproveitar." },
 ];
 
+const ICONES = [Wifi, QrCode, Smartphone, FileSignature];
+/** Trilha entre os quadrados, no desenho de 1180 × 610 (a última chega no celular). */
+const TRILHAS = [
+  "M210 145H290Q318 145 318 173V322",
+  "M424 430H500Q528 430 528 402V254",
+  "M634 145H710Q738 145 738 173V322",
+  "M844 430H902",
+];
+const PASSO_MS = 1300;
+
 /**
- * "Poucos passos. Muitos gigas." (D88): o bloco escuro abre até ocupar a tela e fica preso
- * enquanto a pessoa rola; o celular do meio mostra cada passo do fluxo oficial acontecendo.
- * Tocar num passo rola até ele.
+ * "Poucos passos. Muitos gigas." (D88): uma trilha de luz liga os quadrados do fluxo oficial até
+ * chegar no celular com a linha ativada. Anda sozinha em uns 6 segundos quando aparece na tela,
+ * sem prender a rolagem; tocar num quadrado mostra aquele passo.
  */
 export function SecaoPassos() {
-  const secao = useRef<HTMLElement>(null);
+  const quadro = useRef<HTMLDivElement>(null);
   const [passo, setPasso] = useState(0);
+  const [anda, setAnda] = useState(false);
 
   useEffect(() => {
-    const el = secao.current;
+    const el = quadro.current;
     if (!el) return;
-    let raf = 0;
-    const medir = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const h = window.innerHeight;
-      if (r.bottom < -h || r.top > h * 1.5) return;
-      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - h)));
-      el.style.setProperty("--p", p.toFixed(4));
-      el.style.setProperty("--abre", Math.min(1, Math.max(0, 1 - r.top / (h * 0.75))).toFixed(4));
-      setPasso(Math.min(TELAS - 1, Math.floor(p * TELAS)));
-    };
-    const pedir = () => {
-      if (!raf) raf = requestAnimationFrame(medir);
-    };
-    medir();
-    window.addEventListener("scroll", pedir, { passive: true });
-    window.addEventListener("resize", pedir);
-    return () => {
-      window.removeEventListener("scroll", pedir);
-      window.removeEventListener("resize", pedir);
-      cancelAnimationFrame(raf);
-    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        io.disconnect();
+        // quem pede menos movimento já vê a trilha completa
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPasso(TELAS - 1);
+        else setAnda(true);
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
+  useEffect(() => {
+    if (!anda || passo >= TELAS - 1) return;
+    const t = setTimeout(() => setPasso((p) => p + 1), PASSO_MS);
+    return () => clearTimeout(t);
+  }, [anda, passo]);
 
-  const irPara = (i: number) => {
-    const el = secao.current;
-    if (!el) return;
-    const topo = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: topo + ((i + 0.5) / TELAS) * (el.offsetHeight - window.innerHeight), behavior: "smooth" });
-  };
-
+  const fim = passo === TELAS - 1;
+  const ultimo = passos[TELAS - 1]!;
   return (
-    <section ref={secao} className="px-passos" aria-labelledby="px-passos-t">
-      <div className="px-passos-fixo">
-        <div className="px-passos-fundo t-dark" aria-hidden="true">
-          <span className="cx-linhas">
-            {[0, 1, 2, 3, 4].map((n) => (
-              <i key={n} style={{ "--n": n } as CSSProperties} />
+    <section className="tr" aria-labelledby="px-passos-t">
+      <div className="container-site">
+        <h2 id="px-passos-t" className="section-title">
+          Poucos passos. <span className="gc-text-gradient">Muitos gigas.</span>
+        </h2>
+        <div ref={quadro} className="tr-quadro">
+          <svg viewBox="0 0 1180 610" className="tr-linhas" aria-hidden="true">
+            {TRILHAS.map((d, i) => (
+              <g key={d} className={passo > i ? "is-on" : ""}>
+                <path d={d} className="is-base" />
+                <path d={d} className="is-luz" pathLength={1} />
+              </g>
             ))}
-          </span>
-          <span className="px-ondas">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-        </div>
-        <div className="container-site px-passos-grade t-dark-texto">
-          <h2 id="px-passos-t" className="section-title">
-            Poucos passos.
-            <br />
-            <span className="gc-text-gradient">Muitos gigas.</span>
-          </h2>
-          <div className="px-passos-fone">
-            <CelularApp tela={passo} />
-          </div>
-          <ol className="px-lista">
-            {passos.map((p, i) => (
-              <li
-                key={p.titulo}
-                className={i === passo ? "is-on" : i < passo ? "ja-foi" : ""}
-                style={{ "--i": i } as CSSProperties}
-              >
-                <button type="button" onClick={() => irPara(i)} aria-current={i === passo ? "step" : undefined}>
-                  <em aria-hidden="true">{i + 1}</em>
-                  <span>
-                    <strong>{p.titulo}</strong>
-                    <span className="px-lista-abre">
-                      <span>{p.texto}</span>
+          </svg>
+          <ol>
+            {passos.slice(0, -1).map((p, i) => {
+              const Icone = ICONES[i]!;
+              return (
+                <li
+                  key={p.titulo}
+                  className={`${i <= passo ? "is-aceso" : ""} ${i === passo ? "is-on" : ""}`}
+                  style={{ "--i": i } as CSSProperties}
+                >
+                  <button
+                    type="button"
+                    aria-current={i === passo ? "step" : undefined}
+                    onClick={() => {
+                      setAnda(false);
+                      setPasso(i);
+                    }}
+                  >
+                    <span className="tr-ico">
+                      <Icone size={26} />
                     </span>
-                  </span>
-                </button>
-              </li>
-            ))}
+                    <span>
+                      <strong>
+                        {i + 1}. {p.titulo}
+                      </strong>
+                      <small>{p.texto}</small>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            <li className={`tr-fim ${fim ? "is-aceso is-on" : ""}`}>
+              <div className="tr-fone">
+                <CelularApp tela={passo} />
+              </div>
+              <p>
+                <strong>{ultimo.titulo}</strong>
+                <small>{ultimo.texto}</small>
+              </p>
+            </li>
           </ol>
         </div>
       </div>

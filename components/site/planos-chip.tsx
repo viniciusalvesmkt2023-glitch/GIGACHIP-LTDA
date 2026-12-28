@@ -15,29 +15,6 @@ const USOS = [
 ];
 const CORES = ["claro", "azul", "noite"];
 
-/** O contato dourado do chip. */
-function Contato() {
-  return (
-    <svg viewBox="0 0 76 60" className="sim-ouro" aria-hidden="true">
-      <defs>
-        <linearGradient id="sim-ouro" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff0b8" />
-          <stop offset="0.45" stopColor="#e9b949" />
-          <stop offset="1" stopColor="#b57f1c" />
-        </linearGradient>
-      </defs>
-      <rect width="76" height="60" rx="13" fill="url(#sim-ouro)" />
-      <path
-        d="M0 20h22a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H0M76 20H54a6 6 0 0 0-6 6v8a6 6 0 0 0 6 6h22M28 26V0M48 26V0M28 34v26M48 34v26"
-        fill="none"
-        stroke="#7a5410"
-        strokeOpacity="0.55"
-        strokeWidth="1.8"
-      />
-    </svg>
-  );
-}
-
 /**
  * Planos da página inicial em formato de chip (D88): claro, azul e escuro. Números e preços vêm do
  * cadastro. "Qual é o seu uso?" só aponta um dos planos; quem escolhe é o cliente.
@@ -87,7 +64,6 @@ export function PlanosChip({ plans }: { plans: PublicPlan[] }) {
                 )}
                 <div className="sim-corpo">
                   <div className="sim-topo">
-                    <Contato />
                     <img src="/vivo-logo.png" alt="Rede Vivo" width={96} height={30} />
                   </div>
                   <h3 className="sim-gb">

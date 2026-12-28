@@ -5,9 +5,11 @@ import { useEffect, useRef, type ReactNode } from "react";
 /**
  * Passagem entre as partes da página inicial (D88): cada parte é uma folha. Quando ela termina,
  * fica parada e recua enquanto a próxima sobe por cima com as pontas arredondadas.
+ * `segura` deixa a parte parada e inteira na tela por mais um pouco (em % da altura da tela)
+ * antes de a próxima subir: serve para as partes curtas não passarem depressa.
  * O `id` fica na caixa de fora, que não se move, para os links "/#planos" caírem no lugar certo.
  */
-export function Pilha({ children, id, primeira = false }: { children: ReactNode; id?: string; primeira?: boolean }) {
+export function Pilha({ children, id, primeira = false, segura = 0 }: { children: ReactNode; id?: string; primeira?: boolean; segura?: number }) {
   const caixa = useRef<HTMLDivElement>(null);
   const folha = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -21,7 +23,7 @@ export function Pilha({ children, id, primeira = false }: { children: ReactNode;
       raf = 0;
       const vh = window.innerHeight;
       // quanto a próxima folha já cobriu desta (0 a 1)
-      const coberto = Math.min(1, Math.max(0, (vh - (c.getBoundingClientRect().top + alt)) / vh));
+      const coberto = Math.min(1, Math.max(0, (vh - (c.getBoundingClientRect().top + alt + (segura * vh) / 100)) / vh));
       if (coberto === antes) return;
       antes = coberto;
       f.style.setProperty("--c", coberto.toFixed(4));
@@ -47,9 +49,9 @@ export function Pilha({ children, id, primeira = false }: { children: ReactNode;
       cancelAnimationFrame(raf);
       c.classList.remove("is-viva");
     };
-  }, []);
+  }, [segura]);
   return (
-    <div ref={caixa} id={id} className="cx-pilha">
+    <div ref={caixa} id={id} className="cx-pilha" style={{ ["--segura" as string]: `${segura}svh` }}>
       <div ref={folha} className={`cx-folha ${primeira ? "is-primeira" : ""}`}>
         {children}
       </div>

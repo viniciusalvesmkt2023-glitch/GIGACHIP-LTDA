@@ -10,7 +10,7 @@ import "@/components/site/indique-home.css";
 import "@/components/site/home-celular.css";
 import "@/components/site/home-codigos.css";
 import { AoEntrar, Inclina } from "@/components/site/efeitos-home";
-import { AntesDepois, ArcoUsos, BarraCompra, GradeCursor, LuzMouse, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
+import { AntesDepois, ArcoUsos, BarraCompra, LuzMouse, TextoTroca, TituloFaixa } from "@/components/site/efeitos-codigos";
 import { FaqContato, FaqList } from "@/components/site/faq";
 import { FinalCall } from "@/components/site/final-call";
 import { SecaoPassos } from "@/components/site/passos";
@@ -62,7 +62,6 @@ export default function Home() {
       <LuzMouse />
       <Pilha primeira>
       <section className="hero-section">
-        <GradeCursor />
         <span className="px-ondas px-hero-ondas" aria-hidden="true">
           <i />
           <i />
@@ -111,10 +110,7 @@ export default function Home() {
             </div>
           </div>
           <div className="px-palco" data-inclina>
-            <span className="cx-orbita" aria-hidden="true">
-              <i />
-              <i />
-            </span>
+            <span className="cx-orbita" aria-hidden="true" />
             <span className="px-disco" aria-hidden="true" />
             <PhoneHero />
           </div>
@@ -123,10 +119,10 @@ export default function Home() {
 
       <BarraBeneficios />
       </Pilha>
-      <div className="cx-folha">
+      <Pilha>
         <AntesDepois />
-      </div>
-      <Pilha id="como-funciona" primeira>
+      </Pilha>
+      <Pilha id="como-funciona" segura={25}>
         <SecaoPassos />
       </Pilha>
       <Pilha>
@@ -153,10 +149,10 @@ export default function Home() {
       </section>
       </Pilha>
 
-      <Pilha id="teste">
+      <Pilha id="teste" segura={30}>
         <TesteGratisHome />
       </Pilha>
-      <Pilha id="depoimentos">
+      <Pilha id="depoimentos" segura={25}>
         <Suspense fallback={null}>
           <Depoimentos />
         </Suspense>
@@ -187,7 +183,7 @@ export default function Home() {
       </section>
 
       </Pilha>
-      <Pilha>
+      <Pilha segura={60}>
         <FinalCall />
       </Pilha>
       <Suspense fallback={null}>
