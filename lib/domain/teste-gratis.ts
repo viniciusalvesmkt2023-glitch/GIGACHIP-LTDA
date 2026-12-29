@@ -80,14 +80,6 @@ export function trialRemaining(endsAt: Date, now = new Date()): { acabou: boolea
 
 const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? "";
 
-/** Primeiro contato no WhatsApp (sem dados sensíveis). */
-export function trialWhatsappText(nome: string, simType: "esim" | "physical"): string {
-  const oi = `Olá, ${primeiroNome(nome)}! Aqui é da Gigachip 😊\n\nRecebemos o seu pedido de *teste grátis de ${TRIAL_HOURS} horas*`;
-  return simType === "esim"
-    ? `${oi} com *eSIM*. Já estamos preparando a sua linha.\n\nVocê está com o celular em mãos e conectado ao *Wi-Fi*? Me avisa aqui que eu te mando o QR code e o passo a passo para instalar.`
-    : `${oi} com *chip físico*. Já estamos preparando a sua linha.\n\nVocê está com o chip em mãos? Me avisa aqui que eu ativo e te mando o passo a passo para colocar no celular.`;
-}
-
 /** Linha liberada: passo a passo para instalar o eSIM (com o QR code) ou o chip físico. */
 export function trialStepsText(nome: string, simType: "esim" | "physical"): string {
   const nome1 = primeiroNome(nome);
@@ -96,7 +88,7 @@ export function trialStepsText(nome: string, simType: "esim" | "physical"): stri
     "Deu certo? Me manda um *OK* aqui. Se travar em algum passo, me envia um print da tela que eu te ajudo.";
   if (simType === "esim") {
     return (
-      `📲 *${nome1}, seu eSIM de teste está pronto!*\nO QR code vai aqui na conversa.\n\n` +
+      `Olá, ${nome1}! Aqui é da Gigachip 😊\n\n📲 *Seu eSIM de teste está pronto!*\nO QR code vai aqui na conversa.\n\n` +
       "*Antes:* conecte no Wi-Fi e salve a imagem do QR code na galeria (ou abra em outro aparelho).\n\n" +
       "*No iPhone*\n1. Abra Ajustes › Celular › Adicionar eSIM\n2. Toque em Usar QR Code\n3. Aponte a câmera para o QR code ou toque em Abrir Fotos e escolha a imagem\n4. Toque em Continuar até terminar\n\n" +
       "*No Android*\n1. Abra Configurações › Conexões › Gerenciador de SIM (em alguns, Rede e internet › Chips)\n2. Toque em Adicionar eSIM e em Ler QR code\n3. Aponte a câmera para o QR code ou escolha a imagem da galeria\n4. Confirme e espere ativar\n\n" +
@@ -106,7 +98,7 @@ export function trialStepsText(nome: string, simType: "esim" | "physical"): stri
     );
   }
   return (
-    `✅ *${nome1}, a linha de teste já está ativa no seu chip!*\n\n` +
+    `Olá, ${nome1}! Aqui é da Gigachip 😊\n\n✅ *A linha de teste já está ativa no seu chip!*\n\n` +
     "*Como instalar*\n1. Desligue o celular\n2. Solte o chip do cartão, no tamanho do seu aparelho\n3. Abra a gavetinha com a chavinha, encaixe o chip e feche\n4. Ligue o celular e espere até 2 minutos aparecer o sinal da *Vivo*\n\n" +
     "*Para usar a internet*\nEm Dados móveis, escolha a linha da *Vivo* e desligue o Wi-Fi.\n\n" +
     "Não apareceu sinal? Ligue e desligue o modo avião, ou reinicie o celular.\n\n" +

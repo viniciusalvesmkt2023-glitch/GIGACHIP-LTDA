@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXEMPLO_IMEIS, isExemplo } from "@/lib/domain/numeros-exemplo";
 import { extractDeviceNumbers } from "@/lib/domain/ocr-extract";
-import { checkTrialDevice, cleanDeviceIds, parseTrialInput, trialEndsAt, trialRemaining, trialRetryText, trialStepsText, trialTeamText, trialWhatsappText } from "@/lib/domain/teste-gratis";
+import { checkTrialDevice, cleanDeviceIds, parseTrialInput, trialEndsAt, trialRemaining, trialRetryText, trialStepsText, trialTeamText } from "@/lib/domain/teste-gratis";
 
 const ok = { fullName: "  Maria   da Silva ", phone: "(88) 99999-0000", email: "Maria@Exemplo.com", simType: "esim", planSlug: "", aceite: "sim" };
 
@@ -40,9 +40,9 @@ describe("prazo do teste", () => {
 
 describe("mensagem do WhatsApp", () => {
   it("usa só o primeiro nome e muda pelo tipo de chip", () => {
-    expect(trialWhatsappText("Maria da Silva", "esim")).toContain("Olá, Maria!");
-    expect(trialWhatsappText("Maria da Silva", "esim")).toContain("teste grátis de 3 horas");
-    expect(trialWhatsappText("Maria da Silva", "physical")).toContain("chip físico");
+    expect(trialStepsText("Maria da Silva", "esim")).toContain("Olá, Maria!");
+    expect(trialStepsText("Maria da Silva", "esim")).toContain("*3 horas*");
+    expect(trialStepsText("Maria da Silva", "physical")).toContain("no seu chip");
   });
 });
 

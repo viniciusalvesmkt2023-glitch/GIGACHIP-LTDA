@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AlertTriangle, Clock, ImageIcon, ListChecks, MessageCircle } from "lucide-react";
+import { AlertTriangle, Clock, ImageIcon, MessageCircle } from "lucide-react";
 import { formatMsisdn } from "@/lib/domain/lines";
-import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS, TRIAL_STATUS_LABEL, trialRemaining, trialRetryText, trialStepsText, trialWhatsappText } from "@/lib/domain/teste-gratis";
+import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS, TRIAL_STATUS_LABEL, trialRemaining, trialRetryText, trialStepsText } from "@/lib/domain/teste-gratis";
 import { env } from "@/lib/server/env";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { listTrials, trialCounts, type TrialAba, type TrialRow } from "@/lib/server/teste-gratis";
@@ -29,8 +29,9 @@ const passouDuasHoras = (t: TrialRow) => t.status === "novo" && Date.now() - t.c
 function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
   const fone = t.phone.replace(/^\+/, "");
   const conversa = (texto: string) => `https://wa.me/${fone}?text=${encodeURIComponent(texto)}`;
-  const wa = conversa(trialWhatsappText(t.nome, t.sim));
   const aberto = t.status === "novo" || t.status === "em_teste";
+  // Um botão só: enquanto o teste está aberto, a conversa já abre com o passo a passo de instalação (D92)
+  const wa = aberto ? conversa(trialStepsText(t.nome, t.sim)) : `https://wa.me/${fone}`;
   const linkPedido = `${env().APP_URL.replace(/\/$/, "")}/teste-gratis/pedir`;
   const resta = t.endsAt ? trialRemaining(t.endsAt) : null;
   const atrasado = passouDuasHoras(t);
@@ -89,11 +90,6 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
         <a href={wa} target="_blank" rel="noopener noreferrer" className="tg2-btn is-wa">
           <MessageCircle size={15} /> Chamar no WhatsApp
         </a>
-        {aberto && (
-          <a href={conversa(trialStepsText(t.nome, t.sim))} target="_blank" rel="noopener noreferrer" className="tg2-btn is-passos">
-            <ListChecks size={15} /> Enviar passo a passo {t.sim === "esim" ? "do eSIM" : "do chip"}
-          </a>
-        )}
         {t.temImagem ? (
           veImagem ? (
             <a href={`/painel/teste-gratis/${t.id}/imagem`} target="_blank" rel="noopener noreferrer" className="tg2-btn">
@@ -106,7 +102,7 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
           <span className="tg2-sem">Ainda não mandou {t.sim === "esim" ? "o print do *#06#" : "a foto do chip"} — peça no WhatsApp</span>
         )}
       </div>
-      {aberto && t.sim === "esim" && <p className="tg2-dica">No passo a passo do eSIM, anexe a imagem do QR code na mesma conversa.</p>}
+      {aberto && t.sim === "esim" && <p className="tg2-dica">O WhatsApp abre com o passo a passo pronto. Anexe a imagem do QR code na mesma conversa.</p>}
       {aberto && veImagem && (t.temNumeros || t.temImagem) && <NumerosTeste id={t.id} nome={t.nome} sim={t.sim} />}
       {(t.status === "novo" || t.status === "em_teste") && (
         <AcoesTeste id={t.id} status={t.status} waOutraFoto={conversa(trialRetryText(t.nome, t.sim, linkPedido))} />
