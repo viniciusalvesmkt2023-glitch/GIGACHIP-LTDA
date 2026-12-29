@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import { AlertTriangle, Check, Copy, LoaderCircle } from "lucide-react";
-import { TRIAL_EXAMPLE_IMAGE, trialNumbersText, type TrialDeviceIds } from "@/lib/domain/teste-gratis";
+import { TRIAL_EXAMPLE_IMAGE, trialTeamText, type TrialDeviceIds } from "@/lib/domain/teste-gratis";
 import { numerosTesteAction } from "./actions";
 
-function Copiar({ valor, rotulo, texto }: { valor: string; rotulo: string; texto?: string }) {
+function Copiar({ valor, rotulo, texto, principal }: { valor: string; rotulo: string; texto?: string; principal?: boolean }) {
   const [ok, setOk] = useState(false);
   return (
     <button
       type="button"
-      className="tg2-btn"
+      className={`tg2-btn ${principal ? "is-main" : ""}`}
       aria-label={`Copiar ${rotulo}`}
       onClick={() =>
         navigator.clipboard?.writeText(valor).then(() => {
@@ -28,7 +28,7 @@ function Copiar({ valor, rotulo, texto }: { valor: string; rotulo: string; texto
  * EID, IMEI e ICCID do pedido, prontos para copiar (D92). Pedido antigo não tem os números
  * guardados: aí eles são lidos da imagem ali na hora, no navegador da equipe.
  */
-export function NumerosTeste({ id }: { id: string }) {
+export function NumerosTeste({ id, nome, sim }: { id: string; nome: string; sim: "esim" | "physical" }) {
   const [n, setN] = useState<(TrialDeviceIds & { daFoto: boolean }) | null>(null);
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -45,7 +45,7 @@ export function NumerosTeste({ id }: { id: string }) {
       const { readNumbers } = await import("@/app/(fluxo)/ativacao/registro");
       const lido = await readNumbers(new File([b], "imagem", { type: b.type }));
       if (lido.exemplo) setErro(`${TRIAL_EXAMPLE_IMAGE.split(".")[0]}, e não do celular do cliente. Use “Foto errada” para pedir outra.`);
-      else if (!lido.eid && !lido.iccid && !lido.imeis.length) setErro("Não consegui ler os números desta imagem. Abra a foto para conferir.");
+      else if (sim === "esim" ? !lido.eid && !lido.imeis.length : !lido.iccid) setErro("Não consegui ler os números desta imagem. Abra a foto para conferir.");
       else setN({ eid: lido.eid, imeis: lido.imeis, iccid: lido.iccid, daFoto: true });
     } catch {
       setErro("Não consegui ler os números desta imagem. Abra a foto para conferir.");
@@ -68,10 +68,12 @@ export function NumerosTeste({ id }: { id: string }) {
       </div>
     );
   }
+  const completo = sim === "esim" ? n.eid && n.imeis.length > 0 : n.iccid;
   const linhas: [string, string][] = [
-    ...(n.eid ? [["EID", n.eid] as [string, string]] : []),
-    ...n.imeis.map((i, k) => [k ? `IMEI ${k + 1}` : "IMEI", i] as [string, string]),
-    ...(n.iccid ? [["ICCID (chip)", n.iccid] as [string, string]] : []),
+    ["Nome", nome],
+    ...(sim === "esim" && n.eid ? [["EID", n.eid] as [string, string]] : []),
+    ...(sim === "esim" ? n.imeis : []).map((i, k) => [k ? `IMEI ${k + 1}` : "IMEI", i] as [string, string]),
+    ...(sim === "physical" && n.iccid ? [["Nº do chip", n.iccid] as [string, string]] : []),
   ];
   return (
     <div className="tg2-numeros">
@@ -83,7 +85,8 @@ export function NumerosTeste({ id }: { id: string }) {
         </div>
       ))}
       <div className="tg2-linha">
-        {linhas.length > 1 && <Copiar valor={trialNumbersText(n)} rotulo="todos os números" texto="Copiar tudo" />}
+        {completo && <Copiar valor={trialTeamText(nome, sim, n)} rotulo="os dados para a equipe" texto="Copiar para a equipe" principal />}
+        {!completo && <span className="tg2-dica">{sim === "esim" ? (n.eid ? "Falta o IMEI." : "Falta o EID: este celular pode não aceitar eSIM.") : "Falta o número do chip."}</span>}
         <span className="tg2-dica">{n.daFoto ? "Lidos da foto agora: confira com a imagem antes de usar." : "Lidos do print e conferidos pelo cliente."}</span>
       </div>
     </div>

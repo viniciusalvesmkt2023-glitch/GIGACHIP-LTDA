@@ -107,7 +107,7 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
         )}
       </div>
       {aberto && t.sim === "esim" && <p className="tg2-dica">No passo a passo do eSIM, anexe a imagem do QR code na mesma conversa.</p>}
-      {aberto && veImagem && (t.temNumeros || t.temImagem) && <NumerosTeste id={t.id} />}
+      {aberto && veImagem && (t.temNumeros || t.temImagem) && <NumerosTeste id={t.id} nome={t.nome} sim={t.sim} />}
       {(t.status === "novo" || t.status === "em_teste") && (
         <AcoesTeste id={t.id} status={t.status} waOutraFoto={conversa(trialRetryText(t.nome, t.sim, linkPedido))} />
       )}

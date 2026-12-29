@@ -1254,7 +1254,7 @@ Pedidos do dono, depois de receber fotos sem EID (celular sem eSIM) e até um pr
   a imagem depois. O servidor confere de novo.
 - **Print do passo a passo** é recusado: os números de exemplo ficam em `lib/domain/numeros-exemplo.ts` (o desenho usa os
   mesmos), e a tela do guia ganhou a etiqueta "Exemplo". O IMEI de exemplo também é recusado na ativação paga.
-- **Copiar os números** no painel (dono, administrador e ativador; fica na auditoria). Ficam cifrados e são apagados quando o
+- **"Copiar para a equipe"** no painel: nome, EID e IMEI (eSIM) ou nome e número do chip (físico), num texto só. (Dono, administrador e ativador; fica na auditoria). Ficam cifrados e são apagados quando o
   teste é encerrado. Pedido antigo: os números são lidos da foto na hora. Migração **0031**.
 - **Foto errada**: encerra o pedido, abre o WhatsApp pedindo outra foto e libera a pessoa para pedir de novo.
 - **WhatsApp**: primeiro contato e, separado, o passo a passo do eSIM (iPhone e Android) ou do chip físico.

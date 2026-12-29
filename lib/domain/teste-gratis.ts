@@ -122,9 +122,13 @@ export function trialRetryText(nome: string, simType: "esim" | "physical", link:
     : `${comeco}Na foto que chegou no seu pedido de teste não dá para ver o número do *chip*.\n\nTire uma foto nítida do *verso da embalagem*, onde aparece o número que começa com *8955*, e refaça o pedido aqui: ${link}`;
 }
 
-/** Texto do botão "Copiar tudo" do painel. */
-export function trialNumbersText(n: TrialDeviceIds): string {
-  return [n.eid && `EID: ${n.eid}`, ...n.imeis.map((i, k) => `IMEI${k ? k + 1 : ""}: ${i}`), n.iccid && `ICCID: ${n.iccid}`].filter(Boolean).join("\n");
+/** Texto do botão "Copiar para a equipe": nome + EID e IMEI (eSIM) ou nome + número do chip (físico). */
+export function trialTeamText(nome: string, simType: "esim" | "physical", n: TrialDeviceIds): string {
+  const linhas =
+    simType === "esim"
+      ? ["Tipo: eSIM", n.eid && `EID: ${n.eid}`, n.imeis[0] && `IMEI: ${n.imeis[0]}`]
+      : ["Tipo: Chip físico", n.iccid && `Número do chip: ${n.iccid}`];
+  return [`Nome: ${nome.trim()}`, ...linhas].filter(Boolean).join("\n");
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXEMPLO_IMEIS, isExemplo } from "@/lib/domain/numeros-exemplo";
 import { extractDeviceNumbers } from "@/lib/domain/ocr-extract";
-import { checkTrialDevice, cleanDeviceIds, parseTrialInput, trialEndsAt, trialNumbersText, trialRemaining, trialRetryText, trialStepsText, trialWhatsappText } from "@/lib/domain/teste-gratis";
+import { checkTrialDevice, cleanDeviceIds, parseTrialInput, trialEndsAt, trialRemaining, trialRetryText, trialStepsText, trialTeamText, trialWhatsappText } from "@/lib/domain/teste-gratis";
 
 const ok = { fullName: "  Maria   da Silva ", phone: "(88) 99999-0000", email: "Maria@Exemplo.com", simType: "esim", planSlug: "", aceite: "sim" };
 
@@ -83,6 +83,7 @@ describe("conferência do aparelho (D92)", () => {
     expect(trialStepsText("Maria da Silva", "esim")).toContain("Adicionar eSIM");
     expect(trialStepsText("Maria da Silva", "physical")).toContain("gavetinha");
     expect(trialRetryText("Maria da Silva", "esim", "https://x/teste-gratis/pedir")).toContain("https://x/teste-gratis/pedir");
-    expect(trialNumbersText({ eid, imeis: [...imeis, "2"], iccid: null })).toBe(`EID: ${eid}\nIMEI: 490154203237518\nIMEI2: 2`);
+    expect(trialTeamText(" Maria da Silva ", "esim", { eid, imeis: [...imeis, "2"], iccid: null })).toBe(`Nome: Maria da Silva\nTipo: eSIM\nEID: ${eid}\nIMEI: 490154203237518`);
+    expect(trialTeamText("Maria da Silva", "physical", { eid: null, imeis, iccid: "89551093123456789012" })).toBe("Nome: Maria da Silva\nTipo: Chip físico\nNúmero do chip: 89551093123456789012");
   });
 });
