@@ -9,7 +9,7 @@ import { env } from "./env";
 
 type Sql = postgres.Sql;
 
-const globalForDb = globalThis as unknown as { __gcSql?: Sql; __gcRaw?: Sql };
+const globalForDb = globalThis as unknown as { __gcSql?: Sql; __gcRaw?: Sql; __gcUso?: { emAndamento: number; ultimo: number } };
 
 /** Tempo máximo de uma consulta e de uma transação antes de desistir (e trocar as conexões). */
 const QUERY_TIMEOUT_MS = 15_000;
@@ -47,18 +47,24 @@ function resetPool(reason: string, old = globalForDb.__gcRaw) {
   old.end({ timeout: 10 }).catch(() => undefined);
 }
 
-let emAndamento = 0;
-let ultimoUso = 0;
+// Junto com as conexões, no globalThis: o Next pode carregar este arquivo mais de uma vez
+const uso = (globalForDb.__gcUso ??= { emAndamento: 0, ultimo: 0 });
+
+/**
+ * Hora do relógio. Não usa Date.now(): o Next (cacheComponents) registra erro se a hora é lida antes
+ * da 1ª consulta da tela. E performance.now() não serve: para junto quando a Vercel congela o servidor.
+ */
+const horaDoRelogio = () => new File([], "").lastModified;
 
 /** Marca o uso das conexões (para saber se ficaram paradas). */
 async function emUso<T>(work: PromiseLike<T>): Promise<T> {
-  emAndamento++;
-  ultimoUso = Date.now();
+  uso.emAndamento++;
+  uso.ultimo = horaDoRelogio();
   try {
     return await work;
   } finally {
-    emAndamento--;
-    ultimoUso = Date.now();
+    uso.emAndamento--;
+    uso.ultimo = horaDoRelogio();
   }
 }
 
@@ -81,7 +87,7 @@ function withTimeout<T>(pool: Sql, start: (pool: Sql) => PromiseLike<T>, ms: num
 /** Pool de conexões atual (recriado depois de uma troca). */
 function raw(): Sql {
   const parado = globalForDb.__gcRaw;
-  if (parado && isStale(Date.now(), ultimoUso, emAndamento)) {
+  if (parado && isStale(horaDoRelogio(), uso.ultimo, uso.emAndamento)) {
     globalForDb.__gcRaw = undefined;
     parado.end({ timeout: 0 }).catch(() => undefined);
   }
