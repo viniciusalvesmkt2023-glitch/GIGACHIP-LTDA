@@ -7,7 +7,7 @@ import { FileText, LoaderCircle, Mic, Paperclip, SendHorizontal, Square, Trash2,
 import { relogio, useRecorder } from "./use-recorder";
 import type { InboxTemplate } from "@/lib/domain/whatsapp-templates";
 import { renderPreview } from "@/lib/domain/whatsapp-templates";
-import { inboxVersionAction, sendMediaAction, sendQuickReplyFileAction, sendReplyAction, sendTemplateAction, type SendState } from "./actions";
+import { sendMediaAction, sendQuickReplyFileAction, sendReplyAction, sendTemplateAction, type SendState } from "./actions";
 
 const novoNonce = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()).slice(2));
 
@@ -366,7 +366,10 @@ export function AutoRefresh({ ms = 5000, conversationId = null }: { ms?: number;
       if (typing || document.querySelector(".wc-recording")) return;
       ocupado = true;
       try {
-        const v = await inboxVersionAction(conversationId);
+        // Pedido comum (não "ação" do Next): não entra na fila dos cliques e envios (D93)
+        const r = await fetch(`/painel/conversas/novidade${conversationId ? `?c=${conversationId}` : ""}`, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+        if (parado || !r.ok || r.redirected) return;
+        const v = await r.text();
         if (ultima.current !== null && v !== ultima.current) router.refresh();
         ultima.current = v;
       } catch {

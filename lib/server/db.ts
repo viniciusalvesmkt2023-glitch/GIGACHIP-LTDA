@@ -15,7 +15,11 @@ const globalForDb = globalThis as unknown as { __gcSql?: Sql; __gcRaw?: Sql };
 const QUERY_TIMEOUT_MS = 15_000;
 const TRANSACTION_TIMEOUT_MS = 30_000;
 /** Leitura que passar disso é tentada de novo, uma vez, numa conexão nova (leituras são rápidas). */
-const READ_RETRY_AFTER_MS = 6_000;
+const READ_RETRY_AFTER_MS = 3_000;
+/** Conexão parada é fechada depois disso (segundos). */
+const IDLE_CLOSE_S = 10;
+/** Sem nenhuma consulta há mais que isso, as conexões não são reaproveitadas (ver `raw`). */
+const STALE_AFTER_MS = 12_000;
 
 export class DatabaseTimeoutError extends Error {}
 
@@ -23,39 +27,73 @@ export class DatabaseTimeoutError extends Error {}
  * Já aconteceu, em produção, de uma conexão entre a Vercel e o Supabase ficar "pendurada" no meio
  * de uma consulta (no banco aparece como ClientRead). As consultas seguintes ficavam na fila atrás
  * dela e o painel ficava em "Carregando…" para sempre. Agora:
- * - leitura (select/with sem insert/update/delete) sem resposta em 6 s → troca as conexões e tenta
+ * - leitura (select/with sem insert/update/delete) sem resposta em 3 s → troca as conexões e tenta
  *   de novo uma vez numa conexão nova;
  * - qualquer outra consulta sem resposta em 15 s → falha com erro e troca as conexões.
  * As conexões antigas recebem até 10 s para terminar o que estavam fazendo (antes eram cortadas
  * na hora, e as consultas saudáveis do mesmo momento falhavam junto).
+ *
+ * As duas causas (D93), reproduzidas em teste, e o que evita cada uma:
+ * 1. o pooler do Supabase (Supavisor antes da 2.10, porta 6543) nunca responde a consultas
+ *    emendadas na mesma conexão → `max_pipeline: 1` (uma de cada vez por conexão);
+ * 2. a Vercel congela o servidor entre os acessos e a conexão morre sem aviso; o relógio que a
+ *    fecharia (idle_timeout) também estava congelado → `raw` confere a hora antes de reaproveitar.
  */
-function resetPool(reason: string) {
-  const old = globalForDb.__gcRaw;
+function resetPool(reason: string, old = globalForDb.__gcRaw) {
+  // Várias consultas falham juntas: só a primeira troca, para não derrubar as conexões já novas
+  if (!old || globalForDb.__gcRaw !== old) return;
   globalForDb.__gcRaw = undefined;
   console.error(`[db] ${reason}: conexões trocadas por novas`);
-  old?.end({ timeout: 10 }).catch(() => undefined);
+  old.end({ timeout: 10 }).catch(() => undefined);
 }
 
-function withTimeout<T>(work: PromiseLike<T>, ms: number, what: string): Promise<T> {
+let emAndamento = 0;
+let ultimoUso = 0;
+
+/** Marca o uso das conexões (para saber se ficaram paradas). */
+async function emUso<T>(work: PromiseLike<T>): Promise<T> {
+  emAndamento++;
+  ultimoUso = Date.now();
+  try {
+    return await work;
+  } finally {
+    emAndamento--;
+    ultimoUso = Date.now();
+  }
+}
+
+/** As conexões ficaram paradas tempo demais para confiar nelas? */
+export function isStale(now: number, lastUse: number, running: number): boolean {
+  return running === 0 && now - lastUse > STALE_AFTER_MS;
+}
+
+function withTimeout<T>(pool: Sql, start: (pool: Sql) => PromiseLike<T>, ms: number, what: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      resetPool(`${what} sem resposta em ${ms / 1000} s`);
+      resetPool(`${what} sem resposta em ${ms / 1000} s`, pool);
       reject(new DatabaseTimeoutError("O banco de dados não respondeu a tempo. Tente de novo."));
     }, ms);
   });
-  return Promise.race([Promise.resolve(work), timeout]).finally(() => clearTimeout(timer));
+  return Promise.race([emUso(start(pool)), timeout]).finally(() => clearTimeout(timer));
 }
 
 /** Pool de conexões atual (recriado depois de uma troca). */
 function raw(): Sql {
+  const parado = globalForDb.__gcRaw;
+  if (parado && isStale(Date.now(), ultimoUso, emAndamento)) {
+    globalForDb.__gcRaw = undefined;
+    parado.end({ timeout: 0 }).catch(() => undefined);
+  }
   if (!globalForDb.__gcRaw) {
     globalForDb.__gcRaw = postgres(env().DATABASE_URL, {
       prepare: false,
       max: 5,
+      // Uma consulta de cada vez por conexão: emendadas, o pooler do Supabase não responde (D93)
+      max_pipeline: 1,
       // Fecha logo as conexões paradas: na Vercel a função "dorme" entre os acessos e uma conexão
       // parada pode ficar morta sem aviso (era ela que travava o painel)
-      idle_timeout: 5,
+      idle_timeout: IDLE_CLOSE_S,
       // Desiste de conectar após 10 s e renova cada conexão a cada 5 min.
       connect_timeout: 10,
       max_lifetime: 60 * 5,
@@ -112,7 +150,7 @@ function guarded(): Sql {
       // No log vai só o começo do texto da consulta (sem os valores), para saber qual travou
       const texto = full.replace(/\s+/g, " ").trim().slice(0, 90);
       if (process.env.DB_TRACE) console.error(`[dbtrace] ${Math.round(performance.timeOrigin + performance.now())} ${texto}`);
-      const run = (ms: number) => withTimeout(Reflect.apply(raw(), thisArg, args) as PromiseLike<unknown>, ms, `consulta [${texto}]`);
+      const run = (ms: number) => withTimeout(raw(), (pool) => Reflect.apply(pool, thisArg, args) as PromiseLike<unknown>, ms, `consulta [${texto}]`);
       // Consulta lenta (mais de 1 s) vai para o log da Vercel, só com o começo do texto (D71)
       const inicio = performance.now();
       const avisaLenta = <T,>(r: T) => {
@@ -133,11 +171,11 @@ function guarded(): Sql {
       });
     },
     get(_target, prop) {
-      const r = raw();
       if (prop === "begin") {
         return (...args: unknown[]) =>
-          withTimeout((r.begin as (...a: unknown[]) => PromiseLike<unknown>)(...args), TRANSACTION_TIMEOUT_MS, "transação");
+          withTimeout(raw(), (pool) => (pool.begin as (...a: unknown[]) => PromiseLike<unknown>)(...args), TRANSACTION_TIMEOUT_MS, "transação");
       }
+      const r = raw();
       const v = Reflect.get(r, prop, r);
       return typeof v === "function" ? v.bind(r) : v;
     },

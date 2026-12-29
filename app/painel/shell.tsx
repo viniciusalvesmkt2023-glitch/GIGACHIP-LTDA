@@ -14,8 +14,8 @@ const ROLE_LABEL: Record<string, string> = { owner: "Dono", admin: "Administrado
 /** Contadores do menu: pedidos prontos para ativar e linhas para bloquear/desbloquear. */
 async function menuBadges(): Promise<Record<string, number>> {
   try {
-    // As duas consultas ao mesmo tempo (cada uma é uma ida e volta ao banco)
-    const [[r], conversas] = await Promise.all([sql()<{ pedidos: number; inadimplencia: number }[]>`
+    // Todas ao mesmo tempo (cada uma é uma ida e volta ao banco)
+    const [[r], conversas, [px], [tg]] = await Promise.all([sql()<{ pedidos: number; inadimplencia: number }[]>`
       select
         (select count(*)::int from public.orders
           -- prontos há mais de 5 dias estão esperando o cliente (D69): não contam aqui
@@ -32,13 +32,13 @@ async function menuBadges(): Promise<Record<string, number>> {
         as inadimplencia`,
       // Conversas com mensagem não lida (separado: antes da migração 0018 a tabela não existe)
       unreadConversations().catch(() => 0),
+      // Pix de indicação para o dono pagar (D72; antes da migração 0028 a tabela não existe)
+      sql()<{ n: number }[]>`
+      select count(*)::int as n from public.referral_redemptions where kind = 'pix' and status = 'pedido'`.catch(() => [{ n: 0 }]),
+      // Teste grátis (D78): pedidos novos + testes que já passaram do tempo (antes da migração 0029 a tabela não existe)
+      sql()<{ n: number }[]>`
+      select count(*)::int as n from public.free_trials where status = 'novo' or (status = 'em_teste' and ends_at < now())`.catch(() => [{ n: 0 }]),
     ]);
-    // Pix de indicação para o dono pagar (D72; antes da migração 0028 a tabela não existe)
-    const [px] = await sql()<{ n: number }[]>`
-      select count(*)::int as n from public.referral_redemptions where kind = 'pix' and status = 'pedido'`.catch(() => [{ n: 0 }]);
-    // Teste grátis (D78): pedidos novos + testes que já passaram do tempo (antes da migração 0029 a tabela não existe)
-    const [tg] = await sql()<{ n: number }[]>`
-      select count(*)::int as n from public.free_trials where status = 'novo' or (status = 'em_teste' and ends_at < now())`.catch(() => [{ n: 0 }]);
     return { pedidos: r?.pedidos ?? 0, inadimplencia: r?.inadimplencia ?? 0, conversas, pix: px?.n ?? 0, teste: tg?.n ?? 0 };
   } catch {
     return {}; // contador nunca derruba a página

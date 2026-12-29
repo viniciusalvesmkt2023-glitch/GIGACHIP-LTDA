@@ -50,3 +50,12 @@ describe("gravação que pode repetir (D91)", async () => {
     expect(n).toBe(1);
   });
 });
+
+describe("conexão parada (D93)", async () => {
+  const { isStale } = await import("@/lib/server/db");
+  it("só troca se passou do tempo e não há nada em andamento", () => {
+    expect(isStale(20_000, 0, 0)).toBe(true);
+    expect(isStale(5_000, 0, 0)).toBe(false);
+    expect(isStale(60_000, 0, 1)).toBe(false);
+  });
+});

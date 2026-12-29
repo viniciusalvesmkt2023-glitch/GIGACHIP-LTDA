@@ -1258,3 +1258,19 @@ Pedidos do dono, depois de receber fotos sem EID (celular sem eSIM) e até um pr
   teste é encerrado. Pedido antigo: os números são lidos da foto na hora. Migração **0031**.
 - **Foto errada**: encerra o pedido, abre o WhatsApp pedindo outra foto e libera a pessoa para pedir de novo.
 - **WhatsApp**: um botão só, que abre a conversa já com o passo a passo do eSIM (iPhone e Android) ou do chip físico.
+
+## D93 — Painel travando: conexões com o banco (2026-12-29)
+
+O dono reclamou de o painel travar "em alguns momentos". As telas abrem em ~0,05 s no teste; a trava vinha da conexão, e as
+duas causas foram reproduzidas com um simulador entre o painel e o banco:
+
+1. **Consultas emendadas.** O pooler do Supabase (Supavisor antes da 2.10, porta 6543) não responde a consultas emendadas na
+   mesma conexão (aviso no README do postgres.js). Toda tela que faz mais consultas do que conexões abertas podia travar 6 s.
+   Agora `max_pipeline: 1`. Dentro de uma transação isso não vale: **nunca usar `Promise.all` com o `tx`**.
+2. **Conexão morta.** A Vercel congela o servidor entre os acessos e a conexão morre sem aviso. A 1ª consulta do clique (sessão)
+   era uma gravação: esperava 15 s e dava erro. Agora, sem uso há mais de 12 s, abre conexões novas; a sessão é só leitura
+   (repete sozinha), e a espera antes de repetir uma leitura caiu de 6 s para 3 s.
+
+Também: contadores do menu numa ida só, e o "tem novidade?" das Conversas saiu da fila dos cliques
+(`/painel/conversas/novidade`). Isso não troca o plano gratuito do Supabase, que tem processador compartilhado: se ainda houver
+lentidão, conferir **Integrações → Velocidade do banco** e os avisos `[db]` no log da Vercel.

@@ -44,13 +44,14 @@ type SessionRow = Staff & { session_id: string; mfa_verified: boolean; has_totp:
 async function loadSession(): Promise<SessionRow | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token || !/^[A-Za-z0-9_-]{40,60}$/.test(token)) return null;
+  // Só leitura (D93): roda em todo clique, e leitura tenta de novo sozinha se a conexão falhar.
+  // O "visto por último" não é usado em nenhuma tela: é gravado no login.
   const [row] = await sql()<SessionRow[]>`
-    update public.staff_sessions ss set last_seen_at = now()
-    from public.staff s
-    where ss.token_hash = ${sha256(token)} and ss.staff_id = s.id
-      and ss.revoked_at is null and ss.expires_at > now() and s.is_active
-    returning s.id, s.name, s.email::text as email, s.role::text as role,
-              ss.id as session_id, ss.mfa_verified, (s.totp_secret_encrypted is not null) as has_totp`;
+    select s.id, s.name, s.email::text as email, s.role::text as role,
+           ss.id as session_id, ss.mfa_verified, (s.totp_secret_encrypted is not null) as has_totp
+    from public.staff_sessions ss join public.staff s on s.id = ss.staff_id
+    where ss.token_hash = ${sha256(token)}
+      and ss.revoked_at is null and ss.expires_at > now() and s.is_active`;
   return row ?? null;
 }
 
