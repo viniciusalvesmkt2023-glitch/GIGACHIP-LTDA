@@ -3,7 +3,7 @@
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { MAX_DEVICE_ORIGINAL_BYTES, sniffDeviceImage } from "@/lib/domain/image-check";
-import { cleanDeviceIds, parseTrialInput, type TrialInput } from "@/lib/domain/teste-gratis";
+import { checkTrialDevice, cleanDeviceIds, parseTrialInput, type TrialInput } from "@/lib/domain/teste-gratis";
 import { normalizeBrMobile } from "@/lib/domain/validators";
 import { avisarTesteGratis, createTrial, trialHistory } from "@/lib/server/teste-gratis";
 
@@ -50,6 +50,10 @@ export async function pedirTesteAction(fd: FormData): Promise<PedirTesteState> {
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || null;
   // Números lidos da imagem no navegador (OCR): viram "impressão digital" para o bloqueio (D79)
   const ids = cleanDeviceIds({ eid: String(fd.get("eid") ?? ""), imeis: String(fd.get("imeis") ?? ""), iccid: String(fd.get("iccid") ?? "") });
+  // Sem EID não tem eSIM, e print do passo a passo não vale (D92). Confere aqui também, não só na tela.
+  const aparelho = checkTrialDevice(parsed.data.simType, ids);
+  if (!aparelho.ok) return { ok: false, errors: { imagem: aparelho.message } };
+  if (parsed.data.simType === "esim" && !image) return { ok: false, errors: { imagem: "Envie o print da tela do *#06#." } };
   const r = await createTrial(parsed.data, image, ip, ids);
   if (!r.ok) return r.jaTestou ? { ok: false, jaTestou: true } : { ok: false, message: r.message };
   if (!r.repetido) after(() => avisarTesteGratis(r.numero).catch((e) => console.error(`[teste grátis] aviso: ${e instanceof Error ? e.message : e}`)));

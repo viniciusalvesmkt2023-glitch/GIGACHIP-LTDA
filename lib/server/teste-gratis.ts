@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
 import { TRIAL_MAX_PER_IP_DAY, TRIAL_HOURS, trialEndsAt, type TrialDeviceIds, type TrialInput, type TrialStatus } from "@/lib/domain/teste-gratis";
-import { encryptBytes } from "./crypto";
+import { decryptField, encryptBytes, encryptField } from "./crypto";
 import { sql } from "./db";
 import { emailConfigured, renderAvisoInterno, sendEmailNow } from "./email";
 import { getAlertEmail } from "./avisos";
@@ -23,7 +23,7 @@ export type CreateTrialResult =
  */
 export async function trialHistory(phone: string, email: string): Promise<{ aberto: number | null; usado: boolean }> {
   const rows = await sql()<{ numero: string; status: TrialStatus }[]>`
-    select numero, status from public.free_trials where phone_e164 = ${phone} or email = ${email} order by created_at desc`;
+    select numero, status from public.free_trials where (phone_e164 = ${phone} or email = ${email}) and not allow_retry order by created_at desc`;
   const aberto = rows.find((r) => r.status === "novo" || r.status === "em_teste");
   return { aberto: aberto ? Number(aberto.numero) : null, usado: rows.length > 0 };
 }
@@ -46,21 +46,25 @@ export async function createTrial(
   const imageSha = image ? createHash("sha256").update(image.bytes).digest("hex") : null;
   const [mesmo] = await sql()<{ n: number }[]>`
     select count(*)::int as n from public.free_trials t
-    where (${eidHash}::text is not null and t.eid_hash = ${eidHash})
+    where not t.allow_retry and ((${eidHash}::text is not null and t.eid_hash = ${eidHash})
        or (${iccidHash}::text is not null and t.iccid_hash = ${iccidHash})
        or (cardinality(${imeiHashes}::text[]) > 0 and t.imei_hashes && ${imeiHashes}::text[])
-       or (${imageSha}::text is not null and exists (select 1 from public.free_trial_images i where i.trial_id = t.id and i.sha256 = ${imageSha}))`;
+       or (${imageSha}::text is not null and exists (select 1 from public.free_trial_images i where i.trial_id = t.id and i.sha256 = ${imageSha})))`;
   if (mesmo && mesmo.n > 0) return { ok: false, jaTestou: true, message: "já testou" };
   if (hash) {
     const [{ n }] = await sql()<{ n: number }[]>`
       select count(*)::int as n from public.free_trials where ip_hash = ${hash} and created_at > now() - interval '1 day'`;
     if (n >= TRIAL_MAX_PER_IP_DAY) return { ok: false, message: "Muitos pedidos de teste a partir desta conexão. Fale com a gente pelo WhatsApp." };
   }
+  // Números cifrados, para a equipe copiar no painel (D92)
+  const cifra = (v: string | null) => (v ? encryptField(v, env().FIELD_ENCRYPTION_KEY) : null);
   const numero = await sql().begin(async (tx) => {
     const [t] = await tx<{ id: string; numero: number }[]>`
-      insert into public.free_trials (full_name, phone_e164, email, sim_type, plan_slug, ip_hash, eid_hash, imei_hashes, iccid_hash)
+      insert into public.free_trials (full_name, phone_e164, email, sim_type, plan_slug, ip_hash, eid_hash, imei_hashes, iccid_hash,
+                                      eid_encrypted, imeis_encrypted, iccid_encrypted)
       values (${input.fullName}, ${input.phone}, ${input.email}, ${input.simType}, ${input.planSlug ?? null}, ${hash},
-              ${eidHash}, ${imeiHashes}::text[], ${iccidHash})
+              ${eidHash}, ${imeiHashes}::text[], ${iccidHash},
+              ${cifra(ids.eid)}, ${cifra(ids.imeis.join(",") || null)}, ${cifra(ids.iccid)})
       returning id, numero`;
     if (image) {
       await tx`
@@ -103,6 +107,8 @@ export type TrialRow = {
   id: string; numero: number; nome: string; phone: string; email: string; sim: "esim" | "physical"; plano: string | null;
   status: TrialStatus; msisdn: string | null; startedAt: Date | null; endsAt: Date | null; closedAt: Date | null;
   note: string | null; createdAt: Date; temImagem: boolean; antes: number; quem: string | null; identificado: boolean;
+  /** Números guardados para copiar (D92). */ temNumeros: boolean;
+  /** Encerrado porque a foto veio errada: a pessoa pode pedir de novo. */ refazer: boolean;
 };
 
 export type TrialAba = "novos" | "testando" | "finalizados";
@@ -114,14 +120,15 @@ export async function listTrials(aba: TrialAba): Promise<TrialRow[]> {
   const rows = await db<{
     id: string; numero: string; full_name: string; phone_e164: string; email: string; sim_type: "esim" | "physical"; plan_slug: string | null;
     status: TrialStatus; test_msisdn: string | null; started_at: Date | null; ends_at: Date | null; closed_at: Date | null; note: string | null;
-    created_at: Date; tem_imagem: boolean; antes: number; quem: string | null; identificado: boolean;
+    created_at: Date; tem_imagem: boolean; antes: number; quem: string | null; identificado: boolean; tem_numeros: boolean; allow_retry: boolean;
   }[]>`
     select t.id, t.numero, t.full_name, t.phone_e164, t.email, t.sim_type, t.plan_slug, t.status, t.test_msisdn, t.started_at, t.ends_at,
            t.closed_at, t.note, t.created_at,
            exists (select 1 from public.free_trial_images i where i.trial_id = t.id) as tem_imagem,
-           (select count(*)::int from public.free_trials x where (x.phone_e164 = t.phone_e164 or x.email = t.email) and x.created_at < t.created_at) as antes,
+           (select count(*)::int from public.free_trials x where (x.phone_e164 = t.phone_e164 or x.email = t.email) and x.created_at < t.created_at and not x.allow_retry) as antes,
            s.name as quem,
-           (t.eid_hash is not null or t.iccid_hash is not null or cardinality(t.imei_hashes) > 0) as identificado
+           (t.eid_hash is not null or t.iccid_hash is not null or cardinality(t.imei_hashes) > 0) as identificado,
+           (t.eid_encrypted is not null or t.imeis_encrypted is not null or t.iccid_encrypted is not null) as tem_numeros, t.allow_retry
     from public.free_trials t left join public.staff s on s.id = t.handled_by
     where t.status = any(${status})
     order by ${db.unsafe(ordem)}
@@ -130,6 +137,7 @@ export async function listTrials(aba: TrialAba): Promise<TrialRow[]> {
     id: r.id, numero: Number(r.numero), nome: r.full_name, phone: r.phone_e164, email: r.email, sim: r.sim_type, plano: r.plan_slug,
     status: r.status, msisdn: r.test_msisdn, startedAt: r.started_at, endsAt: r.ends_at, closedAt: r.closed_at, note: r.note,
     createdAt: r.created_at, temImagem: r.tem_imagem, antes: r.antes, quem: r.quem, identificado: r.identificado,
+    temNumeros: r.tem_numeros, refazer: r.allow_retry,
   }));
 }
 
@@ -140,7 +148,7 @@ export async function trialCounts(): Promise<{ novos: number; testando: number; 
       count(*) filter (where status = 'em_teste')::int as testando,
       count(*) filter (where status = 'em_teste' and ends_at < now())::int as acabaram,
       count(*) filter (where status = 'convertido' and closed_at > now() - interval '30 days')::int as convertidos30,
-      count(*) filter (where status = 'encerrado' and closed_at > now() - interval '30 days')::int as encerrados30
+      count(*) filter (where status = 'encerrado' and not allow_retry and closed_at > now() - interval '30 days')::int as encerrados30
     from public.free_trials`;
   return c;
 }
@@ -154,6 +162,18 @@ export async function readTrialImage(staffId: string, id: string, ip: string | n
     insert into public.audit_log (actor_id, action, entity, entity_id, metadata, ip)
     values (${staffId}, 'ver_imagem_teste_gratis', 'free_trials', ${id}, '{}'::jsonb, ${ip})`;
   return row;
+}
+
+/** Números do aparelho/chip para copiar (decifrados na hora) — fica na auditoria, sem os números. */
+export async function readTrialNumbers(staffId: string, id: string): Promise<TrialDeviceIds | null> {
+  const [r] = await sql()<{ eid: Uint8Array | null; imeis: Uint8Array | null; iccid: Uint8Array | null }[]>`
+    select eid_encrypted as eid, imeis_encrypted as imeis, iccid_encrypted as iccid from public.free_trials where id = ${id}`;
+  if (!r || (!r.eid && !r.imeis && !r.iccid)) return null;
+  await sql()`
+    insert into public.audit_log (actor_id, action, entity, entity_id)
+    values (${staffId}, 'ver_numeros_teste_gratis', 'free_trials', ${id})`;
+  const abre = (v: Uint8Array | null) => (v ? decryptField(v, env().FIELD_ENCRYPTION_KEY) : null);
+  return { eid: abre(r.eid), imeis: abre(r.imeis)?.split(",") ?? [], iccid: abre(r.iccid) };
 }
 
 type Acao = { ok: boolean; message: string };
@@ -201,9 +221,24 @@ export async function closeTrial(staff: Staff, id: string, note: string | null):
   const de = await situacao(id);
   if (!de) return { ok: false, message: "Pedido de teste não encontrado." };
   const feito = await sql()`
-    update public.free_trials set status = 'encerrado', closed_at = now(), note = ${note}, handled_by = ${staff.id}
+    update public.free_trials set status = 'encerrado', closed_at = now(), note = ${note}, handled_by = ${staff.id},
+        eid_encrypted = null, imeis_encrypted = null, iccid_encrypted = null
     where id = ${id} and status in ('novo', 'em_teste')`;
   if (!feito.count) return MUDOU;
   await auditar(staff, id, "teste_gratis_encerrado", de);
   return { ok: true, message: "Teste encerrado. Lembre de cancelar a linha de teste na Vivo." };
+}
+
+/** A foto veio errada (D92): encerra este pedido e deixa a pessoa pedir de novo pelo site. */
+export async function retryTrial(staff: Staff, id: string): Promise<Acao> {
+  const de = await situacao(id);
+  if (!de) return { ok: false, message: "Pedido de teste não encontrado." };
+  const feito = await sql()`
+    update public.free_trials
+    set status = 'encerrado', closed_at = now(), note = 'Foto errada: pedimos outra', allow_retry = true, handled_by = ${staff.id},
+        eid_encrypted = null, imeis_encrypted = null, iccid_encrypted = null
+    where id = ${id} and status = 'novo'`;
+  if (!feito.count) return MUDOU;
+  await auditar(staff, id, "teste_gratis_refazer", de);
+  return { ok: true, message: "Pronto: a pessoa já pode refazer o pedido no site." };
 }

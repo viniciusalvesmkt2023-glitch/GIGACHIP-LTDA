@@ -1,7 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { closeTrial, convertTrial, startTrial } from "@/lib/server/teste-gratis";
+import type { TrialDeviceIds } from "@/lib/domain/teste-gratis";
+import { closeTrial, convertTrial, readTrialNumbers, retryTrial, startTrial } from "@/lib/server/teste-gratis";
 import { requireStaff } from "@/lib/server/staff-auth";
 
 export type TesteState = { ok?: boolean; message?: string };
@@ -19,7 +20,15 @@ export async function testeGratisAction(_p: TesteState, fd: FormData): Promise<T
     r = await startTrial(me, id, num || null);
   } else if (acao === "cliente") r = await convertTrial(me, id);
   else if (acao === "encerrar") r = await closeTrial(me, id, String(fd.get("nota") ?? "").trim().slice(0, 500) || null);
+  else if (acao === "refazer") r = await retryTrial(me, id);
   else return { message: "Ação inválida." };
   if (r.ok) refresh();
   return r;
+}
+
+/** Números do aparelho/chip para copiar (D92). null = pedido antigo, sem números guardados. */
+export async function numerosTesteAction(id: string): Promise<TrialDeviceIds | null> {
+  const me = await requireStaff(["owner", "admin", "ativador"]);
+  if (!/^[0-9a-f-]{36}$/i.test(String(id))) return null;
+  return readTrialNumbers(me.id, id);
 }

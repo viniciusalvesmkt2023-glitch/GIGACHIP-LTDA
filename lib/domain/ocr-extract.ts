@@ -1,3 +1,4 @@
+import { isExemplo } from "./numeros-exemplo";
 import { checkEid, checkIccid, isValidImei, luhnIsValid } from "./validators";
 
 /**
@@ -6,7 +7,7 @@ import { checkEid, checkIccid, isValidImei, luhnIsValid } from "./validators";
  * grupos de dígitos e conferimos o dígito verificador antes de sugerir.
  * O resultado é só uma SUGESTÃO: o cliente sempre confere antes de enviar.
  */
-export type OcrFound = { imeis: string[]; eid: string | null; iccid: string | null };
+export type OcrFound = { imeis: string[]; eid: string | null; iccid: string | null; /** Print do nosso passo a passo, e não do celular da pessoa (D92). */ exemplo: boolean };
 
 /** Grupos de dígitos de cada linha (letra O confundida com zero vira 0). */
 function lineGroups(text: string): string[][] {
@@ -48,5 +49,5 @@ export function extractDeviceNumbers(text: string): OcrFound {
   }
   // EID com dígito verificador estranho só se não houver um válido
   if (!eid) eid = [...candidates].find((c) => c.length === 32 && checkEid(c).ok) ?? null;
-  return { imeis, eid, iccid };
+  return { imeis, eid, iccid, exemplo: isExemplo(text) };
 }

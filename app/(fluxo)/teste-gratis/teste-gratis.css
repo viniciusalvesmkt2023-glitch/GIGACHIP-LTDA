@@ -195,3 +195,11 @@
   align-items: center;
   gap: 6px;
 }
+/* leitura da imagem: conferência e bloqueio (D92) */
+.gc-site .tg-lendo { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: #0a6fc2; font-size: 15px; font-weight: 600; }
+.gc-site .tg-numeros { display: grid; gap: 14px; margin-top: 18px; color: #334155; font-size: 15px; line-height: 1.5; }
+.gc-site .tg-bloqueio { display: grid; gap: 12px; margin-top: 16px; padding: 18px; border: 1px solid #fecaca; border-radius: 16px; background: #fef2f2; color: #7f1d1d; font-size: 15px; line-height: 1.55; }
+.gc-site .tg-bloqueio h3 { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; line-height: 1.25; }
+.gc-site .tg-bloqueio h3 svg { flex: none; }
+.gc-site .tg-bloqueio .ck-btn { margin: 0; }
+.gc-site .tg-eid { height: auto; padding-block: 10px; line-height: 1.5; resize: none; overflow-wrap: anywhere; }

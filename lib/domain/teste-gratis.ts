@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TRIAL_HOURS } from "./teste-gratis-prazo";
+import { isExemplo } from "./numeros-exemplo";
 import { checkEid, checkIccid, isValidImei, normalizeBrMobile } from "./validators";
 
 /**
@@ -77,13 +78,68 @@ export function trialRemaining(endsAt: Date, now = new Date()): { acabou: boolea
   return ms > 0 ? { acabou: false, texto: `faltam ${t}` } : { acabou: true, texto: `acabou há ${t}` };
 }
 
-/** Mensagem pronta para a equipe abrir no WhatsApp (sem dados sensíveis). */
+const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? "";
+
+/** Primeiro contato no WhatsApp (sem dados sensíveis). */
 export function trialWhatsappText(nome: string, simType: "esim" | "physical"): string {
-  const primeiro = nome.trim().split(/\s+/)[0] ?? "";
+  const oi = `Olá, ${primeiroNome(nome)}! Aqui é da Gigachip 😊\n\nRecebemos o seu pedido de *teste grátis de ${TRIAL_HOURS} horas*`;
   return simType === "esim"
-    ? `Olá, ${primeiro}! Aqui é da Gigachip 😊 Recebemos seu pedido de teste grátis de ${TRIAL_HOURS} horas com eSIM. Já vamos preparar a sua linha e te mandar o QR Code por aqui.`
-    : `Olá, ${primeiro}! Aqui é da Gigachip 😊 Recebemos seu pedido de teste grátis de ${TRIAL_HOURS} horas com chip físico. Já vamos ativar a linha no seu chip e te aviso por aqui.`;
+    ? `${oi} com *eSIM*. Já estamos preparando a sua linha.\n\nVocê está com o celular em mãos e conectado ao *Wi-Fi*? Me avisa aqui que eu te mando o QR code e o passo a passo para instalar.`
+    : `${oi} com *chip físico*. Já estamos preparando a sua linha.\n\nVocê está com o chip em mãos? Me avisa aqui que eu ativo e te mando o passo a passo para colocar no celular.`;
 }
+
+/** Linha liberada: passo a passo para instalar o eSIM (com o QR code) ou o chip físico. */
+export function trialStepsText(nome: string, simType: "esim" | "physical"): string {
+  const nome1 = primeiroNome(nome);
+  const fim =
+    `⏱️ O teste dura *${TRIAL_HOURS} horas*, contando da hora em que a linha foi liberada.\n\n` +
+    "Deu certo? Me manda um *OK* aqui. Se travar em algum passo, me envia um print da tela que eu te ajudo.";
+  if (simType === "esim") {
+    return (
+      `📲 *${nome1}, seu eSIM de teste está pronto!*\nO QR code vai aqui na conversa.\n\n` +
+      "*Antes:* conecte no Wi-Fi e salve a imagem do QR code na galeria (ou abra em outro aparelho).\n\n" +
+      "*No iPhone*\n1. Abra Ajustes › Celular › Adicionar eSIM\n2. Toque em Usar QR Code\n3. Aponte a câmera para o QR code ou toque em Abrir Fotos e escolha a imagem\n4. Toque em Continuar até terminar\n\n" +
+      "*No Android*\n1. Abra Configurações › Conexões › Gerenciador de SIM (em alguns, Rede e internet › Chips)\n2. Toque em Adicionar eSIM e em Ler QR code\n3. Aponte a câmera para o QR code ou escolha a imagem da galeria\n4. Confirme e espere ativar\n\n" +
+      "*Para usar a internet*\nEm Dados móveis, escolha a linha nova da *Vivo* e desligue o Wi-Fi.\n\n" +
+      "⚠️ Não apague o eSIM durante o teste: o QR code pode não funcionar uma segunda vez.\n\n" +
+      fim
+    );
+  }
+  return (
+    `✅ *${nome1}, a linha de teste já está ativa no seu chip!*\n\n` +
+    "*Como instalar*\n1. Desligue o celular\n2. Solte o chip do cartão, no tamanho do seu aparelho\n3. Abra a gavetinha com a chavinha, encaixe o chip e feche\n4. Ligue o celular e espere até 2 minutos aparecer o sinal da *Vivo*\n\n" +
+    "*Para usar a internet*\nEm Dados móveis, escolha a linha da *Vivo* e desligue o Wi-Fi.\n\n" +
+    "Não apareceu sinal? Ligue e desligue o modo avião, ou reinicie o celular.\n\n" +
+    fim
+  );
+}
+
+/** A foto veio errada: pede outra e manda o link para refazer o pedido. */
+export function trialRetryText(nome: string, simType: "esim" | "physical", link: string): string {
+  const comeco = `Olá, ${primeiroNome(nome)}! Aqui é da Gigachip 😊\n\n`;
+  return simType === "esim"
+    ? `${comeco}A imagem que chegou no seu pedido de teste não mostra os números do *seu celular*.\n\nPara liberar, faça assim:\n1. Abra o app de *ligações* do seu celular\n2. Digite *#06#\n3. Tire um print da tela que abrir (com *EID* e *IMEI*)\n4. Refaça o pedido aqui: ${link}\n\nSe não aparecer *EID*, o seu celular não aceita eSIM. Nesse caso, escolha *chip físico*.`
+    : `${comeco}Na foto que chegou no seu pedido de teste não dá para ver o número do *chip*.\n\nTire uma foto nítida do *verso da embalagem*, onde aparece o número que começa com *8955*, e refaça o pedido aqui: ${link}`;
+}
+
+/** Texto do botão "Copiar tudo" do painel. */
+export function trialNumbersText(n: TrialDeviceIds): string {
+  return [n.eid && `EID: ${n.eid}`, ...n.imeis.map((i, k) => `IMEI${k ? k + 1 : ""}: ${i}`), n.iccid && `ICCID: ${n.iccid}`].filter(Boolean).join("\n");
+}
+
+/**
+ * Confere os números do aparelho antes de aceitar o pedido (D92). No eSIM, sem EID não tem teste:
+ * celular que não mostra EID não aceita eSIM. Print do nosso passo a passo também é recusado.
+ */
+export function checkTrialDevice(simType: "esim" | "physical", ids: TrialDeviceIds): { ok: true } | { ok: false; message: string } {
+  if (isExemplo([...ids.imeis, ids.iccid ?? ""].join(" "))) return { ok: false, message: TRIAL_EXAMPLE_IMAGE };
+  if (simType === "physical") return { ok: true };
+  if (!ids.eid) return { ok: false, message: "Não encontramos o EID do seu aparelho. Sem EID, o celular não aceita eSIM." };
+  if (!ids.imeis.length) return { ok: false, message: "Falta o IMEI do seu aparelho. São os 15 números que aparecem na tela do *#06#." };
+  return { ok: true };
+}
+
+export const TRIAL_EXAMPLE_IMAGE = "Essa imagem é o exemplo do nosso passo a passo. Envie a do seu próprio aparelho.";
 
 /** Números do aparelho/chip lidos da imagem (OCR no navegador): só os que passam na conferência. */
 export type TrialDeviceIds = { eid: string | null; imeis: string[]; iccid: string | null };

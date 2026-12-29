@@ -1244,3 +1244,17 @@ O envio continua de onde parou (não cria outro contrato), mas só depois de 15 
 - a gravação de cada etapa da Clicksign é **repetida na hora**, até 3 vezes, se a conexão cair — inclusive a que marca
   o contrato como enviado, para não repetir o e-mail ao cliente;
 - se ainda assim falhar, continua em **1 minuto** e **não gasta** uma das 6 tentativas; o painel explica em português.
+
+## D92 — Teste grátis: conferência da foto, números para copiar e passo a passo (2026-12-29)
+
+Pedidos do dono, depois de receber fotos sem EID (celular sem eSIM) e até um print do nosso passo a passo:
+
+- **Sem EID não passa** no eSIM: a imagem é lida na hora e a pessoa vê "Não encontramos o EID do seu aparelho", com o
+  caminho para o chip físico. Se o celular mostra o EID e a leitura falhou, ela pode digitar. No eSIM saiu a opção de mandar
+  a imagem depois. O servidor confere de novo.
+- **Print do passo a passo** é recusado: os números de exemplo ficam em `lib/domain/numeros-exemplo.ts` (o desenho usa os
+  mesmos), e a tela do guia ganhou a etiqueta "Exemplo". O IMEI de exemplo também é recusado na ativação paga.
+- **Copiar os números** no painel (dono, administrador e ativador; fica na auditoria). Ficam cifrados e são apagados quando o
+  teste é encerrado. Pedido antigo: os números são lidos da foto na hora. Migração **0031**.
+- **Foto errada**: encerra o pedido, abre o WhatsApp pedindo outra foto e libera a pessoa para pedir de novo.
+- **WhatsApp**: primeiro contato e, separado, o passo a passo do eSIM (iPhone e Android) ou do chip físico.

@@ -46,3 +46,8 @@
 .tg2-msg.is-ok { color: #15803d; }
 .tg2-msg.is-err { color: #b91c1c; }
 .tg2-id { padding: 2px 9px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 800; }
+.tg2-btn.is-passos { border-color: #bae6fd; background: #f0f9ff; color: #075985; }
+.tg2-numeros { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #e6ebf1; border-radius: 14px; background: #f8fafc; }
+.tg2-numeros > div:not(.tg2-linha) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tg2-numeros small { width: 92px; color: #64748b; font-size: 12.5px; font-weight: 700; }
+.tg2-numeros code { flex: 1; min-width: 0; color: #0f172a; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }

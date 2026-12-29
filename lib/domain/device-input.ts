@@ -1,3 +1,4 @@
+import { isExemplo } from "./numeros-exemplo";
 import { checkEid, checkIccid, isValidImei, onlyDigits } from "./validators";
 
 export type DeviceInput = {
@@ -25,6 +26,8 @@ export function parseDeviceForm(
   const imeiRaw = onlyDigits(data.imei ?? "");
   const imei = imeiRaw || simType === "esim" ? imeiRaw : null;
   if (imei !== null && !isValidImei(imei)) errors.imei = "IMEI inválido. Confira os 15 números que aparecem ao digitar *#06#.";
+
+  else if (imei !== null && isExemplo(imei)) errors.imei = "Este IMEI é o do exemplo do passo a passo. Digite *#06# no seu celular e envie os números dele.";
 
   const warnings: DeviceInput["warnings"] = [];
   let eid: string | null = null;

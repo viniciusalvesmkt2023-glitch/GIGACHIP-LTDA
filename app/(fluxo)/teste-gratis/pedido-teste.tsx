@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { AlertTriangle, ArrowRight, Check, Clock, Copy, Cpu, ImageUp, LoaderCircle, MessageCircle, QrCode } from "lucide-react";
-import { parseTrialInput, TRIAL_ACTIVATION_HOURS, TRIAL_ALREADY_USED, TRIAL_HOURS, type TrialInput } from "@/lib/domain/teste-gratis";
+import { checkTrialDevice, cleanDeviceIds, parseTrialInput, TRIAL_ACTIVATION_HOURS, TRIAL_ALREADY_USED, TRIAL_HOURS, type TrialInput } from "@/lib/domain/teste-gratis";
+import { checkEid } from "@/lib/domain/validators";
 import { whatsappLink } from "@/components/whatsapp";
 import { CelularGuia, detectarSistema, type Sistema } from "../ativacao/esim-guia";
 import { ERRO_IMAGEM, imagemParaEnviar, PASSOS_ESIM, readNumbers, VersoChip } from "../ativacao/registro";
 import { checarTesteAction, pedirTesteAction, type PedirTesteState } from "./actions";
 
 type Erros = Partial<Record<keyof TrialInput | "form" | "imagem", string>>;
+/** Como foi a leitura da imagem. "sem-eid": leu os números, mas não há EID (celular sem eSIM). */
+type Leitura = "nenhuma" | "lendo" | "ok" | "sem-eid" | "nada" | "exemplo";
 type Plano = { slug: string; nome: string };
 
 const semAssinatura = () => () => {};
@@ -66,7 +69,7 @@ function Imagem({ rotulo, erro, onPronta }: { rotulo: string; erro?: string; onP
           <span className="ac-upload-body">
             <strong>{estado.nome}</strong>
             <span className="ac-read-ok">
-              <Check size={14} /> Imagem pronta para enviar
+              <Check size={14} /> Imagem escolhida
             </span>
             <span className="ac-upload-change">Trocar imagem</span>
           </span>
@@ -114,11 +117,38 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
   const [resultado, setResultado] = useState<Extract<PedirTesteState, { ok: true }> | null>(null);
   const [pending, start] = useTransition();
   const [bloqueado, setBloqueado] = useState(false);
-  // Leitura dos números do print/foto no navegador (OCR): vira "impressão digital" contra pedido repetido (D79)
-  const leitura = useRef<Promise<{ imeis: string[]; eid: string | null; iccid: string | null } | null> | null>(null);
-  const escolherImagem = (f: File | null) => {
+  // Leitura dos números do print/foto no navegador (OCR). Serve para o bloqueio de pedido repetido (D79),
+  // para barrar celular sem EID e print do passo a passo, e para a equipe copiar no painel (D92)
+  const [leitura, setLeitura] = useState<Leitura>("nenhuma");
+  const [numeros, setNumeros] = useState({ eid: "", imei: "", iccid: "" });
+  const [outrosImeis, setOutrosImeis] = useState<string[]>([]);
+  const [digitar, setDigitar] = useState(false);
+  const [eidEstranho, setEidEstranho] = useState<string | null>(null);
+  const vez = useRef(0);
+  const escolherImagem = async (f: File | null) => {
+    const minha = ++vez.current;
     setArquivo(f);
-    leitura.current = f ? readNumbers(f).catch(() => null) : null;
+    setNumeros({ eid: "", imei: "", iccid: "" });
+    setOutrosImeis([]);
+    setDigitar(false);
+    setErros({});
+    if (!f) return setLeitura("nenhuma");
+    setLeitura("lendo");
+    const lido = await Promise.race([readNumbers(f).catch(() => null), new Promise<null>((ok) => window.setTimeout(() => ok(null), 30_000))]);
+    if (minha !== vez.current) return; // já trocou a imagem
+    if (lido?.exemplo) return setLeitura("exemplo");
+    setNumeros({ eid: lido?.eid ?? "", imei: lido?.imeis[0] ?? "", iccid: lido?.iccid ?? "" });
+    setOutrosImeis(lido?.imeis.slice(1) ?? []);
+    if (dados.simType === "physical") return setLeitura(lido?.iccid ? "ok" : "nada");
+    setLeitura(lido?.eid ? "ok" : lido?.imeis.length ? "sem-eid" : "nada");
+  };
+  /** Celular sem eSIM: volta para a 1ª etapa já no chip físico (a pessoa precisa aceitar de novo o aviso do chip). */
+  const irParaChipFisico = () => {
+    void escolherImagem(null);
+    setPasso(1);
+    setDados((d) => ({ ...d, simType: "physical", aceite: false }));
+    setEtapa(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const detectado = useSyncExternalStore(semAssinatura, detectarSistema, () => "android" as Sistema);
   const [os, setOs] = useState<Sistema | null>(null);
@@ -131,6 +161,10 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
     setErros((e) => (e[k as keyof Erros] || e.form ? { ...e, [k]: undefined, form: undefined } : e));
   };
   const esim = dados.simType === "esim";
+  const mudarNumero = (k: keyof typeof numeros, v: string) => {
+    setNumeros((n) => ({ ...n, [k]: v.replace(/[^\d ]/g, "") }));
+    setErros((e) => (e.form ? { ...e, form: undefined } : e));
+  };
 
   const validar = () => {
     const { fullName, phone, email, simType, planSlug } = dados;
@@ -145,6 +179,18 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
 
   const enviar = (semImagem: boolean) => {
     if (!semImagem && !arquivo) return setErros({ imagem: esim ? "Escolha o print da tela do *#06#." : "Escolha a foto do verso do chip." });
+    if (!semImagem && leitura === "exemplo") return;
+    const ids = cleanDeviceIds({ eid: numeros.eid, imeis: [numeros.imei, ...outrosImeis].join(","), iccid: numeros.iccid });
+    if (!semImagem && esim) {
+      const c = checkTrialDevice("esim", ids);
+      if (!c.ok) return setErros({ form: c.message });
+      // EID com o dígito verificador estranho: quase sempre é um número lido errado. Pede para conferir uma vez.
+      if (!checkEid(ids.eid!).checksumOk && eidEstranho !== ids.eid) {
+        setEidEstranho(ids.eid);
+        return setErros({ form: "O EID parece ter algum número trocado. Compare com o print, corrija e envie. Se estiver igual, toque em enviar de novo." });
+      }
+    }
+    if (!semImagem && !esim && numeros.iccid.trim() && !ids.iccid) return setErros({ form: "O número do chip tem 19 ou 20 números e começa com 8955. Confira na embalagem." });
     const fd = new FormData();
     fd.set("fullName", dados.fullName);
     fd.set("phone", dados.phone);
@@ -155,13 +201,10 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
     fd.set("site", dados.site);
     if (!semImagem && arquivo) fd.set("imagem", arquivo);
     start(async () => {
-      if (!semImagem && leitura.current) {
-        const lido = await Promise.race([leitura.current, new Promise<null>((ok) => window.setTimeout(() => ok(null), 9000))]);
-        if (lido) {
-          fd.set("eid", lido.eid ?? "");
-          fd.set("imeis", lido.imeis.join(","));
-          fd.set("iccid", lido.iccid ?? "");
-        }
+      if (!semImagem) {
+        fd.set("eid", ids.eid ?? "");
+        fd.set("imeis", ids.imeis.join(","));
+        fd.set("iccid", ids.iccid ?? "");
       }
       const r = await pedirTesteAction(fd);
       if (!r.ok && r.jaTestou) {
@@ -426,8 +469,67 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
             <div>
               <h2 className="eg-title mt-6">Agora envie o print</h2>
               <p className="eg-desc">Escolha na galeria o print da tela com o EID e o IMEI.</p>
-              <Imagem rotulo="Escolher o print" erro={erros.imagem} onPronta={(f) => escolherImagem(f)} />
-              <Enviar pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setPasso(PASSOS_ESIM.length)} />
+              <Imagem rotulo="Escolher o print" erro={erros.imagem} onPronta={(f) => void escolherImagem(f)} />
+              {leitura === "lendo" && <Lendo />}
+              {leitura === "exemplo" && (
+                <Bloqueio titulo="Essa imagem é do nosso passo a passo">
+                  <p>
+                    Os números dela são só um exemplo. Precisamos dos números do <b>seu celular</b>: abra o app de ligações, digite{" "}
+                    <b>*#06#</b> e tire o print da tela que abrir.
+                  </p>
+                  <button type="button" className="ck-back" onClick={() => setPasso(1)}>
+                    Ver como fazer
+                  </button>
+                </Bloqueio>
+              )}
+              {leitura === "sem-eid" && !digitar && (
+                <Bloqueio titulo="Não encontramos o EID do seu aparelho">
+                  <p>
+                    O EID é o número que permite usar eSIM. Se ele não aparece quando você digita *#06#, o seu celular{" "}
+                    <b>não aceita eSIM</b>, e o teste precisa ser com chip físico.
+                  </p>
+                  <button type="button" className="ck-btn" onClick={irParaChipFisico}>
+                    Testar com chip físico <ArrowRight size={18} />
+                  </button>
+                  <button type="button" className="ck-back" onClick={() => setDigitar(true)}>
+                    Meu celular mostra o EID
+                  </button>
+                </Bloqueio>
+              )}
+              {(leitura === "ok" || leitura === "nada" || digitar) && (
+                <div className="tg-numeros">
+                  <p>
+                    {leitura === "ok" ? (
+                      <b>Confira se os números estão iguais aos do seu print:</b>
+                    ) : (
+                      <>
+                        <b>{leitura === "nada" ? "Não conseguimos ler os números." : "Digite o EID que aparece no seu celular."}</b> Digite olhando a
+                        tela do *#06#, ou envie um print mais nítido. Se não aparecer EID, o seu celular não aceita eSIM.
+                      </>
+                    )}
+                  </p>
+                  <Campo label="EID" dica="32 números, começa com 89.">
+                    <textarea rows={2} className="ck-input tg-eid font-mono" inputMode="numeric" maxLength={42} value={numeros.eid} onChange={(e) => mudarNumero("eid", e.target.value)} />
+                  </Campo>
+                  <Campo label="IMEI" dica="15 números.">
+                    <input className="ck-input font-mono" inputMode="numeric" maxLength={20} value={numeros.imei} onChange={(e) => mudarNumero("imei", e.target.value)} />
+                  </Campo>
+                  {leitura !== "ok" && (
+                    <button type="button" className="tg-depois" onClick={irParaChipFisico}>
+                      Não aparece EID: quero testar com chip físico
+                    </button>
+                  )}
+                </div>
+              )}
+              {leitura === "nenhuma" || leitura === "ok" || leitura === "nada" || digitar ? (
+                <Enviar pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setPasso(PASSOS_ESIM.length)} />
+              ) : (
+                <div className="ck-actions">
+                  <button type="button" className="ck-back" onClick={() => setPasso(PASSOS_ESIM.length)}>
+                    Voltar
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -453,15 +555,60 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
             </div>
             <VersoChip />
           </div>
-          <Imagem rotulo="Escolher a foto do chip" erro={erros.imagem} onPronta={(f) => escolherImagem(f)} />
-          <Enviar pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setEtapa(1)} />
+          <Imagem rotulo="Escolher a foto do chip" erro={erros.imagem} onPronta={(f) => void escolherImagem(f)} />
+          {leitura === "lendo" && <Lendo />}
+          {leitura === "exemplo" && (
+            <Bloqueio titulo="Essa imagem é do nosso passo a passo">
+              <p>
+                O número dela é só um exemplo. Tire uma foto do verso da embalagem do <b>seu chip</b>, onde aparece o número que começa com 8955.
+              </p>
+            </Bloqueio>
+          )}
+          {(leitura === "ok" || leitura === "nada") && (
+            <div className="tg-numeros">
+              <label className="ck-field">
+                <span className="ck-label">Número do chip</span>
+                <input className="ck-input font-mono" inputMode="numeric" maxLength={26} value={numeros.iccid} onChange={(e) => mudarNumero("iccid", e.target.value)} />
+                <span className="ck-hint">
+                  {leitura === "ok" ? "Confira se está igual ao da embalagem." : "Não conseguimos ler sozinhos. Se puder, digite: 19 ou 20 números, começa com 8955."}
+                </span>
+              </label>
+            </div>
+          )}
+          {leitura !== "lendo" && leitura !== "exemplo" && (
+            <Enviar pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setEtapa(1)} podeDepois />
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function Enviar({ pending, erro, onEnviar, onVoltar }: { pending: boolean; erro?: string; onEnviar: (semImagem: boolean) => void; onVoltar: () => void }) {
+function Lendo() {
+  return (
+    <p className="tg-lendo" role="status">
+      <LoaderCircle size={18} className="animate-spin" /> Lendo os números da imagem… leva alguns segundos.
+    </p>
+  );
+}
+
+/** A imagem não serve para o teste: explica o motivo e o que fazer. */
+function Bloqueio({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div className="tg-bloqueio" role="alert">
+      <h3>
+        <AlertTriangle size={20} /> {titulo}
+      </h3>
+      {children}
+    </div>
+  );
+}
+
+function Enviar({ pending, erro, onEnviar, onVoltar, podeDepois = false }: {
+  pending: boolean; erro?: string; onEnviar: (semImagem: boolean) => void; onVoltar: () => void;
+  /** Mandar a imagem depois só vale no chip físico: no eSIM o EID precisa ser conferido antes (D92). */
+  podeDepois?: boolean;
+}) {
   return (
     <>
       {erro && <p className="ck-error">{erro}</p>}
@@ -487,9 +634,11 @@ function Enviar({ pending, erro, onEnviar, onVoltar }: { pending: boolean; erro?
           )}
         </button>
       </div>
-      <button type="button" className="tg-depois" onClick={() => onEnviar(true)} disabled={pending}>
-        Não consigo agora — enviar o pedido e mandar a imagem depois pelo WhatsApp
-      </button>
+      {podeDepois && (
+        <button type="button" className="tg-depois" onClick={() => onEnviar(true)} disabled={pending}>
+          Não consigo agora — enviar o pedido e mandar a imagem depois pelo WhatsApp
+        </button>
+      )}
     </>
   );
 }

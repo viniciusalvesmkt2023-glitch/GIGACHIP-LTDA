@@ -3235,6 +3235,21 @@ html[data-tema="escuro"] .tg2-id {
     background: #1f2a39;
     color: #67b293
 }
+html[data-tema="escuro"] .tg2-btn.is-passos {
+    border-color: #314c59;
+    background: #202a3a;
+    color: #77b0da
+}
+html[data-tema="escuro"] .tg2-numeros {
+    border: 1px solid #384354;
+    background: #1e2938
+}
+html[data-tema="escuro"] .tg2-numeros small {
+    color: #8d9cb0
+}
+html[data-tema="escuro"] .tg2-numeros code {
+    color: #bec8df
+}
 
 /* ---- ajustes feitos à mão (fundo da página, Tailwind e campos) ---- */
 html[data-tema="escuro"] {

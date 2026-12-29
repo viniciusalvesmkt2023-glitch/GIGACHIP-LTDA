@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { cleanDeviceIds, parseTrialInput, trialEndsAt, trialRemaining, trialWhatsappText } from "@/lib/domain/teste-gratis";
+import { EXEMPLO_IMEIS, isExemplo } from "@/lib/domain/numeros-exemplo";
+import { extractDeviceNumbers } from "@/lib/domain/ocr-extract";
+import { checkTrialDevice, cleanDeviceIds, parseTrialInput, trialEndsAt, trialNumbersText, trialRemaining, trialRetryText, trialStepsText, trialWhatsappText } from "@/lib/domain/teste-gratis";
 
 const ok = { fullName: "  Maria   da Silva ", phone: "(88) 99999-0000", email: "Maria@Exemplo.com", simType: "esim", planSlug: "", aceite: "sim" };
 
@@ -54,5 +56,33 @@ describe("cleanDeviceIds", () => {
   });
   it("descarta lixo", () => {
     expect(cleanDeviceIds({ eid: "123", imeis: "", iccid: "777" })).toEqual({ eid: null, imeis: [], iccid: null });
+  });
+});
+
+describe("conferência do aparelho (D92)", () => {
+  const eid = "89049032007008882600118236548765";
+  const imeis = ["490154203237518"];
+  it("eSIM precisa de EID e IMEI", () => {
+    expect(checkTrialDevice("esim", { eid, imeis, iccid: null }).ok).toBe(true);
+    expect(checkTrialDevice("esim", { eid: null, imeis, iccid: null })).toMatchObject({ ok: false, message: expect.stringContaining("EID") });
+    expect(checkTrialDevice("esim", { eid, imeis: [], iccid: null }).ok).toBe(false);
+    expect(checkTrialDevice("physical", { eid: null, imeis: [], iccid: null }).ok).toBe(true);
+  });
+  it("reconhece o print do passo a passo, mesmo com número lido errado", () => {
+    const print = "EID\n\n8904 9032 0000\nIMEI\n\n35 209900\n176148 1\n\nIMEI2\n\n35 209900\n176149 9";
+    expect(extractDeviceNumbers(print)).toMatchObject({ exemplo: true, eid: null });
+    expect(isExemplo("IMEI 35 209980 176148 1")).toBe(true);
+    expect(isExemplo("Passo 3 de 4")).toBe(true);
+    expect(checkTrialDevice("esim", { eid, imeis: [EXEMPLO_IMEIS[1]], iccid: null }).ok).toBe(false);
+  });
+  it("não confunde com um celular de verdade", () => {
+    expect(extractDeviceNumbers(`EID ${eid}\nIMEI 490154203237518`)).toMatchObject({ exemplo: false, eid, imeis });
+    expect(isExemplo("8955 1093 1234 5678 901")).toBe(false);
+  });
+  it("mensagens e texto para copiar", () => {
+    expect(trialStepsText("Maria da Silva", "esim")).toContain("Adicionar eSIM");
+    expect(trialStepsText("Maria da Silva", "physical")).toContain("gavetinha");
+    expect(trialRetryText("Maria da Silva", "esim", "https://x/teste-gratis/pedir")).toContain("https://x/teste-gratis/pedir");
+    expect(trialNumbersText({ eid, imeis: [...imeis, "2"], iccid: null })).toBe(`EID: ${eid}\nIMEI: 490154203237518\nIMEI2: 2`);
   });
 });

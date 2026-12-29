@@ -1,5 +1,6 @@
 "use client";
 
+import { EXEMPLO_IMEIS, imeiComEspacos } from "@/lib/domain/numeros-exemplo";
 import { useEffect, useState } from "react";
 import { Phone, Pointer } from "lucide-react";
 
@@ -77,6 +78,7 @@ function Teclado() {
 function TelaRegistro({ os }: { os: Sistema }) {
   return (
     <div className="dm-info">
+      <span className="dm-exemplo">Exemplo</span>
       <p className="dm-info-title">{os === "ios" ? "Informações do Aparelho" : "IMEI"}</p>
       <div className="dm-info-row" style={{ animationDelay: "0.2s" }}>
         <small>EID</small>
@@ -84,11 +86,11 @@ function TelaRegistro({ os }: { os: Sistema }) {
       </div>
       <div className="dm-info-row" style={{ animationDelay: "0.6s" }}>
         <small>IMEI</small>
-        <b>35 209900 176148 1</b>
+        <b>{imeiComEspacos(EXEMPLO_IMEIS[0])}</b>
       </div>
       <div className="dm-info-row" style={{ animationDelay: "1s" }}>
         <small>IMEI2</small>
-        <b>35 209900 176149 9</b>
+        <b>{imeiComEspacos(EXEMPLO_IMEIS[1])}</b>
       </div>
       <span className="dm-info-ok">OK</span>
     </div>

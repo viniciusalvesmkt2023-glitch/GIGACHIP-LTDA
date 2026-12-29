@@ -12,7 +12,7 @@ const ICCID = withLuhn("895510000000000001");
 describe("leitura dos números no print", () => {
   it("print típico de iPhone (rótulos + número com espaços)", () => {
     const text = `IMEI\n${IMEI1.slice(0, 2)} ${IMEI1.slice(2, 8)} ${IMEI1.slice(8, 14)} ${IMEI1.slice(14)}\nEID\n${EID}\nOK`;
-    expect(extractDeviceNumbers(text)).toEqual({ imeis: [IMEI1], eid: EID, iccid: null });
+    expect(extractDeviceNumbers(text)).toEqual({ imeis: [IMEI1], eid: EID, iccid: null, exemplo: false });
   });
 
   it("Android com dois IMEIs e EID quebrado em duas linhas", () => {
@@ -50,6 +50,6 @@ describe("leitura dos números no print", () => {
   });
 
   it("texto sem números", () => {
-    expect(extractDeviceNumbers("Configurações\nSobre")).toEqual({ imeis: [], eid: null, iccid: null });
+    expect(extractDeviceNumbers("Configurações\nSobre")).toEqual({ imeis: [], eid: null, iccid: null, exemplo: false });
   });
 });
