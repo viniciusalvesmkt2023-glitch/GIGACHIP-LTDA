@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { buildTemplateComponents, findTemplate, normalizeTemplates, renderMessageBody, validateVariables, type InboxTemplate, type VariableValues } from "@/lib/domain/whatsapp-templates";
 import { whatsapp, whatsappConfigured, WhatsAppError } from "@/lib/integrations/whatsapp/client";
 import {
@@ -377,6 +378,27 @@ export async function approvedTemplates(force = false): Promise<InboxTemplate[]>
   const list = normalizeTemplates(await whatsapp.listTemplates()).filter((t) => !isFunnelTemplate(t.name));
   templatesCache = { at: Date.now(), list };
   return list;
+}
+
+/**
+ * Modelos para mostrar na tela (D93): se a lista guardada já venceu, mostra ela mesma na hora e busca
+ * a nova depois de responder, para a conversa não abrir devagar esperando a Meta.
+ */
+export async function templatesForScreen(): Promise<InboxTemplate[]> {
+  if (!templatesCache) {
+    // 1ª vez: espera no máximo 3 s (a busca continua e fica guardada para a próxima)
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const demora = new Promise<never>((_, falha) => {
+      t = setTimeout(() => falha(new Error("a Meta está demorando para responder. Atualize a tela em instantes.")), 3_000);
+    });
+    const busca = approvedTemplates();
+    busca.catch(() => undefined);
+    return Promise.race([busca, demora]).finally(() => clearTimeout(t));
+  }
+  if (Date.now() - templatesCache.at >= 5 * 60_000) {
+    after(() => approvedTemplates().catch((e: unknown) => console.error(`[whatsapp] modelos: ${e instanceof Error ? e.message : String(e)}`)));
+  }
+  return templatesCache.list;
 }
 
 /** Envia um modelo aprovado (funciona fora da janela de 24 h). */

@@ -1272,5 +1272,5 @@ duas causas foram reproduzidas com um simulador entre o painel e o banco:
    (repete sozinha), e a espera antes de repetir uma leitura caiu de 6 s para 3 s.
 
 Também: contadores do menu numa ida só, e o "tem novidade?" das Conversas saiu da fila dos cliques
-(`/painel/conversas/novidade`). Isso não troca o plano gratuito do Supabase, que tem processador compartilhado: se ainda houver
+(`/painel/conversas/novidade`). A lista de modelos da Meta aparece da memória e é atualizada por trás. Isso não troca o plano gratuito do Supabase, que tem processador compartilhado: se ainda houver
 lentidão, conferir **Integrações → Velocidade do banco** e os avisos `[db]` no log da Vercel.

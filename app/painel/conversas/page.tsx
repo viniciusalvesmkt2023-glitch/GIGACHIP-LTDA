@@ -9,7 +9,7 @@ import { FILTROS } from "@/lib/domain/wa-situacao";
 import { funnelLabel } from "@/lib/domain/funis";
 import { formatBRL } from "@/lib/domain/money";
 import {
-  answeredOpenIds, approvedTemplates, conversationCounts, getConversation, listConversations, listQuickReplies, markConversationRead, TAB_STATE,
+  answeredOpenIds, conversationCounts, getConversation, listConversations, listQuickReplies, markConversationRead, TAB_STATE, templatesForScreen,
 } from "@/lib/server/whatsapp";
 import type { InboxTemplate } from "@/lib/domain/whatsapp-templates";
 import { PanelLoading, PanelShell } from "../shell";
@@ -90,7 +90,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/conv
   const rapidas = conv?.status === "aberta" ? await listQuickReplies().catch(() => []) : [];
   if (conv?.status === "aberta" && configured) {
     try {
-      templates = await approvedTemplates();
+      templates = await templatesForScreen();
     } catch (e) {
       templatesError = `Não consegui ler os modelos da Meta: ${e instanceof Error ? e.message : String(e)}`;
     }
