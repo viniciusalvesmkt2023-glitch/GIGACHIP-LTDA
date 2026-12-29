@@ -64,8 +64,8 @@ export function checkoutInputSchema(today: Date = new Date()) {
           return e164;
         }),
       simType: z.enum(["esim", "physical"], { message: "Escolha eSIM ou chip físico." }),
-      // Só PIX nas compras novas; quem já paga no cartão continua igual.
-      billingType: z.enum(["pix"], { message: "O pagamento é por PIX." }),
+      // Pix pelo Asaas; cartão pelo Mercado Pago, se estiver ligado (D94 — o servidor confere)
+      billingType: z.enum(["pix", "credit_card"], { message: "Escolha PIX ou cartão de crédito." }),
       whatsappOptIn: checked,
       /** Watch TV junto (D44): só se o cliente marcou. */
       watchTv: checked,

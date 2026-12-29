@@ -28,7 +28,7 @@ describe("colunas da planilha", () => {
   });
   it("forma de pagamento", () => {
     expect(paymentMethodText("pix")).toBe("PIX Asaas");
-    expect(paymentMethodText("credit_card")).toBe("Cartão Asaas");
+    expect(paymentMethodText("credit_card")).toBe("Cartão");
   });
   it("valores em reais", () => {
     expect(parseMoneyToCents("R$ 30,00")).toBe(3000);

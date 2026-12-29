@@ -1,11 +1,12 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { customerWithActiveLine, requestRedemption } from "@/lib/server/indicacao";
 import { avisarPixPedido } from "@/lib/server/avisos";
+import { trocarCartao, type EnvioCartao } from "@/lib/server/cartao";
 import { asaas } from "@/lib/integrations/asaas/client";
 import { ACCESS_COOKIE, currentOrderId } from "@/lib/server/customer-access";
 import { faturaDoPedido } from "@/lib/server/customer-area";
@@ -39,6 +40,18 @@ export async function trocarPedidoAction(fd: FormData): Promise<void> {
 }
 
 export type PixState = { ok?: boolean; message?: string; payload?: string; image?: string; invoiceUrl?: string | null };
+
+/** Troca o cartão da mensalidade do PRÓPRIO pedido (D94). Só chega aqui o token de uso único. */
+export async function trocarCartaoAction(token: string, aparelho: string | null): Promise<EnvioCartao> {
+  const orderId = await currentOrderId();
+  if (!orderId) return { ok: false, message: "Seu acesso expirou. Entre de novo." };
+  const h = await headers();
+  return trocarCartao(orderId, {
+    token: String(token),
+    device: typeof aparelho === "string" ? aparelho : null,
+    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
+  });
+}
 
 /** PIX de uma fatura do PRÓPRIO pedido (confere o dono antes de pedir ao Asaas). */
 export async function pixDaFaturaAction(paymentId: string): Promise<PixState> {

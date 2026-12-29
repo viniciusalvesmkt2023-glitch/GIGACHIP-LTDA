@@ -55,7 +55,7 @@ async function candidates(step: FunnelStep, enabledAt: Date, limit: number): Pro
       select o.id as order_id, o.customer_id, o.code, o.plan_snapshot->>'name' as plan_name, o.sim_type::text as sim_type,
              o.status::text as status, o.device_status::text as device_status, ct.status::text as contract_status,
              case ${step.base}::text
-               when 'pedido_criado' then (select p.created_at from public.payments p where p.order_id = o.id and p.is_first_payment)
+               when 'pedido_criado' then (select p.created_at from public.payments p where p.order_id = o.id and p.is_first_payment and p.provider = 'asaas')
                when 'pedido_expirou' then case when o.status = 'expirado' then o.expires_at end
                when 'pagou' then o.paid_at
                when 'contrato_enviado' then ct.sent_at

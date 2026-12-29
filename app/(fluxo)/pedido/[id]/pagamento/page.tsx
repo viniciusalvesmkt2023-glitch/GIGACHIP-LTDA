@@ -24,13 +24,15 @@ import { whatsappOficialLink } from "@/components/whatsapp";
 import { formatBRL } from "@/lib/domain/money";
 import { asaas, AsaasError } from "@/lib/integrations/asaas/client";
 import { getPaymentView, type PaymentView } from "@/lib/server/payments";
+import { env } from "@/lib/server/env";
+import { PagarCartao } from "./pagar-cartao";
 import { LinhaPedido } from "../../../linha-pedido";
 import { CopyButton, PaymentStatusWatcher } from "./payment-status";
 
 export const metadata: Metadata = { title: "Pagamento", robots: { index: false } };
 
 /*
- * Pagamento (desenhado no Lovable). A confirmação NUNCA vem desta tela: só do webhook do Asaas
+ * Pagamento (desenhado no Lovable). A confirmação NUNCA vem desta tela: só do webhook do Asaas ou do Mercado Pago
  * (a tela só consulta o status e avança sozinha quando o pagamento é confirmado).
  */
 
@@ -103,35 +105,52 @@ async function Pix({ paymentId, invoiceUrl }: { paymentId: string; invoiceUrl: s
   );
 }
 
-function Cartao({ invoiceUrl }: { invoiceUrl: string | null }) {
+/** Cartão (D94): campos do Mercado Pago dentro da nossa página; cobra todo mês sozinho. */
+function Cartao({ orderId, view }: { orderId: string; view: PaymentView }) {
+  const publicKey = env().MERCADOPAGO_PUBLIC_KEY;
+  const valor = formatBRL(view.amountCents);
+  if (view.cartao === "confirmando") {
+    return (
+      <div className="pg-pix-wrap">
+        <p className="ck-sub ac-sub-big">
+          <Check size={18} className="mr-1 inline" /> Recebemos o seu cartão. O Mercado Pago está confirmando a cobrança de <b>{valor}</b>.
+        </p>
+        <p className="ck-sub">
+          Pode levar alguns minutos. Se quiser, feche esta página: quando for aprovado, mandamos o próximo passo no seu e-mail.
+        </p>
+      </div>
+    );
+  }
   return (
     <>
-      <div className="pg-card">
-        <div className="pg-card-art" aria-hidden="true">
-          <span className="pg-card-chip" />
-          <span className="pg-card-num">•••• •••• •••• ••••</span>
-          <span className="pg-card-brand">
-            <CreditCard size={22} />
-          </span>
-        </div>
-        <ul className="pg-card-list">
-          <li>
-            <Lock size={16} /> Pagamento com criptografia, igual ao das lojas grandes
-          </li>
-          <li>
-            <RefreshCw size={16} /> Cobrança automática todo mês — você não precisa lembrar
-          </li>
-          <li>
-            <ShieldCheck size={16} /> Sem fidelidade: cancele quando quiser
-          </li>
-        </ul>
-      </div>
-      {invoiceUrl && (
-        <a href={invoiceUrl} target="_blank" rel="noopener noreferrer" className="ck-btn">
-          <Lock size={18} /> Pagar com cartão <ArrowRight size={18} />
-        </a>
+      {view.cartao === "recusado" && (
+        <p className="ck-alert" role="alert">
+          <TriangleAlert size={16} className="mr-1 inline" /> O cartão não foi aprovado e nada foi cobrado. Confira os dados ou use outro
+          cartão de crédito.
+        </p>
       )}
-      <p className="pg-brands">Visa · Mastercard · Elo · Hipercard · American Express</p>
+      {publicKey ? (
+        <PagarCartao orderId={orderId} publicKey={publicKey} valor={valor} />
+      ) : (
+        <p className="ck-alert">O cartão está indisponível no momento. Escolha o Pix para continuar.</p>
+      )}
+      <ul className="pg-card-list" style={{ marginTop: 22 }}>
+        <li>
+          <Lock size={16} /> O número do cartão vai direto para o Mercado Pago: a Gigachip não recebe nem guarda
+        </li>
+        <li>
+          <RefreshCw size={16} /> {valor} hoje e depois todo mês, sem você precisar lembrar
+        </li>
+        <li>
+          <ShieldCheck size={16} /> Sem fidelidade: cancele quando quiser
+        </li>
+      </ul>
+      <p className="pg-brands">
+        Só cartão de crédito. Prefere Pix, com valor menor?{" "}
+        <Link href={`/contratar/${view.planSlug}`} className="ac-link">
+          Trocar para Pix
+        </Link>
+      </p>
     </>
   );
 }
@@ -225,8 +244,7 @@ async function Payment({ params }: { params: PageProps<"/pedido/[id]/pagamento">
               <p className="ck-sub ac-sub-big">
                 {cartao ? (
                   <>
-                    Você vai para a página segura do <b>Asaas</b>, nosso parceiro de pagamentos. Os dados do cartão não passam pelo site
-                    da Gigachip.
+                    O pagamento é feito com segurança pelo <b>Mercado Pago</b>, aqui mesmo nesta página.
                   </>
                 ) : (
                   "Aprovação na hora. Assim que o Pix cair, esta página avança sozinha."
@@ -234,7 +252,7 @@ async function Payment({ params }: { params: PageProps<"/pedido/[id]/pagamento">
               </p>
               {view.providerPaymentId ? (
                 cartao ? (
-                  <Cartao invoiceUrl={view.invoiceUrl} />
+                  <Cartao orderId={id} view={view} />
                 ) : (
                   <Suspense fallback={<div className="pg-pix-wrap" style={{ minHeight: 320 }} />}>
                     <Pix paymentId={view.providerPaymentId} invoiceUrl={view.invoiceUrl} />
@@ -253,7 +271,8 @@ async function Payment({ params }: { params: PageProps<"/pedido/[id]/pagamento">
           <PaymentStatusWatcher
             orderId={id}
             initialStatus={view.status}
-            texto={cartao ? "Depois de pagar, volte para esta aba: ela avança sozinha." : "Aguardando o pagamento… não precisa atualizar a página."}
+            initialCartao={view.cartao}
+            texto={view.cartao === "confirmando" ? "Confirmando… esta página avança sozinha." : cartao ? null : "Aguardando o pagamento… não precisa atualizar a página."}
           />
 
           {wa && (
@@ -265,7 +284,7 @@ async function Payment({ params }: { params: PageProps<"/pedido/[id]/pagamento">
             </p>
           )}
           <p className="ck-trust">
-            <Building2 size={14} /> Gigachip Ltda · CNPJ 51.968.628/0001-16 · <QrCode size={14} /> pagamentos pelo Asaas
+            <Building2 size={14} /> Gigachip Ltda · CNPJ 51.968.628/0001-16 · <QrCode size={14} /> pagamentos pelo {view.cartao ? "Mercado Pago" : "Asaas"}
           </p>
         </div>
       </div>

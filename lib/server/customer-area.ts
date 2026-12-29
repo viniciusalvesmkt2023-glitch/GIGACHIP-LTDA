@@ -167,13 +167,13 @@ export async function getClientDashboard(orderId: string) {
   const [o] = await sql()<
     {
       customer_id: string; plan: { name?: string; dataTotalGb?: number; dataBaseGb?: number; dataBonusGb?: number } | null;
-      monthly_price_cents: number; next_due_date: string | null; billing_type: string | null; sub_status: string | null;
+      monthly_price_cents: number; next_due_date: string | null; billing_type: string | null; sub_cents: number | null; sub_status: string | null; sub_provider: string | null;
       watch_tv_cents: number | null; watch_tv_status: WatchTvStatus | null;
       msisdn: string | null; line_status: string | null; activated_at: Date | null;
     }[]
   >`
     select o.customer_id, o.plan_snapshot as plan, o.monthly_price_cents, o.watch_tv_cents, o.watch_tv_status,
-           s.next_due_date::text as next_due_date, s.billing_type::text as billing_type, s.status::text as sub_status,
+           s.next_due_date::text as next_due_date, s.billing_type::text as billing_type, s.monthly_price_cents as sub_cents, s.status::text as sub_status, s.provider as sub_provider,
            l.msisdn, l.status::text as line_status, l.activated_at
     from public.orders o
     left join public.subscriptions s on s.order_id = o.id
@@ -203,6 +203,9 @@ export async function getClientDashboard(orderId: string) {
     nextDueDate: o.next_due_date,
     billingType: o.billing_type,
     subscriptionStatus: o.sub_status,
+    /** Cartão pelo Mercado Pago (D94): o cliente troca o cartão na própria Área. */
+    cartaoMp: o.sub_provider === "mercadopago",
+    subscriptionCents: o.sub_cents,
     msisdn: o.msisdn,
     lineStatus: o.line_status,
     activatedAt: o.activated_at,

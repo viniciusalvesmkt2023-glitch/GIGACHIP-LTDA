@@ -27,7 +27,9 @@ function Pagar({ f, cartao }: { f: Fatura; cartao: boolean }) {
       <a href={f.invoiceUrl} target="_blank" rel="noopener noreferrer" className="ck-btn cl-pay-btn">
         Pagar com cartão <ExternalLink size={16} />
       </a>
-    ) : null;
+    ) : (
+      <p className="ck-sub">{f.status === "overdue" ? "O cartão não foi aprovado. Troque o cartão aqui embaixo ou fale com a gente para pagar por Pix." : "A cobrança sai sozinha no seu cartão."}</p>
+    );
   }
   if (!pix?.ok) {
     return (

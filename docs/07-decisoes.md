@@ -1274,3 +1274,26 @@ duas causas foram reproduzidas com um simulador entre o painel e o banco:
 Também: contadores do menu numa ida só, e o "tem novidade?" das Conversas saiu da fila dos cliques
 (`/painel/conversas/novidade`). A lista de modelos da Meta aparece da memória e é atualizada por trás. Isso não troca o plano gratuito do Supabase, que tem processador compartilhado: se ainda houver
 lentidão, conferir **Integrações → Velocidade do banco** e os avisos `[db]` no log da Vercel.
+
+## D94 — Cartão de crédito com cobrança mensal pelo Mercado Pago (29/12/2026)
+
+O dono quer vender no cartão, com recorrência e dinheiro liberado em até 15 dias. O Asaas não tem antecipação nesta conta;
+o Mercado Pago ele já usa. **O Pix continua no Asaas; só o cartão vai para o Mercado Pago (Assinaturas).**
+
+- **Preço:** o cartão custa mais (padrão 5%, arredondado para ,99: R$ 131,99 / 157,99 / 188,99) para cobrir a taxa. Os dois preços
+  aparecem antes da compra (Lei 13.455/2017). O servidor calcula o valor; o pedido guarda o preço do cartão, que vai no contrato.
+  Liga/desliga e percentual em Painel → Configurações; **nasce desligado** e só liga com as três chaves na Vercel.
+- **Cartão digitado no nosso site**, em campos do próprio Mercado Pago (iframes): só recebemos um token de uso único. A página
+  deles recusa quem tem conta com e-mail diferente do da compra.
+- **Confirmação** só por consulta à API (o aviso assinado diz apenas qual id olhar). Aviso perdido: a rotina confere a cada
+  5 minutos. Valor ou moeda diferente não confirma e aparece em Integrações.
+- **Sem migração:** usa `subscriptions`/`payments` com provider `mercadopago`. `provider_subscription_id` guarda o estado do cartão
+  (vazio, `mp-criando:`, `mp-recusado:` ou o id real); a cobrança é `mp:<fatura>`. Código em `lib/server/cartao.ts`.
+- **1ª cobrança recusada:** a assinatura é cancelada lá e o cliente tenta outro cartão. **Mensalidade recusada:** entra na
+  Inadimplência; o Mercado Pago tenta de novo e o cliente troca o cartão na Área do Cliente. Se a assinatura for cancelada com a
+  linha ativa, o dono recebe um e-mail.
+- **Contra teste de cartão roubado:** 6 tentativas por pedido em 24 h e 15 por endereço de internet por hora.
+- **Fica só no Pix:** cupom, desconto da indicação na fatura e os 20% da inadimplência (trocam o valor de uma fatura do Asaas).
+- **Prazo e taxa** são os da conta do dono no Mercado Pago; o painel mostra o valor líquido e a data de liberação do último pagamento.
+
+Testado com um Mercado Pago simulado (`npm run dev:mercadopago-mock`). **Falta uma compra real de teste** antes de divulgar.

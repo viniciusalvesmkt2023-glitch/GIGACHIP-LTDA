@@ -62,10 +62,9 @@ describe("formulário de contratação", () => {
     }
   });
 
-  it("compra nova não aceita mais cartão (só PIX)", () => {
+  it("aceita Pix e cartão de crédito (D94: quem decide se o cartão está à venda é o servidor)", () => {
     const r = parseCheckoutForm({ ...valid, billingType: "credit_card" }, today);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.billingType).toBeDefined();
+    expect(r.ok && r.value.billingType).toBe("credit_card");
   });
 });
 

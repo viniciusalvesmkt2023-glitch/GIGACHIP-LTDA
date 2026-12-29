@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ButtonLink, Container } from "@/components/ui";
+import { precoCartaoCents } from "@/lib/domain/preco-cartao";
 import { formatBRL } from "@/lib/domain/money";
 import { getActivePlanBySlug } from "@/lib/server/catalog";
 
@@ -52,6 +53,9 @@ async function PlanDetail({ params }: { params: PageProps<"/planos/[slug]">["par
       <aside className="h-fit rounded-2xl border border-border bg-white p-6 shadow-sm lg:sticky lg:top-24">
         <p className="text-sm text-muted">Mensalidade</p>
         <p className="text-4xl font-extrabold">{formatBRL(plan.monthlyPriceCents)}</p>
+        {plan.acrescimoCartao !== null && (
+          <p className="text-sm text-muted">no Pix, ou {formatBRL(precoCartaoCents(plan.monthlyPriceCents, plan.acrescimoCartao))} no cartão de crédito</p>
+        )}
         <p className="text-sm text-muted">por mês · sem fidelidade</p>
         <ButtonLink href={`/contratar/${plan.slug}`} className="mt-6 w-full">
           Contratar agora

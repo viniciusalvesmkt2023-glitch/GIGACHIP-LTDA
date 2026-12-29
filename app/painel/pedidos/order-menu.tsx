@@ -28,6 +28,7 @@ export type OrderMenuProps = {
 export type ReopenProps = {
   voltaPara: string;
   cobranca: null | { billingType: "pix" | "card"; valorCents: number; proximoVencimento: string };
+  cartao: boolean;
 };
 
 type Dialogo = null | "cancelado" | "cancelado_reembolso" | "pendencia" | "reabrir";
@@ -128,12 +129,12 @@ export function OrderMenu(p: OrderMenuProps) {
 const TEXTO = {
   cancelado: {
     titulo: "Marcar como cancelado",
-    corpo: "Use quando o cliente cancelou o plano. A assinatura no Asaas é cancelada (não cobra mais), a linha vai para \"Cancelar na Vivo\" na tela Linhas e a Watch TV é cancelada.",
+    corpo: "Use quando o cliente cancelou o plano. A cobrança mensal é cancelada no Asaas ou no Mercado Pago (não cobra mais), a linha vai para \"Cancelar na Vivo\" na tela Linhas e a Watch TV é cancelada.",
     botao: "Sim, cancelar o pedido",
   },
   cancelado_reembolso: {
     titulo: "Marcar como reembolsado",
-    corpo: "Use quando o cliente pediu reembolso. Faz o mesmo que o cancelamento (para de cobrar, linha para cancelar na Vivo). A devolução do dinheiro você faz no Asaas.",
+    corpo: "Use quando o cliente pediu reembolso. Faz o mesmo que o cancelamento (para de cobrar, linha para cancelar na Vivo). A devolução do dinheiro você faz no Asaas (Pix) ou no Mercado Pago (cartão).",
     botao: "Sim, marcar como reembolsado",
   },
   pendencia: {
@@ -238,6 +239,12 @@ function Reabrir({ reopen, orderId, code, onClose }: { reopen: ReopenProps; orde
                   {c.billingType === "card" && <small> No cartão, o cliente recebe o link da fatura e cadastra o cartão de novo.</small>}
                 </span>
               </label>
+            )}
+            {reopen.cartao && (
+              <p>
+                A cobrança era no cartão e <b>não volta sozinha</b>: depois de reabrir, peça para o cliente cadastrar o cartão de novo na
+                Área do Cliente.
+              </p>
             )}
             <label>
               Motivo (fica no histórico)

@@ -1,5 +1,5 @@
 import "server-only";
-import { formatBRL } from "@/lib/domain/money";
+import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
 import { sql } from "./db";
 import { emailConfigured, renderAvisoInterno, sendEmailNow } from "./email";
 import { env } from "./env";
@@ -49,6 +49,28 @@ export async function avisarPixPedido(customerId: string): Promise<void> {
       ],
       link,
       linkLabel: "Abrir no painel",
+    }),
+  );
+}
+
+/** A assinatura do cartão foi cancelada no Mercado Pago com a linha ligada: ninguém mais cobra esse cliente (D94). */
+export async function avisarCartaoCancelado(orderId: string): Promise<void> {
+  if (!emailConfigured()) return;
+  const to = await getAlertEmail();
+  if (!to) return;
+  const [r] = await sql()<{ nome: string; code: string }[]>`
+    select c.full_name as nome, o.code from public.orders o join public.customers c on c.id = o.customer_id where o.id = ${orderId}`;
+  if (!r) return;
+  await sendEmailNow(
+    to,
+    renderAvisoInterno({
+      title: `Cobrança no cartão cancelada: pedido ${shortOrderNumber(r.code)}`,
+      lines: [
+        `A cobrança mensal de ${r.nome} foi cancelada no Mercado Pago (pelo cliente ou por falta de pagamento). A linha continua ligada e não está sendo cobrada.`,
+        `Fale com o cliente: ele pode cadastrar um cartão de novo na Área do Cliente. Se ele saiu, cancele o pedido no painel.`,
+      ],
+      link: `${env().APP_URL.replace(/\/$/, "")}/painel/pedidos/${orderId}`,
+      linkLabel: "Abrir o pedido",
     }),
   );
 }

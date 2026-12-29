@@ -4,6 +4,8 @@ import { customerSituation, daysBetween, daysLate, DISMISS_REASONS, isDismissRea
 import { parseDate } from "@/lib/domain/billing";
 import { asaas, AsaasError, type AsaasPayment } from "@/lib/integrations/asaas/client";
 import { reaisToCents } from "@/lib/integrations/asaas/mapping";
+import { ehCobrancaMp } from "@/lib/integrations/mercadopago/mapping";
+import { conferirFatura } from "./cartao";
 import { sql, withActor } from "./db";
 import type { Staff } from "./staff-auth";
 
@@ -101,6 +103,10 @@ export async function syncOverdue(opts: { force?: boolean } = {}) {
     order by checked_at limit ${MAX_RECHECKS}`;
   for (const { id } of stale) {
     try {
+      if (ehCobrancaMp(id)) {
+        await conferirFatura(id); // cartão (D94): quem sabe é o Mercado Pago
+        continue;
+      }
       await trackAsaasPayment(await asaas.getPayment(id), cache);
     } catch (err) {
       if (err instanceof AsaasError && err.status === 404) {

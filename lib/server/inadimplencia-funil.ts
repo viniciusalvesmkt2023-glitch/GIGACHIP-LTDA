@@ -8,6 +8,7 @@ import { formatMsisdn } from "@/lib/domain/lines";
 import { formatBRL } from "@/lib/domain/money";
 import { asaas } from "@/lib/integrations/asaas/client";
 import { centsToReais } from "@/lib/integrations/asaas/mapping";
+import { ehCobrancaMp } from "@/lib/integrations/mercadopago/mapping";
 import { sql } from "./db";
 import { env } from "./env";
 import { MIN_OVERDUE_KEY } from "./inadimplencia";
@@ -105,6 +106,8 @@ export async function runOverdueFunnel(enabled: { key: string; enabled_at: Date 
       for (const [key, d] of [["inad_1d", 1], ["inad_3d", 3], ["inad_5d", 5]] as const) {
         const since = on.get(key);
         if (!since || !overdueStepDue(d, days)) continue;
+        // O desconto troca o valor da fatura no Asaas: no cartão (D94) não dá
+        if (key === "inad_5d" && ehCobrancaMp(r.ref)) continue;
         const [done] = await sql()`select 1 from public.wa_overdue_sends where ref = ${r.ref} and step_key = ${key}`;
         if (done) continue;
         if (!r.opt_in) {

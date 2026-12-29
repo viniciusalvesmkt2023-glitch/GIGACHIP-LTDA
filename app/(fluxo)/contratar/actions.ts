@@ -20,6 +20,7 @@ const MESSAGES = {
   tipo_chip_indisponivel: "Este plano não está disponível para o tipo de chip escolhido.",
   cadastro_divergente:
     "Já existe um cadastro com este CPF e os dados não conferem. Fale com a gente pelo WhatsApp para atualizar seu cadastro.",
+  cartao_indisponivel: "O cartão está indisponível no momento. Escolha PIX para continuar.",
   falha_cobranca: "Não conseguimos gerar a cobrança agora. Tente novamente em alguns minutos.",
 } as const;
 

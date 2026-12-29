@@ -16,7 +16,9 @@ import { dbSpeed } from "@/lib/server/velocidade";
 import { listSafesAction, testClicksignAction, testSheetAction, testWhatsAppAction } from "../actions";
 import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { ActionButton } from "../forms";
-import { asaasWebhookHealth } from "@/lib/server/payments";
+import { ultimoPagamentoCartao } from "@/lib/server/cartao";
+import { formatBRL } from "@/lib/domain/money";
+import { webhookHealth } from "@/lib/server/payments";
 import { PanelShell, PanelLoading } from "../shell";
 import "./integracoes.css";
 
@@ -78,12 +80,14 @@ async function Content() {
   const configured = d4signConfigured();
   const budget = configured ? await d4signBudget() : null;
   const robot = serviceAccountEmail();
-  const [sheet, migrations, clickAuth, vel, avisos] = await Promise.all([
+  const [sheet, migrations, clickAuth, vel, avisos, avisosMp, cartaoPago] = await Promise.all([
     getSheetConfig(),
     pendingMigrations(),
     getClicksignAuth().catch(() => null),
     dbSpeed().catch(() => null),
-    asaasWebhookHealth().catch(() => null),
+    webhookHealth("asaas").catch(() => null),
+    webhookHealth("mercadopago").catch(() => null),
+    ultimoPagamentoCartao().catch(() => null),
   ]);
   const clickOn = clicksignConfigured();
   const webhookClicksign = `${e.APP_URL.replace(/\/$/, "")}/api/webhooks/clicksign`;
@@ -103,6 +107,7 @@ async function Content() {
   // Resumo do topo: cada serviço está configurado se todas as chaves dele existem
   const servicos = [
     Boolean(e.ASAAS_API_KEY && e.ASAAS_WEBHOOK_TOKEN),
+    Boolean(e.MERCADOPAGO_ACCESS_TOKEN && e.MERCADOPAGO_PUBLIC_KEY && e.MERCADOPAGO_WEBHOOK_SECRET),
     Boolean(clickOn && e.CLICKSIGN_WEBHOOK_SECRET),
     Boolean(e.WHATSAPP_ACCESS_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID && e.WHATSAPP_WABA_ID && e.WHATSAPP_APP_SECRET && e.WHATSAPP_VERIFY_TOKEN),
     Boolean(configured && e.D4SIGN_SAFE_UUID && e.D4SIGN_WEBHOOK_SECRET),
@@ -178,7 +183,7 @@ async function Content() {
           icon={CreditCard}
           tone="blue"
           nome="Asaas"
-          para="Pagamentos (PIX e cartão) e cobranças mensais"
+          para="Pagamentos por PIX e cobranças mensais"
           modo={asaasModo}
           itens={[
             { label: "Chave da API", ok: Boolean(e.ASAAS_API_KEY), hint: "ASAAS_API_KEY" },
@@ -192,6 +197,43 @@ async function Content() {
               Se faz tempo e houve pagamento depois, veja no Asaas, em Integrações → Webhooks, se a fila está pausada.
             </p>
           ) : null}
+        />
+
+        <Servico
+          icon={CreditCard}
+          tone="teal"
+          nome="Mercado Pago"
+          para="Cartão de crédito com cobrança automática todo mês"
+          itens={[
+            { label: "Access Token (chave secreta)", ok: Boolean(e.MERCADOPAGO_ACCESS_TOKEN), hint: "MERCADOPAGO_ACCESS_TOKEN" },
+            { label: "Public Key (formulário do cartão)", ok: Boolean(e.MERCADOPAGO_PUBLIC_KEY), hint: "MERCADOPAGO_PUBLIC_KEY" },
+            { label: "Assinatura secreta do aviso (webhook)", ok: Boolean(e.MERCADOPAGO_WEBHOOK_SECRET), hint: "MERCADOPAGO_WEBHOOK_SECRET" },
+          ]}
+          extra={
+            <p className="text-sm">
+              {cartaoPago && (
+                <>
+                  Último pagamento no cartão: {formatBRL(cartaoPago.bruto)}
+                  {cartaoPago.liquido != null && <>, você recebe <b>{formatBRL(cartaoPago.liquido)}</b></>}
+                  {cartaoPago.libera_em && <>, liberado em <b>{cartaoPago.libera_em.split("-").reverse().join("/")}</b></>}.{" "}
+                </>
+              )}
+              Último aviso recebido:{" "}
+              <b>{avisosMp?.last ? avisosMp.last.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "nenhum"}</b>.
+              {avisosMp && avisosMp.problems > 0 && ` ${avisosMp.problems} com problema nos últimos 7 dias. O mais recente: ${avisosMp.lastProblem}`}
+            </p>
+          }
+          ajuda={
+            <div className="ig-robot">
+              <span>
+                Em mercadopago.com.br/developers → <b>Suas integrações</b>, crie uma aplicação do tipo <b>Assinaturas</b>. Em{" "}
+                <b>Credenciais de produção</b> estão a Public Key e o Access Token. Em <b>Webhooks → Configurar notificações</b>, modo
+                produção, cole o endereço abaixo, marque <b>Pagamentos</b> e <b>Planos e assinaturas</b> e salve: aparece a assinatura
+                secreta. Coloque as três na Vercel e ligue o cartão em Configurações. Endereço do webhook:
+              </span>
+              <code className="select-all">{`${e.APP_URL.replace(/\/$/, "")}/api/webhooks/mercadopago`}</code>
+            </div>
+          }
         />
 
         <Servico

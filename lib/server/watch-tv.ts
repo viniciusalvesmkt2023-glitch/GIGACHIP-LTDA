@@ -1,6 +1,8 @@
 import "server-only";
 import { asaas, AsaasError } from "@/lib/integrations/asaas/client";
 import { centsToReais, reaisToCents } from "@/lib/integrations/asaas/mapping";
+import { mercadoPago } from "@/lib/integrations/mercadopago/client";
+import { assinaturaReal } from "@/lib/integrations/mercadopago/mapping";
 import { formatBRL } from "@/lib/domain/money";
 import type { WatchTvStatus } from "@/lib/domain/watch-tv";
 import { sql, withActor } from "./db";
@@ -41,16 +43,28 @@ export async function markWatchTvActive(staff: Staff, orderId: string): Promise<
  */
 export async function cancelWatchTv(staff: Staff, orderId: string): Promise<Result> {
   const [o] = await sql()<
-    { watch_tv_status: WatchTvStatus | null; monthly_price_cents: number; sub_id: string | null; provider_subscription_id: string | null; sub_status: string | null }[]
+    { watch_tv_status: WatchTvStatus | null; monthly_price_cents: number; sub_id: string | null; provider_subscription_id: string | null; sub_status: string | null; provider: string | null }[]
   >`
-    select o.watch_tv_status, o.monthly_price_cents, s.id as sub_id, s.provider_subscription_id, s.status::text as sub_status
+    select o.watch_tv_status, o.monthly_price_cents, s.id as sub_id, s.provider_subscription_id, s.status::text as sub_status, s.provider
     from public.orders o left join public.subscriptions s on s.order_id = o.id
     where o.id = ${orderId}`;
   if (!o?.watch_tv_status) return { ok: false, message: "Este pedido não tem Watch TV." };
   if (o.watch_tv_status === "cancelado") return { ok: false, message: "A Watch TV deste pedido já está cancelada." };
 
-  const ativa = o.sub_id && o.provider_subscription_id && o.sub_status === "active";
-  if (ativa) {
+  const cartao = o.provider === "mercadopago";
+  // No cartão ainda não digitado não existe assinatura lá: a próxima já nasce com o valor certo
+  const ativa = o.sub_id && o.sub_status === "active" && (cartao || o.provider_subscription_id);
+  if (ativa && cartao) {
+    try {
+      if (assinaturaReal(o.provider_subscription_id)) await mercadoPago.mudarValor(o.provider_subscription_id, o.monthly_price_cents / 100);
+    } catch (e) {
+      console.error(`[watch-tv] Mercado Pago: ${e instanceof Error ? e.message : String(e)}`);
+      return { ok: false, message: "Não consegui mudar o valor no Mercado Pago agora. Nada foi alterado; tente de novo em alguns minutos." };
+    }
+    await sql()`
+      update public.payments set amount_cents = ${o.monthly_price_cents}
+      where order_id = ${orderId} and is_first_payment and status = 'pending' and provider_payment_id like 'mp:novo:%'`;
+  } else if (ativa) {
     try {
       await asaas.updateSubscriptionValue(o.provider_subscription_id!, centsToReais(o.monthly_price_cents), true);
     } catch (e) {

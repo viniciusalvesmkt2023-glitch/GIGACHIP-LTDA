@@ -1132,6 +1132,11 @@ html:has(.gc-site) {
   letter-spacing: -0.02em;
   color: #111827;
 }
+.gc-site .gc-plan-cartao {
+  margin-top: 2px;
+  font-size: 14px;
+  color: #4b5563;
+}
 .gc-site .gc-plan-pergb {
   display: inline-block;
   align-self: flex-start;

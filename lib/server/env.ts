@@ -16,6 +16,15 @@ const schema = z.object({
   ASAAS_API_URL: z.string().url(),
   ASAAS_API_KEY: z.string().min(1),
   ASAAS_WEBHOOK_TOKEN: z.string().min(32).max(255).regex(/^\S+$/),
+  // Mercado Pago (D94): só o cartão com cobrança mensal. Sem as três chaves, o cartão não aparece no site
+  MERCADOPAGO_API_URL: z.string().url().default("https://api.mercadopago.com"),
+  // Sem tamanho mínimo de propósito: chave colada errada só pode derrubar o cartão, nunca o site
+  /** Suas integrações → credenciais de produção → Access Token (secreto). */
+  MERCADOPAGO_ACCESS_TOKEN: optional(z.string().trim().min(1)),
+  /** Mesma tela → Public Key (vai para o navegador; não é secreta). */
+  MERCADOPAGO_PUBLIC_KEY: optional(z.string().trim().min(1)),
+  /** Assinatura secreta que o Mercado Pago gera ao salvar o webhook. */
+  MERCADOPAGO_WEBHOOK_SECRET: optional(z.string().trim().min(1)),
   /**
    * Endereço público do site (links dos e-mails, aviso da D4Sign). Sem a variável, usa o domínio
    * de produção que a própria Vercel informa (VERCEL_PROJECT_PRODUCTION_URL); fora da Vercel, localhost.

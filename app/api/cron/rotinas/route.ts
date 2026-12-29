@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { processQueuedContracts, syncPendingSignatures } from "@/lib/server/contracts";
 import { processEmails } from "@/lib/server/email";
+import { conferirCartoes } from "@/lib/server/cartao";
 import { syncOverdue } from "@/lib/server/inadimplencia";
-import { expireUnpaidOrders, reconcilePendingPayments, retryAsaasEvents } from "@/lib/server/payments";
+import { expireUnpaidOrders, reconcilePendingPayments, retryPaymentEvents } from "@/lib/server/payments";
 import { importFromSheetIfDue, pushPendingToSheet } from "@/lib/server/planilha";
 import { downloadPendingMedia } from "@/lib/server/whatsapp";
 import { runFunnels, runReferrals } from "@/lib/server/funis";
@@ -30,9 +31,12 @@ export async function GET(request: Request) {
   const synced = await step("assinaturas", () => syncPendingSignatures(2));
   const contracts = await step("contratos", () => processQueuedContracts(2));
   // Avisos do Asaas que falharam ao processar: tenta de novo (D85)
-  const asaasEvents = await step("avisos do Asaas", () => retryAsaasEvents());
+  const asaasEvents = await step("avisos do Asaas", () => retryPaymentEvents("asaas"));
+  const cardEvents = await step("avisos do Mercado Pago", () => retryPaymentEvents("mercadopago"));
   // Pagou e o aviso do Asaas não chegou: confere direto lá, a cada 5 minutos (D85) — antes de expirar
   const payments = await step("conferir pagamentos", () => reconcilePendingPayments());
+  // Cartão (D94): na mesma rodada de 5 em 5 minutos
+  const cards = "skipped" in payments ? payments : await step("conferir cartões", () => conferirCartoes());
   // Pedidos não pagos em 48 h: expira e apaga a assinatura no Asaas
   const expired = await step("expirar pedidos", () => expireUnpaidOrders());
   // Inadimplência: puxa as cobranças vencidas do Asaas (no máximo 1 vez por hora)
@@ -46,7 +50,7 @@ export async function GET(request: Request) {
   const funis = await step("funis", () => runFunnels(20));
   // Indicação (D72): R$ 50 por amigo ativado, liberados em 7 dias; desconto pedido entra na fatura
   const indicacao = await step("indicação", () => runReferrals());
-  return Response.json({ contracts, synced, emails, asaasEvents, payments, expired, overdue, sheetWrite, sheetRead, waMedia, funis, indicacao });
+  return Response.json({ contracts, synced, emails, asaasEvents, cardEvents, payments, cards, expired, overdue, sheetWrite, sheetRead, waMedia, funis, indicacao });
 }
 
 async function step<T>(name: string, fn: () => Promise<T>): Promise<T | { error: string }> {

@@ -1,5 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
+import { cartaoNoSite } from "./cartao";
 import { sql } from "./db";
 
 /** Plano como exibido no site (DTO público — sem campos internos como vivo_reference). */
@@ -17,6 +18,8 @@ export type PublicPlan = {
   simTypesAllowed: ("esim" | "physical")[];
   seoTitle: string | null;
   seoDescription: string | null;
+  /** Acréscimo do cartão, em % (D94); null = só Pix à venda. */
+  acrescimoCartao: number | null;
 };
 
 type PlanRow = {
@@ -40,7 +43,7 @@ function parsePgArray(value: string | string[]): string[] {
   return value.replace(/^\{|\}$/g, "").split(",").filter(Boolean);
 }
 
-function toPublicPlan(r: PlanRow): PublicPlan {
+function toPublicPlan(r: PlanRow, acrescimoCartao: number | null): PublicPlan {
   return {
     id: r.id,
     slug: r.slug,
@@ -55,16 +58,19 @@ function toPublicPlan(r: PlanRow): PublicPlan {
     simTypesAllowed: parsePgArray(r.sim_types_allowed) as PublicPlan["simTypesAllowed"],
     seoTitle: r.seo_title,
     seoDescription: r.seo_description,
+    acrescimoCartao,
   };
 }
 
 export async function listActivePlans(): Promise<PublicPlan[]> {
   await connection();
+  const cartao = cartaoNoSite();
   const rows = await sql()<PlanRow[]>`
     select id, slug, name, short_description, description, data_base_gb, data_bonus_gb, data_total_gb,
            monthly_price_cents, benefits, sim_types_allowed::text as sim_types_allowed, seo_title, seo_description
     from public.plans where is_active order by sort_order, monthly_price_cents`;
-  return rows.map(toPublicPlan);
+  const acrescimo = await cartao;
+  return rows.map((r) => toPublicPlan(r, acrescimo));
 }
 
 export async function getActivePlanBySlug(slug: string): Promise<PublicPlan | null> {
@@ -74,5 +80,5 @@ export async function getActivePlanBySlug(slug: string): Promise<PublicPlan | nu
     select id, slug, name, short_description, description, data_base_gb, data_bonus_gb, data_total_gb,
            monthly_price_cents, benefits, sim_types_allowed::text as sim_types_allowed, seo_title, seo_description
     from public.plans where is_active and slug = ${slug}`;
-  return row ? toPublicPlan(row) : null;
+  return row ? toPublicPlan(row, await cartaoNoSite()) : null;
 }

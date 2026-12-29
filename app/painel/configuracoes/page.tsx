@@ -8,8 +8,13 @@ import { effectiveTemplates } from "@/lib/domain/planilha-modelos";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { getClicksignAuth } from "@/lib/server/contracts";
 import { CLICKSIGN_AUTH_LABEL } from "@/lib/integrations/clicksign/mapping";
-import { setClicksignAuthAction, setAlertEmailAction, setColumnNamesAction, setCostAction, setDepoimentosAction, testAlertEmailAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction } from "../actions";
-import { AlertEmailForm, ClicksignAuthForm, CostForm, MinOverdueForm, SheetConfigForm } from "../forms";
+import { formatBRL } from "@/lib/domain/money";
+import { precoCartaoCents } from "@/lib/domain/preco-cartao";
+import { mercadoPagoConfigured } from "@/lib/integrations/mercadopago/client";
+import { getConfigCartao } from "@/lib/server/cartao";
+import { listActivePlans } from "@/lib/server/catalog";
+import { setCartaoAction, setClicksignAuthAction, setAlertEmailAction, setColumnNamesAction, setCostAction, setDepoimentosAction, testAlertEmailAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction } from "../actions";
+import { AlertEmailForm, CartaoForm, ClicksignAuthForm, CostForm, MinOverdueForm, SheetConfigForm } from "../forms";
 import { Card, PanelShell, PanelLoading } from "../shell";
 import { SheetRulesEditor } from "./regras-planilha";
 import { ColumnNamesForm } from "./nomes-colunas";
@@ -25,7 +30,7 @@ async function Content() {
     getClicksignAuth(),
     listDepoimentos(),
   ]);
-  const alertEmail = await getAlertEmail();
+  const [alertEmail, cartao, planos] = await Promise.all([getAlertEmail(), getConfigCartao(), listActivePlans()]);
   return (
     <PanelShell staff={staff}>
       <div className="pn-head">
@@ -39,6 +44,20 @@ async function Content() {
           {!emailConfigured() && " ⚠️ O envio de e-mails ainda não está configurado na Vercel (Resend); os avisos só saem depois disso."}
         </p>
         <AlertEmailForm action={setAlertEmailAction} testAction={testAlertEmailAction} current={alertEmail ?? ""} />
+      </Card>
+      <Card title="Cartão de crédito no site" className="mt-4">
+        <p className="mb-3 text-sm text-muted">
+          O cartão é cobrado todo mês pelo <b>Mercado Pago</b>; o Pix continua no Asaas. O valor a mais cobre a taxa e aparece para o
+          cliente <b>antes</b> da compra, ao lado do preço no Pix. Mudar aqui vale só para as próximas compras.
+          {!mercadoPagoConfigured() && " ⚠️ As chaves do Mercado Pago ainda não estão na Vercel: veja como configurar em Integrações."}
+        </p>
+        <CartaoForm
+          action={setCartaoAction}
+          ligado={cartao.ligado}
+          acrescimo={String(cartao.acrescimo).replace(".", ",")}
+          pode={mercadoPagoConfigured()}
+          exemplos={`Com ${String(cartao.acrescimo).replace(".", ",")}%: ${planos.map((p) => `${p.dataTotalGb} GB ${formatBRL(precoCartaoCents(p.monthlyPriceCents, cartao.acrescimo))} (Pix ${formatBRL(p.monthlyPriceCents)})`).join(" · ")}`}
+        />
       </Card>
       <Card title="Depoimentos em vídeo (site)" className="mt-4">
         <p className="mb-3 text-sm text-muted">

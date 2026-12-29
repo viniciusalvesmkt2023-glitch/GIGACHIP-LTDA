@@ -32,6 +32,8 @@ export type ContractData = {
   plan: { name: string; baseGb: number; bonusGb: number; totalGb: number; monthlyPriceCents: number };
   simType: "esim" | "physical";
   billingType: "pix" | "credit_card";
+  /** Quem cobra: Asaas (Pix) ou Mercado Pago (cartão — D94). */
+  paymentPlatform?: "Asaas" | "Mercado Pago";
   dueDay: number;
   /** Watch TV contratada junto (D44): preço mensal. Ausente = não levou. */
   watchTvCents?: number | null;
@@ -97,7 +99,7 @@ export function buildContract(data: ContractData, s: ContractSettings): Block[] 
     { type: "heading", text: "2. Valor, pagamento e atraso" },
     {
       type: "para",
-      text: `2.1. Mensalidade de **${formatBRL(data.plan.monthlyPriceCents)}**, cobrada pela CONTRATADA por meio da plataforma Asaas, por **${pay}**. A primeira mensalidade é paga na contratação e cobre os primeiros 30 dias; as seguintes vencem todo dia **${data.dueDay}** (mesmo dia da contratação). Nos meses que não tiverem esse dia, o vencimento será no último dia do mês.`,
+      text: `2.1. Mensalidade de **${formatBRL(data.plan.monthlyPriceCents)}**, cobrada pela CONTRATADA por meio da plataforma ${data.paymentPlatform ?? "Asaas"}, por **${pay}**. A primeira mensalidade é paga na contratação e cobre os primeiros 30 dias; as seguintes vencem todo dia **${data.dueDay}** (mesmo dia da contratação). Nos meses que não tiverem esse dia, o vencimento será no último dia do mês.`,
     },
     ...(data.watchTvCents
       ? [

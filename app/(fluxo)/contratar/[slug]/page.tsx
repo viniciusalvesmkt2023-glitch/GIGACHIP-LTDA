@@ -23,7 +23,7 @@ async function Checkout({ params, searchParams }: PageProps<"/contratar/[slug]">
   if (!plan) notFound();
   const plans = all.some((p) => p.slug === plan.slug) ? all : [plan, ...all];
   // "?tv=1": o cliente marcou a Watch TV no cartão do plano (D44). Sem isso, começa desmarcada.
-  return <CheckoutForm plans={plans.map(toCheckout)} initialSlug={plan.slug} initialWatchTv={watchFromQuery(sp.tv)} />;
+  return <CheckoutForm acrescimoCartao={plan.acrescimoCartao} plans={plans.map(toCheckout)} initialSlug={plan.slug} initialWatchTv={watchFromQuery(sp.tv)} />;
 }
 
 export default function ContratarPage({ params, searchParams }: PageProps<"/contratar/[slug]">) {

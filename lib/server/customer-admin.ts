@@ -29,7 +29,7 @@ export async function changeCustomerEmail(staff: Staff, orderId: string, rawEmai
   const plan = await withActor({ type: "staff", id: staff.id, reason: "e-mail do cliente corrigido pela equipe" }, async (tx) => {
     const [o] = await tx<{ customer_id: string; old_email: string; contract_status: string; doc_uuid: string | null; asaas_customer: string | null }[]>`
       select o.customer_id, c.email::text as old_email, o.contract_status::text,
-             ct.provider_document_uuid as doc_uuid, s.provider_customer_id as asaas_customer
+             ct.provider_document_uuid as doc_uuid, case when s.provider = 'asaas' then s.provider_customer_id end as asaas_customer
       from public.orders o
       join public.customers c on c.id = o.customer_id
       left join public.contracts ct on ct.order_id = o.id

@@ -4,6 +4,7 @@ import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
 import { canTransition, reopenTarget, staffCanClose, type OrderStatus } from "@/lib/domain/order-status";
 import { asaas } from "@/lib/integrations/asaas/client";
 import { centsToReais } from "@/lib/integrations/asaas/mapping";
+import { cancelarCartao } from "./cartao";
 import { sql, withActor } from "./db";
 import type { Staff } from "./staff-auth";
 
@@ -21,8 +22,8 @@ export async function closeOrder(staff: Staff, orderId: string, to: "cancelado" 
   const reason = motivo.trim();
   if (reason.length < 3) return { ok: false, message: "Escreva o motivo (ex.: cliente pediu para cancelar pelo WhatsApp)." };
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return { ok: false, message: "Pedido não encontrado." };
-  const [o] = await sql()<{ status: OrderStatus; sub_id: string | null; provider_subscription_id: string | null }[]>`
-    select o.status, s.id as sub_id, s.provider_subscription_id
+  const [o] = await sql()<{ status: OrderStatus; sub_id: string | null; provider_subscription_id: string | null; provider: string | null }[]>`
+    select o.status, s.id as sub_id, s.provider_subscription_id, s.provider
     from public.orders o left join public.subscriptions s on s.order_id = o.id and s.status <> 'cancelled'
     where o.id = ${orderId}`;
   if (!o) return { ok: false, message: "Pedido não encontrado." };
@@ -30,8 +31,15 @@ export async function closeOrder(staff: Staff, orderId: string, to: "cancelado" 
     return { ok: false, message: to === "cancelado_reembolso" ? "Este pedido não pode ser marcado como reembolsado (ainda não foi pago ou já foi encerrado)." : "Este pedido já está encerrado." };
   }
 
-  // 1) Para de cobrar: apaga a assinatura no Asaas (se já não existir lá, segue)
-  if (o.provider_subscription_id) {
+  // 1) Para de cobrar: apaga a assinatura no Asaas ou no Mercado Pago (se já não existir lá, segue)
+  const onde = o.provider === "mercadopago" ? "Mercado Pago" : "Asaas";
+  if (o.provider === "mercadopago") {
+    try {
+      await cancelarCartao(o.provider_subscription_id);
+    } catch {
+      return { ok: false, message: "Não consegui cancelar a cobrança no Mercado Pago agora. Tente de novo em alguns minutos (nada foi alterado)." };
+    }
+  } else if (o.provider_subscription_id) {
     try {
       await asaas.deleteSubscription(o.provider_subscription_id);
     } catch (e) {
@@ -63,9 +71,9 @@ export async function closeOrder(staff: Staff, orderId: string, to: "cancelado" 
   });
   const partes = [
     to === "cancelado" ? "Pedido marcado como cancelado." : "Pedido marcado como reembolsado.",
-    o.provider_subscription_id ? "A assinatura no Asaas foi cancelada (não cobra mais)." : null,
+    o.provider_subscription_id ? `A assinatura no ${onde} foi cancelada (não cobra mais).` : null,
     linhas ? "A linha foi para \"Cancelar na Vivo\" na tela Linhas." : null,
-    to === "cancelado_reembolso" ? "Lembre de devolver o dinheiro pelo Asaas." : null,
+    to === "cancelado_reembolso" ? `Lembre de devolver o dinheiro pelo ${onde}.` : null,
   ];
   return { ok: true, message: partes.filter(Boolean).join(" ") };
 }
@@ -88,6 +96,8 @@ export type ReopenInfo = {
   voltaPara: OrderStatus;
   /** A assinatura do Asaas foi apagada junto com o cancelamento e pode ser refeita. */
   cobranca: null | { billingType: "pix" | "card"; valorCents: number; proximoVencimento: string };
+  /** Era no cartão (D94): só o cliente pode voltar a cobrança, cadastrando o cartão de novo. */
+  cartao: boolean;
 };
 
 /** O pedido pode voltar? (cancelado há até 30 dias, já pago, e de uma situação que dá para voltar) */
@@ -95,14 +105,14 @@ export async function reopenInfo(orderId: string): Promise<ReopenInfo | null> {
   const [o] = await sql()<{
     status: OrderStatus; cancelled_at: Date | null; payment_status: string; before: OrderStatus | null;
     sub_status: string | null; sub_cancelled_at: Date | null; billing_type: "pix" | "card" | null; valor: number | null;
-    due_day: number | null; next_due_date: string | null; provider_customer_id: string | null;
+    due_day: number | null; next_due_date: string | null; provider_customer_id: string | null; provider: string | null;
   }[]>`
     select o.status, o.cancelled_at, o.payment_status::text as payment_status,
            (select e.from_value from public.order_events e
              where e.order_id = o.id and e.field = 'status' and e.to_value = 'cancelado'
              order by e.created_at desc limit 1)::public.order_status as before,
            s.status::text as sub_status, s.cancelled_at as sub_cancelled_at, s.billing_type::text as billing_type,
-           s.monthly_price_cents as valor, s.due_day, s.next_due_date::text as next_due_date, s.provider_customer_id
+           s.monthly_price_cents as valor, s.due_day, s.next_due_date::text as next_due_date, s.provider_customer_id, s.provider
     from public.orders o left join public.subscriptions s on s.order_id = o.id
     where o.id = ${orderId}`;
   if (!o || o.status !== "cancelado" || !o.cancelled_at || !o.before) return null;
@@ -114,9 +124,11 @@ export async function reopenInfo(orderId: string): Promise<ReopenInfo | null> {
   const apagadaJunto =
     o.sub_status === "cancelled" && o.sub_cancelled_at && o.provider_customer_id && o.billing_type && o.valor && o.due_day &&
     Math.abs(o.sub_cancelled_at.getTime() - o.cancelled_at.getTime()) < 5 * 60_000;
+  const cartao = o.provider === "mercadopago" && o.sub_status === "cancelled";
   return {
     voltaPara,
-    cobranca: apagadaJunto
+    cartao,
+    cobranca: apagadaJunto && !cartao
       ? {
           billingType: o.billing_type!,
           valorCents: o.valor!,
@@ -202,6 +214,7 @@ export async function reopenOrder(staff: Staff, orderId: string, motivo: string,
       `Pedido reaberto: voltou para ${SITUACAO[info.voltaPara] ?? info.voltaPara}.`,
       novaAssinatura ? `A cobrança mensal foi refeita no Asaas (próximo vencimento ${d}/${m}/${y}).` : null,
       info.cobranca && !novaAssinatura ? "A cobrança mensal NÃO foi refeita: o cliente não será cobrado até você refazer." : null,
+      info.cartao ? "A cobrança no cartão NÃO volta sozinha: peça para o cliente cadastrar o cartão de novo na Área do Cliente (Trocar cartão)." : null,
       info.voltaPara === "pronto_para_ativacao" ? "Agora use “Ativar linha” e escolha o número certo." : null,
     ].filter(Boolean).join(" "),
   };

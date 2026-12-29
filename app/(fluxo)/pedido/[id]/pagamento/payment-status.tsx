@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 
 /** Consulta o status a cada 5 s enquanto aguarda o pagamento (a confirmação vem do webhook). */
-export function PaymentStatusWatcher({ orderId, initialStatus, texto }: { orderId: string; initialStatus: string; texto: string }) {
+export function PaymentStatusWatcher({ orderId, initialStatus, initialCartao, texto }: {
+  orderId: string; initialStatus: string; initialCartao: string | null; texto: string | null;
+}) {
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
 
@@ -15,8 +17,8 @@ export function PaymentStatusWatcher({ orderId, initialStatus, texto }: { orderI
       try {
         const res = await fetch(`/api/pedidos/${orderId}/status`, { cache: "no-store" });
         if (!res.ok) return;
-        const data = (await res.json()) as { status: string };
-        if (data.status !== status) {
+        const data = (await res.json()) as { status: string; cartao: string | null };
+        if (data.status !== status || data.cartao !== initialCartao) {
           setStatus(data.status);
           router.refresh();
         }
@@ -25,9 +27,9 @@ export function PaymentStatusWatcher({ orderId, initialStatus, texto }: { orderI
       }
     }, 5000);
     return () => clearInterval(timer);
-  }, [orderId, status, router]);
+  }, [orderId, status, initialCartao, router]);
 
-  if (status !== "aguardando_pagamento") return null;
+  if (status !== "aguardando_pagamento" || !texto) return null;
   return (
     <p className="pg-wait" role="status">
       <span className="pg-wait-dot" /> {texto}

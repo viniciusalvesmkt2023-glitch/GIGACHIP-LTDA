@@ -98,13 +98,13 @@ export function ActionButton({ action, orderId, label, variant = "secondary" }: 
   );
 }
 
-/** Confere no Asaas; se foi pago com valor diferente, dono/administrador pode aceitar o valor (D86). */
+/** Confere no Asaas (Pix) ou no Mercado Pago (cartão); se foi pago com valor diferente, dono/administrador pode aceitar o valor (D86). */
 export function CheckPaymentForm({ action, orderId }: { action: Action; orderId: string }) {
   const [s, a, pending] = useActionState(action, {});
   return (
     <form action={a} className="space-y-2">
       <input type="hidden" name="orderId" value={orderId} />
-      <button disabled={pending} className={`${buttonStyles.primary} py-2`}>{pending ? "Aguarde..." : "Conferir pagamento no Asaas"}</button>
+      <button disabled={pending} className={`${buttonStyles.primary} py-2`}>{pending ? "Aguarde..." : "Conferir pagamento"}</button>
       <Msg s={s} />
       {s.acceptCents !== undefined && (
         <>
@@ -216,6 +216,24 @@ export function MinOverdueForm({ action, current }: { action: Action; current: s
         <input name="minimo" required defaultValue={current} className={input} />
       </label>
       <button disabled={pending} className={`${buttonStyles.primary} py-3`}>{pending ? "Salvando..." : "Salvar"}</button>
+      <div className="w-full"><Msg s={s} /></div>
+    </form>
+  );
+}
+
+/** Cartão no site (D94): liga/desliga e quanto custa a mais que o Pix. */
+export function CartaoForm({ action, ligado, acrescimo, pode, exemplos }: { action: Action; ligado: boolean; acrescimo: string; pode: boolean; exemplos: string }) {
+  const [s, a, pending] = useActionState(action, {});
+  return (
+    <form action={a} className="flex flex-wrap items-end gap-4">
+      <label className="text-sm font-medium">Quanto o cartão custa a mais (%)
+        <input name="acrescimo" required defaultValue={acrescimo} inputMode="decimal" className={input} />
+      </label>
+      <label className="flex items-center gap-2 py-3 text-sm font-medium">
+        <input type="checkbox" name="ligado" value="sim" defaultChecked={ligado} disabled={!pode} /> Mostrar o cartão no site
+      </label>
+      <button disabled={pending} className={`${buttonStyles.primary} py-3`}>{pending ? "Salvando..." : "Salvar"}</button>
+      <p className="w-full text-sm text-muted">{exemplos}</p>
       <div className="w-full"><Msg s={s} /></div>
     </form>
   );
@@ -361,7 +379,7 @@ export function CancelWatchTvForm({ action, orderId, novoValor }: { action: Acti
       <form action={a} className="mt-3 space-y-2">
         <input type="hidden" name="orderId" value={orderId} />
         <p className="text-xs text-muted">
-          A linha continua. A assinatura no Asaas passa a cobrar só a linha ({novoValor}/mês), inclusive as cobranças já geradas
+          A linha continua. A assinatura passa a cobrar só a linha ({novoValor}/mês), inclusive as cobranças já geradas
           e ainda não pagas. Depois, cancele o acesso no sistema da Watch.
         </p>
         <label className="flex items-center gap-2 text-sm">

@@ -23,7 +23,7 @@ export function smartDadosText(baseGb: number, bonusGb: number): string {
 }
 
 export function paymentMethodText(billingType: string | null): string {
-  return billingType === "credit_card" ? "Cartão Asaas" : billingType === "pix" ? "PIX Asaas" : "Asaas";
+  return billingType === "credit_card" ? "Cartão" : billingType === "pix" ? "PIX Asaas" : "Asaas";
 }
 
 /** "R$ 30,00" / "30" / "30,5" → centavos. null se inválido. */

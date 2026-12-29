@@ -88,15 +88,17 @@ type ContractRow = {
   phone_e164: string;
   due_day: number | null;
   billing_type: string | null;
+  billing_provider: string | null;
+  line_cents: number;
   watch_tv_cents: number | null;
 };
 
 async function loadContract(contractId: string): Promise<ContractRow | null> {
   const [row] = await sql()<ContractRow[]>`
     select ct.id, ct.order_id, ct.provider, ct.provider_envelope_id, ct.provider_signer_id, ct.step, ct.attempts, ct.provider_document_uuid, ct.docs_to_cancel,
-           o.code, o.sim_type::text as sim_type, o.plan_snapshot as plan, o.watch_tv_cents,
+           o.code, o.sim_type::text as sim_type, o.plan_snapshot as plan, o.monthly_price_cents as line_cents, o.watch_tv_cents,
            c.full_name, c.cpf_encrypted, c.birth_date::text as birth_date, c.email::text as email, c.phone_e164,
-           s.due_day, s.billing_type::text as billing_type
+           s.due_day, s.billing_type::text as billing_type, s.provider as billing_provider
     from public.contracts ct
     join public.orders o on o.id = ct.order_id
     join public.customers c on c.id = o.customer_id
@@ -120,10 +122,12 @@ function contractData(r: ContractRow): ContractData {
       baseGb: r.plan.dataBaseGb,
       bonusGb: r.plan.dataBonusGb,
       totalGb: r.plan.dataTotalGb,
-      monthlyPriceCents: r.plan.monthlyPriceCents,
+      // O preço do pedido, não o da vitrine: no cartão ele é maior (D94)
+      monthlyPriceCents: r.line_cents,
     },
     simType: r.sim_type,
     billingType: r.billing_type === "credit_card" ? "credit_card" : "pix",
+    paymentPlatform: r.billing_provider === "mercadopago" ? "Mercado Pago" : "Asaas",
     dueDay: r.due_day ?? new Date().getDate(),
     watchTvCents: r.watch_tv_cents,
   };

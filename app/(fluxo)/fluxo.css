@@ -2475,3 +2475,79 @@
 
 /* Foto que o navegador não mostra (ex.: HEIC no Android): ícone no lugar da prévia */
 .gc-site .ac-upload-noprev { display: grid; place-items: center; color: #0a82c7; background: #eef6fc; }
+
+/* Cartão pelo Mercado Pago (D94): os campos são iframes deles dentro das nossas caixas */
+.gc-site .mpc {
+  margin-top: 22px;
+}
+.gc-site .mpc > .ck-alert {
+  margin-top: 16px;
+}
+.gc-site .mpc > .ck-btn {
+  width: 100%;
+  margin-top: 22px;
+}
+.gc-site .mpc-campo {
+  height: 52px;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.gc-site .mpc-campo iframe {
+  width: 100%;
+  height: 100%;
+}
+.gc-site .mpc-campo.is-vazio {
+  background: #f1f5f9;
+}
+.gc-site .ck-option-preco {
+  align-self: center;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.gc-site .ck-option-preco small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+.gc-site .cl-cartao {
+  margin-top: 16px;
+}
+@media (max-width: 480px) {
+  .gc-site .ck-option {
+    flex-wrap: wrap;
+  }
+  .gc-site .ck-option-body {
+    min-width: 0;
+    flex: 1 1 50%;
+  }
+  .gc-site .ck-option-radio {
+    order: 1;
+  }
+  .gc-site .ck-option-preco {
+    order: 2;
+    flex-basis: 100%;
+    text-align: left;
+    padding-left: 62px;
+  }
+}
+/* validade e código lado a lado também no celular */
+@media (max-width: 640px) {
+  .gc-site .mpc .ck-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .gc-site .mpc .ck-form > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .gc-site .mpc .ck-form > :nth-child(2),
+  .gc-site .mpc .ck-form > :nth-child(3) {
+    grid-column: auto;
+  }
+  .gc-site .ck-so-largo {
+    display: none;
+  }
+}

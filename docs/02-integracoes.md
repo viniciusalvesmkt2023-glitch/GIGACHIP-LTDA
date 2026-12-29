@@ -7,6 +7,8 @@ Legenda: ✅ documentado publicamente · 🧪 a confirmar em sandbox/suporte · 
 
 ---
 
+> **Cartão de crédito:** desde a D94 (docs/07) é pelo Mercado Pago (Assinaturas). O Asaas segue com o Pix.
+
 ## 1. Asaas (pagamentos)
 
 **Documentação:** https://docs.asaas.com

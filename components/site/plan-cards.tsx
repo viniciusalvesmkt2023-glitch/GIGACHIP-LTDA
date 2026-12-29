@@ -66,7 +66,7 @@ function PlanCard({ plan: p, destaque }: { plan: PublicPlan; destaque: boolean }
         </li>
       </ul>
 
-      <PlanWatchFoot slug={p.slug} priceCents={p.monthlyPriceCents} porGb={porGb} />
+      <PlanWatchFoot slug={p.slug} priceCents={p.monthlyPriceCents} porGb={porGb} acrescimoCartao={p.acrescimoCartao} />
     </article>
   );
 }

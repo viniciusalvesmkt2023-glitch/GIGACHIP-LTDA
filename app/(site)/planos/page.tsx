@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PlanCards, PlanCardsSkeleton } from "@/components/site/plan-cards";
 import { Container, SectionTitle } from "@/components/ui";
+import { precoCartaoCents } from "@/lib/domain/preco-cartao";
 import { formatBRL } from "@/lib/domain/money";
 import { listActivePlans } from "@/lib/server/catalog";
 
@@ -18,7 +19,12 @@ async function Comparison() {
     ["Ligações", () => "Ilimitadas"],
     ["Fidelidade", () => "Não tem"],
     ["Tipo de chip", (p) => p.simTypesAllowed.map((t) => (t === "esim" ? "eSIM" : "Chip físico")).join(" ou ")],
-    ["Mensalidade", (p) => formatBRL(p.monthlyPriceCents)],
+    ...(plans.some((p) => p.acrescimoCartao !== null)
+      ? ([
+          ["Mensalidade no Pix", (p) => formatBRL(p.monthlyPriceCents)],
+          ["Mensalidade no cartão de crédito", (p) => formatBRL(precoCartaoCents(p.monthlyPriceCents, p.acrescimoCartao ?? 0))],
+        ] as [string, (p: (typeof plans)[number]) => string][])
+      : ([["Mensalidade", (p) => formatBRL(p.monthlyPriceCents)]] as [string, (p: (typeof plans)[number]) => string][])),
   ];
   return (
     <>

@@ -51,6 +51,23 @@ async function sheetMarks(): Promise<{ on: boolean; red: Set<string>; problems: 
   return { on: true, red, problems };
 }
 
+/** Quem paga no cartão (Mercado Pago — D94) não está no Asaas: as cobranças vêm do nosso banco. */
+async function cardCustomers(since: string) {
+  const rows = await sql()<{ customer_id: string; name: string; id: string | null; status: string | null; cents: number | null; due: string | null; paid: string | null; sub_status: string; sub_cents: number; order_id: string }[]>`
+    select s.provider_customer_id as customer_id, c.full_name as name, s.status::text as sub_status, s.monthly_price_cents as sub_cents, o.id as order_id,
+           p.id, p.status::text as status, p.amount_cents as cents, p.due_date::text as due, (p.paid_at at time zone 'America/Sao_Paulo')::date::text as paid
+    from public.subscriptions s join public.orders o on o.id = s.order_id join public.customers c on c.id = o.customer_id
+    left join public.payments p on p.order_id = o.id and p.due_date >= ${since}::date
+    where s.provider = 'mercadopago' and o.payment_status in ('confirmed', 'received', 'refunded', 'chargeback')`;
+  const STATE: Record<string, AuditCharge["state"]> = { confirmed: "paga", received: "paga", overdue: "vencida", pending: "pendente", refunded: "estornada", chargeback: "estornada" };
+  return {
+    customers: [...new Map(rows.map((r) => [r.customer_id, { id: r.customer_id, name: r.name }])).values()],
+    charges: rows.flatMap<AuditCharge>((r) =>
+      r.id && r.status && STATE[r.status] ? [{ id: r.id, customerId: r.customer_id, state: STATE[r.status], cents: r.cents!, due: r.due!, paidOn: r.paid, url: null }] : []),
+    subscriptions: [...new Map(rows.filter((r) => r.sub_status !== "cancelled").map((r) => [r.order_id, { customerId: r.customer_id, cents: r.sub_cents }])).values()],
+  };
+}
+
 export type AuditReport = AuditResult & { at: string; minCents: number; sheetReadAt: string | null; sheetProblems: number; warnings: string[] };
 
 export async function runAudit(staff: Staff): Promise<AuditReport> {
@@ -69,7 +86,7 @@ export async function runAudit(staff: Staff): Promise<AuditReport> {
     return { on: true, red: new Set<string>(), problems: 0 };
   });
 
-  const [customers, overdue, recent, subs, lines, dismissals, skip, [minRow], sheet, readAt] = await Promise.all([
+  const [customers, overdue, recent, subs, lines, dismissals, skip, [minRow], sheet, readAt, cartao] = await Promise.all([
     listAll<{ id: string; name: string }>("customers"),
     listAll<AsaasPayment>("payments", { status: "OVERDUE" }),
     listAll<AsaasPayment>("payments", { "dueDate[ge]": since }),
@@ -91,6 +108,7 @@ export async function runAudit(staff: Staff): Promise<AuditReport> {
     sql()<{ value: unknown }[]>`select value from public.app_settings where key = ${MIN_OVERDUE_KEY}`,
     marks,
     lastSheetRead(),
+    cardCustomers(since),
   ]);
 
   const min = Number(minRow?.value ?? MIN_OVERDUE_DEFAULT_CENTS);
@@ -104,6 +122,7 @@ export async function runAudit(staff: Staff): Promise<AuditReport> {
     if (!state || ignored.has(p.id) || full < minCents) continue;
     charges.push({ id: p.id, customerId: p.customer, state, cents: reaisToCents(p.value), due: p.dueDate, paidOn: p.paymentDate ?? p.confirmedDate ?? null, url: p.invoiceUrl ?? null });
   }
+  charges.push(...cartao.charges.filter((c) => c.cents >= minCents));
   // A planilha manda: linha que não está nela fica de fora (só se conta, para ninguém sumir sem aviso)
   const used = ["ativa", "suspensao_pendente", "cancelamento_pendente"];
   const inSheet = lines.filter((l) => !sheet.on || l.sheet_row !== null);
@@ -121,9 +140,9 @@ export async function runAudit(staff: Staff): Promise<AuditReport> {
   const result = auditLines(
     {
       lines: auditInput,
-      customers: customers.map((c) => ({ id: c.id, name: c.name ?? "" })), // CPF e contatos que vêm do Asaas não seguem adiante
+      customers: [...customers.map((c) => ({ id: c.id, name: c.name ?? "" })), ...cartao.customers], // CPF e contatos que vêm do Asaas não seguem adiante
       charges,
-      subscriptions: subs.filter((s) => (s.status ?? "ACTIVE") === "ACTIVE" && reaisToCents(s.value) >= minCents).map((s) => ({ customerId: s.customer, cents: reaisToCents(s.value) })),
+      subscriptions: [...cartao.subscriptions, ...subs.filter((s) => (s.status ?? "ACTIVE") === "ACTIVE" && reaisToCents(s.value) >= minCents).map((s) => ({ customerId: s.customer, cents: reaisToCents(s.value) }))],
       dismissed: Object.fromEntries(dismissals.map((d) => [d.id, isDismissReason(d.reason) ? DISMISS_REASONS[d.reason] : d.reason])),
     },
     today,

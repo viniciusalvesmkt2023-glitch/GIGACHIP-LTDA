@@ -61,7 +61,7 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Pagamento:</strong> forma de pagamento, valores, vencimentos e situação das cobranças. Os dados do cartão são
-            digitados diretamente na página segura do Asaas — a Gigachip <strong>não recebe nem guarda</strong> o número do cartão.
+            digitados em campos do Mercado Pago (ou do Asaas, nas compras antigas) — a Gigachip <strong>não recebe nem guarda</strong> o número do cartão.
           </li>
           <li>
             <strong>Atendimento pelo WhatsApp:</strong> número, nome do perfil e o conteúdo das mensagens trocadas com o nosso
@@ -106,7 +106,7 @@ export default function PrivacidadePage() {
       <S titulo="4. Com quem compartilhamos">
         <p>Não vendemos dados pessoais. Compartilhamos apenas o necessário com empresas que prestam serviços para a Gigachip:</p>
         <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Asaas</strong> — cobranças (PIX, boleto e cartão).</li>
+          <li><strong>Asaas</strong> — cobranças (PIX e boleto) — e <strong>Mercado Pago</strong> — cobranças no cartão de crédito.</li>
           <li><strong>Clicksign</strong> e <strong>D4Sign</strong> — assinatura eletrônica do contrato e identificação.</li>
           <li><strong>Meta (WhatsApp Business)</strong> — envio e recebimento de mensagens no WhatsApp oficial.</li>
           <li><strong>Resend</strong> — envio de e-mails do pedido.</li>

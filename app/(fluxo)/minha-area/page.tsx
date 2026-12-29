@@ -31,6 +31,8 @@ const dataCurta = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "Americ
 import { getAreaView, getClientDashboard, type AreaView } from "@/lib/server/customer-area";
 import { formatBRL } from "@/lib/domain/money";
 import { sairAction, trocarPedidoAction } from "./actions";
+import { env } from "@/lib/server/env";
+import { TrocarCartao } from "./trocar-cartao";
 import { Faturas } from "./faturas";
 import { ClienteLogin } from "./entrar/login-form";
 import "./area.css";
@@ -134,6 +136,7 @@ async function Area() {
   const suporte = whatsappOficialLink(`Olá! Sou cliente da Gigachip (pedido ${v.code}) e preciso de ajuda.`);
   const ls = linha?.lineStatus ? LINHA[linha.lineStatus] : null;
   const cartao = d?.billingType === "credit_card";
+  const chavePublica = env().MERCADOPAGO_PUBLIC_KEY;
 
   return (
     <div className="cl-dash">
@@ -260,6 +263,14 @@ async function Area() {
             <Receipt size={17} /> Minhas faturas
           </p>
           <Faturas faturas={d?.faturas ?? []} hoje={hoje} cartao={cartao} proximo={d?.nextDueDate ? dataBr(d.nextDueDate) : null} />
+          {d?.cartaoMp && paid && !["cancelado", "cancelado_reembolso"].includes(v.status) && chavePublica && (
+            <TrocarCartao
+              publicKey={chavePublica}
+              cancelada={d.subscriptionStatus === "cancelled"}
+              vencida={!d.nextDueDate || d.nextDueDate <= hoje}
+              valor={formatBRL(d.subscriptionCents ?? d.monthlyCents)}
+            />
+          )}
         </section>
       </div>
 

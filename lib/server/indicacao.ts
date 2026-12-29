@@ -191,7 +191,7 @@ async function applyDiscountRedemption(redemptionId: string, customerId: string)
   const subs = await sql()<{ provider_subscription_id: string }[]>`
     select s.provider_subscription_id
     from public.subscriptions s join public.orders o on o.id = s.order_id
-    where o.customer_id = ${customerId} and o.status = 'ativado' and s.status <> 'cancelled' and s.provider_subscription_id is not null`;
+    where o.customer_id = ${customerId} and o.status = 'ativado' and s.status <> 'cancelled' and s.provider = 'asaas' and s.provider_subscription_id is not null`;
   const used = new Set(
     (await sql()<{ id: string }[]>`
       select provider_payment_id as id from public.referral_rewards where referrer_id = ${customerId} and provider_payment_id is not null

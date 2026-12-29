@@ -2,11 +2,12 @@ import "server-only";
 import { connection } from "next/server";
 import { asaas, AsaasError, type AsaasPayment } from "@/lib/integrations/asaas/client";
 import { amountMatches, isPaymentEvent, mapAsaasPaymentStatus, reaisToCents, statusFromEvent } from "@/lib/integrations/asaas/mapping";
-import { enqueueEmail } from "./email";
+import { cancelarCartao, conferirPedidoCartao, processarAvisoMp } from "./cartao";
+import { estadoCartao, type EstadoCartao } from "@/lib/integrations/mercadopago/mapping";
+import { applyPaymentStatus } from "./pagamento-status";
 import { trackAsaasPayment } from "./inadimplencia";
-import { sql, withActor, type Tx } from "./db";
+import { sql, withActor } from "./db";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
-import type { PaymentStatus } from "@/lib/domain/order-status";
 import type { Staff } from "./staff-auth";
 
 type WebhookBody = { id?: string; event?: string; dateCreated?: string; payment?: { id?: string } };
@@ -98,21 +99,6 @@ class IgnoredEvent extends Error {}
 
 const divergente = (p: AsaasPayment, cents: number) => `valor divergente: Asaas ${p.value} × pedido ${cents / 100}`;
 
-/** Grava o status da cobrança e, na 1ª mensalidade, o do pedido (os triggers do banco fazem o resto). */
-async function applyPaymentStatus(tx: Tx, payment: { id: string; order_id: string; is_first_payment: boolean }, newStatus: PaymentStatus) {
-  await tx`
-    update public.payments
-    set status = ${newStatus},
-        paid_at = case when ${newStatus} in ('confirmed', 'received') then coalesce(paid_at, now()) else paid_at end,
-        refunded_at = case when ${newStatus} = 'refunded' then coalesce(refunded_at, now()) else refunded_at end
-    where id = ${payment.id}`;
-  // O status do pedido acompanha a 1ª mensalidade (pago → em andamento, estorno → pendência, histórico)
-  if (!payment.is_first_payment) return;
-  await tx`update public.orders set payment_status = ${newStatus} where id = ${payment.order_id}`;
-  // D22/D28: pagou → e-mail com o formulário de ativação (o contrato vai depois do ID do celular)
-  if (newStatus === "confirmed" || newStatus === "received") await enqueueEmail(tx, payment.order_id, "formulario_ativacao");
-}
-
 // ------------------------------------------------------- conferência direta no Asaas (D85)
 
 /** `differentCents`: foi paga no Asaas, mas com este valor, diferente do pedido (o dono pode aceitar). */
@@ -173,11 +159,12 @@ async function checkFirstPayment(
  */
 export async function checkOrderPayment(staff: Staff, orderId: string, acceptCents?: number): Promise<Conferencia> {
   if (!UUID.test(orderId)) return { ok: false, paid: false, message: "Pedido não encontrado." };
-  const [p] = await sql()<Pendente[]>`
-    select p.id as payment_id, p.order_id, p.provider_payment_id
+  const [p] = await sql()<(Pendente & { provider: string })[]>`
+    select p.id as payment_id, p.order_id, p.provider_payment_id, p.provider
     from public.payments p where p.order_id = ${orderId} and p.is_first_payment and p.provider_payment_id is not null
     order by p.created_at desc limit 1`;
   if (!p) return { ok: false, paid: false, message: "Este pedido não tem cobrança no Asaas." };
+  if (p.provider === "mercadopago") return conferirPedidoCartao(orderId);
   if (acceptCents === undefined) return checkFirstPayment(p, { type: "system", id: staff.id, reason: "pagamento conferido no Asaas pela equipe" });
   return checkFirstPayment(
     p,
@@ -201,7 +188,7 @@ export async function reconcilePendingPayments(limit = 20): Promise<{ checked: n
   const rows = await sql()<Pendente[]>`
     select p.id as payment_id, p.order_id, p.provider_payment_id
     from public.payments p join public.orders o on o.id = p.order_id
-    where o.status = 'aguardando_pagamento' and p.is_first_payment and p.status in ('pending', 'overdue')
+    where o.status = 'aguardando_pagamento' and p.is_first_payment and p.status in ('pending', 'overdue') and p.provider = 'asaas'
       and p.provider_payment_id is not null and p.created_at < now() - interval '2 minutes'
     order by random() limit ${limit}`;
   let confirmed = 0;
@@ -219,37 +206,37 @@ export async function reconcilePendingPayments(limit = 20): Promise<{ checked: n
 }
 
 /**
- * Rotina: repete os avisos gravados que falharam ao processar (Asaas ou banco fora do ar na hora).
+ * Rotina: repete os avisos gravados que falharam ao processar (Asaas, Mercado Pago ou banco fora do ar na hora).
  * As 5 primeiras tentativas são de minuto em minuto; depois, a cada 30 minutos, por 7 dias.
  */
-export async function retryAsaasEvents(limit = 10): Promise<{ retried: number; failed: number }> {
+export async function retryPaymentEvents(provider: "asaas" | "mercadopago", limit = 10): Promise<{ retried: number; failed: number }> {
   const rows = await sql()<{ id: bigint }[]>`
     select id from public.webhook_events
-    where provider = 'asaas' and processed_at is null
+    where provider = ${provider} and processed_at is null
       and received_at between now() - interval '7 days' and now() - interval '1 minute'
       and (attempts < 5 or extract(minute from now())::int % 30 = 0)
     order by attempts, id limit ${limit}`;
   let failed = 0;
   for (const { id } of rows) {
     try {
-      await processAsaasEvent(id);
+      await (provider === "asaas" ? processAsaasEvent(id) : processarAvisoMp(id));
     } catch (err) {
       failed++;
-      console.error(`[webhook asaas] nova tentativa do evento ${id} falhou: ${err instanceof Error ? err.message : err}`);
+      console.error(`[webhook ${provider}] nova tentativa do evento ${id} falhou: ${err instanceof Error ? err.message : err}`);
     }
   }
   return { retried: rows.length, failed };
 }
 
-/** Saúde dos avisos do Asaas, para a tela Integrações (sem dados pessoais). */
-export async function asaasWebhookHealth(): Promise<{ last: Date | null; problems: number; lastProblem: string | null }> {
+/** Saúde dos avisos de pagamento, para a tela Integrações (sem dados pessoais). */
+export async function webhookHealth(provider: "asaas" | "mercadopago"): Promise<{ last: Date | null; problems: number; lastProblem: string | null }> {
   const [r] = await sql()<{ last: Date | null; problems: number; last_problem: string | null }[]>`
-    select (select max(received_at) from public.webhook_events where provider = 'asaas') as last,
+    select (select max(received_at) from public.webhook_events where provider = ${provider}) as last,
            count(*)::int as problems,
            (array_agg(last_error order by received_at desc))[1] as last_problem
     from public.webhook_events
-    where provider = 'asaas' and received_at > now() - interval '7 days'
-      and ((processed_at is null and last_error is not null) or last_error like '%valor divergente%')`;
+    where provider = ${provider} and received_at > now() - interval '7 days'
+      and ((processed_at is null and last_error is not null) or last_error like '%valor divergente%' or last_error like 'atenção:%')`;
   return { last: r.last, problems: r.problems, lastProblem: r.last_problem };
 }
 
@@ -259,12 +246,15 @@ export type PaymentView = {
   status: string;
   paymentStatus: string;
   planName: string;
+  planSlug: string;
   amountCents: number;
   /** Watch TV junto (D44), já somada em amountCents. */
   watchTvCents: number | null;
   billingType: "pix" | "credit_card" | "boleto" | "undefined";
   providerPaymentId: string | null;
   invoiceUrl: string | null;
+  /** Só nos pedidos no cartão pelo Mercado Pago (D94): em que pé está o cartão. */
+  cartao: EstadoCartao | null;
   expiresAt: Date | null;
   simType: "esim" | "physical";
   /** Cupom aplicado na 1ª mensalidade pelo funil do WhatsApp (D53): percentual e valor sem desconto. */
@@ -282,6 +272,7 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
       status: string;
       payment_status: string;
       plan_name: string;
+      plan_slug: string;
       monthly_price_cents: number;
       watch_tv_cents: number | null;
       first_amount_cents: number | null;
@@ -292,12 +283,16 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
       sim_type: "esim" | "physical";
       cupom_percent: number | null;
       cupom_original: number | null;
+      sub_provider: string | null;
+      sub_ref: string | null;
     }[]
   >`
-    select o.code, o.status, o.payment_status, o.plan_snapshot->>'name' as plan_name, o.sim_type::text as sim_type,
+    select o.code, o.status, o.payment_status, o.plan_snapshot->>'name' as plan_name, o.plan_snapshot->>'slug' as plan_slug, o.sim_type::text as sim_type,
            o.monthly_price_cents, o.watch_tv_cents, p.amount_cents as first_amount_cents, p.billing_type, p.provider_payment_id, p.invoice_url, o.expires_at,
-           d.percent as cupom_percent, d.original_cents as cupom_original
+           d.percent as cupom_percent, d.original_cents as cupom_original,
+           s.provider as sub_provider, s.provider_subscription_id as sub_ref
     from public.orders o
+    left join public.subscriptions s on s.order_id = o.id
     left join public.order_discounts d on d.order_id = o.id and d.kind = 'cupom_pix' and d.applied_at is not null and d.reverted_at is null
     left join public.payments p on p.order_id = o.id and p.is_first_payment
     where o.id = ${orderId}
@@ -309,12 +304,14 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
     status: row.status,
     paymentStatus: row.payment_status,
     planName: row.plan_name,
+    planSlug: row.plan_slug,
     // Valor da 1ª cobrança (linha + Watch TV, se levou)
     amountCents: row.first_amount_cents ?? row.monthly_price_cents + (row.watch_tv_cents ?? 0),
     watchTvCents: row.watch_tv_cents,
     billingType: row.billing_type ?? "pix",
     providerPaymentId: row.provider_payment_id,
     invoiceUrl: row.invoice_url,
+    cartao: row.sub_provider === "mercadopago" ? estadoCartao(row.sub_ref) : null,
     expiresAt: row.expires_at,
     simType: row.sim_type,
     cupom: row.cupom_percent && row.cupom_original ? { percent: row.cupom_percent, originalCents: row.cupom_original } : null,
@@ -326,15 +323,25 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
  * cobrança todo mês para quem desistiu (o Asaas remove junto as cobranças pendentes/vencidas dela).
  */
 export async function expireUnpaidOrders(limit = 10): Promise<number> {
-  const rows = await sql()<{ order_id: string; subscription_id: string | null; provider_subscription_id: string | null }[]>`
-    select o.id as order_id, s.id as subscription_id, s.provider_subscription_id
+  const rows = await sql()<{ order_id: string; subscription_id: string | null; provider_subscription_id: string | null; provider: string | null }[]>`
+    select o.id as order_id, s.id as subscription_id, s.provider_subscription_id, s.provider
     from public.orders o left join public.subscriptions s on s.order_id = o.id
     where o.status = 'aguardando_pagamento' and o.expires_at < now()
       and o.payment_status not in ('confirmed', 'received')
     order by o.expires_at limit ${limit}`;
   let n = 0;
   for (const r of rows) {
-    if (r.provider_subscription_id) {
+    if (r.provider === "mercadopago") {
+      try {
+        // Cartão: confere se pagou no último minuto; se não, cancela a assinatura lá
+        if (r.provider_subscription_id && (await conferirPedidoCartao(r.order_id)).paid) continue;
+        const [s] = await sql()<{ sub: string | null }[]>`select provider_subscription_id as sub from public.subscriptions where order_id = ${r.order_id}`;
+        await cancelarCartao(s?.sub ?? null);
+      } catch (err) {
+        console.error(`[expirar] não foi possível encerrar o cartão: ${err instanceof Error ? err.message : err}`);
+        continue;
+      }
+    } else if (r.provider_subscription_id) {
       try {
         // Confere antes: se pagou no último minuto, não expira (o webhook vai processar)
         const first = await sql()<{ provider_payment_id: string }[]>`

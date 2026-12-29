@@ -100,6 +100,7 @@ export function PlanosChip({ plans }: { plans: PublicPlan[] }) {
                   <PlanWatchFoot
                     slug={p.slug}
                     priceCents={p.monthlyPriceCents}
+                    acrescimoCartao={p.acrescimoCartao}
                     porGb={(p.monthlyPriceCents / 100 / p.dataTotalGb).toFixed(2).replace(".", ",")}
                   />
                 </div>

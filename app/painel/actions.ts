@@ -19,6 +19,9 @@ import { createStaff, forgetStaffDevices, login, logout, requestPasswordReset, r
 import { env } from "@/lib/server/env";
 import { blockCustomer, setMinOverdueCents, syncOverdue, unblockCustomer } from "@/lib/server/inadimplencia";
 import { processEmails } from "@/lib/server/email";
+import { CARTAO_ACRESCIMO_MAX, parseAcrescimo } from "@/lib/domain/preco-cartao";
+import { mercadoPagoConfigured } from "@/lib/integrations/mercadopago/client";
+import { setConfigCartao } from "@/lib/server/cartao";
 import { checkOrderPayment } from "@/lib/server/payments";
 import { describeSheet, importFromSheet, pushPendingToSheet, setColumnNames, setSheetConfig, setSheetRules, setTemplates, sheetEnabled } from "@/lib/server/planilha";
 import { parseRules } from "@/lib/domain/planilha-regras";
@@ -135,7 +138,7 @@ export async function syncContractAction(_p: FormState, fd: FormData): Promise<F
   }
 }
 
-/** Pedido parado em "aguardando pagamento": pergunta direto ao Asaas (D85). */
+/** Pedido parado em "aguardando pagamento": pergunta direto ao Asaas (D85) ou ao Mercado Pago (D94). */
 export async function checkPaymentAction(_p: FormState, fd: FormData): Promise<FormState> {
   // Aceitar um valor pago diferente do pedido: só dono/administrador
   const aceitar = /^\d{1,7}$/.test(str(fd, "aceitar")) ? Number(str(fd, "aceitar")) : undefined;
@@ -146,7 +149,7 @@ export async function checkPaymentAction(_p: FormState, fd: FormData): Promise<F
     refresh();
     return { ok: r.ok, message: r.message, acceptCents: ["owner", "admin"].includes(me.role) ? r.differentCents : undefined };
   } catch (e) {
-    return { message: `Não foi possível falar com o Asaas: ${e instanceof Error ? e.message : String(e)}` };
+    return { message: `Não foi possível conferir agora: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 
@@ -286,6 +289,18 @@ export async function setCostAction(_p: FormState, fd: FormData): Promise<FormSt
   await setLineCostCents(me, cents);
   refresh();
   return { ok: true, message: "Valor do gestor atualizado. Vale para as próximas ativações." };
+}
+
+/** Cartão no site (D94): liga/desliga e acréscimo. Vale para as próximas compras. */
+export async function setCartaoAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireStaff(["owner"]);
+  const acrescimo = parseAcrescimo(str(fd, "acrescimo"));
+  if (acrescimo === null) return { message: `Digite um número de 0 a ${CARTAO_ACRESCIMO_MAX} (ex.: 5 ou 4,99).` };
+  const ligado = str(fd, "ligado") === "sim";
+  if (ligado && !mercadoPagoConfigured()) return { message: "Faltam as chaves do Mercado Pago na Vercel. Veja em Integrações." };
+  await setConfigCartao(me, { ligado, acrescimo });
+  refresh();
+  return { ok: true, message: ligado ? "Salvo. O cartão está à venda no site." : "Salvo. O cartão não aparece no site." };
 }
 
 export async function setClicksignAuthAction(_p: FormState, fd: FormData): Promise<FormState> {

@@ -19,6 +19,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { formatBRL } from "@/lib/domain/money";
+import { precoCartaoCents } from "@/lib/domain/preco-cartao";
 import { WATCH_TV } from "@/lib/domain/watch-tv";
 import { WatchCanaisInfo } from "@/components/site/watch-canais";
 import { submitCheckout, type CheckoutFormState } from "../actions";
@@ -43,8 +44,8 @@ export type CheckoutPlan = {
 
 type Dados = { fullName: string; cpf: string; birthDate: string; phone: string; email: string };
 type Chip = "esim" | "physical";
-/** Só PIX (o cartão saiu do site a pedido do dono). */
-type Metodo = "pix";
+/** Pix (Asaas) ou cartão com cobrança mensal (Mercado Pago — D94, só aparece quando o dono liga). */
+type Metodo = "pix" | "credit_card";
 
 /* ---------------- máscaras e validações (as mesmas regras do servidor) ---------------- */
 
@@ -151,8 +152,8 @@ function Campo({ label, erro, dica, children, className = "" }: { label: string;
   );
 }
 
-function Opcao({ ativo, onClick, icone, titulo, texto, extra }: {
-  ativo: boolean; onClick: () => void; icone: ReactNode; titulo: string; texto: string; extra?: ReactNode;
+function Opcao({ ativo, onClick, icone, titulo, texto, extra, preco }: {
+  ativo: boolean; onClick: () => void; icone: ReactNode; titulo: string; texto: string; extra?: ReactNode; preco?: string;
 }) {
   return (
     <button type="button" role="radio" aria-checked={ativo} onClick={onClick} className={`ck-option ${ativo ? "is-active" : ""}`}>
@@ -162,6 +163,12 @@ function Opcao({ ativo, onClick, icone, titulo, texto, extra }: {
         <span>{texto}</span>
         {extra}
       </span>
+      {preco && (
+        <span className="ck-option-preco">
+          {preco}
+          <small>/mês</small>
+        </span>
+      )}
       <span className="ck-option-radio" aria-hidden="true" />
     </button>
   );
@@ -261,7 +268,7 @@ function Resumo({ plan, plans, onTrocar, tv }: { plan: CheckoutPlan; plans: Chec
 }
 
 /** Watch TV junto (D44): opcional, começa desmarcada (a não ser que o cliente tenha marcado no plano). */
-function WatchBump({ ativo, onChange }: { ativo: boolean; onChange: (v: boolean) => void }) {
+function WatchBump({ ativo, onChange, precoCents }: { ativo: boolean; onChange: (v: boolean) => void; precoCents: number }) {
   return (
     <label className={`ck-bump ${ativo ? "is-on" : ""}`}>
       <span className="ck-bump-flag">LEVE JUNTO</span>
@@ -283,7 +290,7 @@ function WatchBump({ ativo, onChange }: { ativo: boolean; onChange: (v: boolean)
           <span>✔ Cancela quando quiser</span>
         </span>
         <WatchCanaisInfo />
-        <span className="ck-bump-price">+ {formatBRL(WATCH_TV.precoCents)}/mês</span>
+        <span className="ck-bump-price">+ {formatBRL(precoCents)}/mês</span>
         <small>Na mesma cobrança da linha. O acesso chega no seu e-mail depois do pagamento.</small>
       </span>
     </label>
@@ -295,7 +302,9 @@ function WatchBump({ ativo, onChange }: { ativo: boolean; onChange: (v: boolean)
 const initial: CheckoutFormState = { errors: {}, values: {} };
 const topo = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
-export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { plans: CheckoutPlan[]; initialSlug: string; initialWatchTv?: boolean }) {
+export function CheckoutForm({ plans, initialSlug, initialWatchTv = false, acrescimoCartao }: {
+  plans: CheckoutPlan[]; initialSlug: string; initialWatchTv?: boolean; acrescimoCartao: number | null;
+}) {
   const [state, action, pending] = useActionState(submitCheckout, initial);
   const [slug, setSlug] = useState(initialSlug);
   const [etapa, setEtapa] = useState(1);
@@ -309,7 +318,11 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
   const [visto, setVisto] = useState<CheckoutFormState>(initial);
 
   const plan = plans.find((p) => p.slug === slug) ?? plans[0]!;
-  const totalCents = plan.priceCents + (tv ? WATCH_TV.precoCents : 0);
+  const pixCents = plan.priceCents + (tv ? WATCH_TV.precoCents : 0);
+  const noCartao = (cents: number) => precoCartaoCents(cents, acrescimoCartao ?? 0);
+  const cartaoCents = noCartao(plan.priceCents) + (tv ? noCartao(WATCH_TV.precoCents) : 0);
+  const cartao = metodo === "credit_card";
+  const totalCents = cartao ? cartaoCents : pixCents;
   const chips: Chip[] = [...(plan.allowEsim ? ["esim" as const] : []), ...(plan.allowPhysical ? ["physical" as const] : [])];
   const chipValido = chip && chips.includes(chip) ? chip : chips.length === 1 ? chips[0]! : null;
 
@@ -352,7 +365,7 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
               texto={
                 tv
                   ? `Plano ${plan.gb} GB + Watch TV · ${formatBRL(totalCents)}/mês · sem fidelidade`
-                  : `Plano ${plan.gb} GB · ${formatBRL(plan.priceCents)}/mês · sem fidelidade`
+                  : `Plano ${plan.gb} GB · ${formatBRL(totalCents)}/mês · sem fidelidade`
               }
             />
           )}
@@ -520,7 +533,7 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
             {etapa === 3 && (
               <div>
                 <p className="ck-kicker">Última etapa</p>
-                <h1 className="ck-title">Pagamento por PIX</h1>
+                <h1 className="ck-title">{acrescimoCartao === null ? "Pagamento por PIX" : "Como você quer pagar?"}</h1>
                 <p className="ck-sub">A 1ª mensalidade é paga agora. As próximas vencem todo mês no mesmo dia, sem fidelidade.</p>
 
                 <div className="ck-options" role="radiogroup" aria-label="Forma de pagamento">
@@ -530,11 +543,22 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
                     icone={<QrCode size={22} />}
                     titulo="PIX"
                     texto="Aprovação na hora. Todo mês você recebe um PIX novo para pagar."
+                    preco={acrescimoCartao === null ? undefined : formatBRL(pixCents)}
                   />
+                  {acrescimoCartao !== null && (
+                    <Opcao
+                      ativo={cartao}
+                      onClick={() => setMetodo("credit_card")}
+                      icone={<CreditCard size={22} />}
+                      titulo="Cartão de crédito"
+                      texto="Cobrança automática todo mês: você não precisa lembrar. O valor inclui o custo do cartão."
+                      preco={formatBRL(cartaoCents)}
+                    />
+                  )}
                 </div>
                 {srv.billingType && <p className="ck-error">{srv.billingType}</p>}
 
-                <WatchBump ativo={tv} onChange={setTv} />
+                <WatchBump ativo={tv} onChange={setTv} precoCents={cartao ? noCartao(WATCH_TV.precoCents) : WATCH_TV.precoCents} />
 
                 <div className="ck-checks">
                   <label className="ck-check">
@@ -554,7 +578,7 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
                       </>
                     ) : (
                       <>
-                        Ir para o pagamento · {formatBRL(totalCents)} <ArrowRight size={18} />
+                        <span>Ir para o pagamento<span className="ck-so-largo"> · {formatBRL(totalCents)}</span></span> <ArrowRight size={18} />
                       </>
                     )}
                   </button>
@@ -564,7 +588,7 @@ export function CheckoutForm({ plans, initialSlug, initialWatchTv = false }: { p
           </form>
 
           <p className="ck-trust">
-            <Lock size={14} /> Pagamento seguro pelo Asaas · <ShieldCheck size={14} /> Seus dados protegidos
+            <Lock size={14} /> Pagamento seguro pelo {cartao ? "Mercado Pago" : "Asaas"} · <ShieldCheck size={14} /> Seus dados protegidos
           </p>
         </div>
 

@@ -46,6 +46,7 @@
 
 .gc-site .sim .gc-plan-foot { position: relative; z-index: 1; margin-top: 14px; padding-top: 0; border: 0; }
 .gc-site .sim .gc-plan-label { color: inherit; opacity: 0.75; }
+.gc-site .sim .gc-plan-cartao { color: inherit; opacity: 0.85; }
 .gc-site .sim .gc-plan-price { font-size: 42px; letter-spacing: -0.05em; color: inherit; }
 .gc-site .sim .gc-plan-price span { color: inherit; opacity: 0.75; letter-spacing: 0; }
 .gc-site .sim.is-azul .gc-plan-pergb, .gc-site .sim.is-noite .gc-plan-pergb { background: rgb(255 255 255 / 0.15); color: #fff; }

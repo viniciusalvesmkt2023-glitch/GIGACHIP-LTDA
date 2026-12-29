@@ -181,3 +181,13 @@ Quem faz: **[Claude]** = eu, no código · **[Sócios]** = vocês (contas, pagam
 
 - Área do Cliente com **faturas** (2ª via, histórico de pagamentos).
 - Botão "Remover acesso" da equipe, se não entrar na Fase 0.
+
+## Ligar o cartão (Mercado Pago — D94) [Sócios]
+
+- [ ] mercadopago.com.br/developers → Suas integrações → criar aplicação (Assinaturas).
+- [ ] Credenciais de produção → na Vercel: `MERCADOPAGO_ACCESS_TOKEN` e `MERCADOPAGO_PUBLIC_KEY`.
+- [ ] Webhooks → modo produção → `https://SEU-DOMINIO/api/webhooks/mercadopago`, eventos **Pagamentos** e **Planos e assinaturas**;
+      a assinatura secreta vai em `MERCADOPAGO_WEBHOOK_SECRET`. Refazer o deploy na Vercel.
+- [ ] Conferir no Mercado Pago o prazo de recebimento escolhido (Custos / Taxas e prazos).
+- [ ] Painel → Configurações → Cartão de crédito no site → ligar.
+- [ ] Compra real de teste; conferir em Integrações o valor líquido e a data de liberação; depois cancelar e devolver.

@@ -35,7 +35,7 @@ export async function applyDiscount(orderId: string, kind: Kind = "cupom_pix"): 
     from public.order_discounts d
     join public.orders o on o.id = d.order_id
     join public.payments p on p.order_id = o.id and p.is_first_payment
-    where d.order_id = ${orderId} and d.kind = ${kind}`;
+    where d.order_id = ${orderId} and d.kind = ${kind} and p.provider = 'asaas'`;
   if (!d || d.applied_at || !d.valid || d.status !== "aguardando_pagamento") return Boolean(d?.applied_at);
   const novo = discountedCents(d.amount, d.monthly, d.percent);
   try {
@@ -86,16 +86,15 @@ export async function revertExpiredDiscounts(limit = 5): Promise<number> {
 
 /**
  * "Refazer com 10% OFF" (pedido expirado): novo pedido com os MESMOS dados (plano, chip, Watch TV,
- * forma de pagamento), já com o cupom aplicado. Devolve o pedido novo (ou o que ele já refez).
+ * sempre no Pix), já com o cupom aplicado. Devolve o pedido novo (ou o que ele já refez).
  */
 export async function redoOrderWithCoupon(expiredOrderId: string): Promise<{ orderId: string; accessToken: string } | null> {
   const [o] = await sql()<{
-    customer_id: string; status: string; valid: boolean; plan_slug: string; sim_type: "esim" | "physical"; watch: boolean; billing: string | null;
+    customer_id: string; status: string; valid: boolean; plan_slug: string; sim_type: "esim" | "physical"; watch: boolean;
     full_name: string; cpf_encrypted: Uint8Array; birth_date: string; email: string; phone: string; created_at: Date;
   }[]>`
     select o.customer_id, o.status::text as status, coalesce(d.valid_until > now(), false) as valid, o.plan_snapshot->>'slug' as plan_slug,
            o.sim_type::text as sim_type, o.watch_tv_cents is not null as watch,
-           (select p.billing_type::text from public.payments p where p.order_id = o.id and p.is_first_payment) as billing,
            c.full_name, c.cpf_encrypted, c.birth_date::text as birth_date, c.email::text as email, c.phone_e164 as phone, o.created_at
     from public.orders o
     join public.customers c on c.id = o.customer_id
@@ -110,10 +109,10 @@ export async function redoOrderWithCoupon(expiredOrderId: string): Promise<{ ord
     email: o.email,
     phone: o.phone,
     simType: o.sim_type,
-    billingType: o.billing === "credit_card" ? "credit_card" : "pix",
+    billingType: "pix", // o cupom é do Pix (no cartão o valor da 1ª cobrança não muda)
     whatsappOptIn: false, // o aceite já está no cadastro (não duplica o registro)
     watchTv: o.watch,
-  } as CheckoutInput;
+  };
   const r = await createCheckout(input, { ip: null, userAgent: "funil-whatsapp" });
   if (!r.ok) {
     console.error(`[descontos] não refez o pedido: ${r.code}`);

@@ -12,6 +12,7 @@
     "db:check": "bash scripts/check-migrations.sh",
     "tema:escuro": "node scripts/tema-escuro.mjs",
     "dev:asaas-mock": "node scripts/dev/asaas-mock.mjs 4010",
+    "dev:mercadopago-mock": "node scripts/dev/mercadopago-mock.mjs 4050",
     "dev:db": "bash scripts/dev/db.sh start",
     "dev:d4sign-mock": "node scripts/dev/d4sign-mock.mjs 4020",
     "dev:sheets-mock": "node scripts/dev/google-sheets-mock.mjs 4030",

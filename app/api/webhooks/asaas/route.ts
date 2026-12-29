@@ -11,7 +11,7 @@ import { processAsaasEvent, recordAsaasEvent } from "@/lib/server/payments";
  * 2. Grava o evento (idempotente — o mesmo evento nunca é processado duas vezes).
  * 3. Processa consultando a cobrança na API do Asaas.
  * Depois de gravado, responde 200 mesmo se o processamento falhar (D85): o Asaas entrega em fila, e
- * um aviso com erro 500 segura todos os seguintes. A rotina repete os que falharam (retryAsaasEvents).
+ * um aviso com erro 500 segura todos os seguintes. A rotina repete os que falharam (retryPaymentEvents).
  */
 export async function POST(request: Request) {
   if (!isValidWebhookToken(request.headers.get("asaas-access-token"), env().ASAAS_WEBHOOK_TOKEN)) {
