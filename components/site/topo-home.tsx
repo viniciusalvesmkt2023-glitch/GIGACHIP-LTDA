@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useState } from "react";
-import { Gift, Radio, Smartphone } from "lucide-react";
-import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
+import { useCallback, useState, type ReactNode } from "react";
+import { Radio, Smartphone } from "lucide-react";
 import { Botao } from "./botao";
 import { Chip3D, type AppDoChip } from "./chip-3d";
 import { TextoTroca } from "./efeitos-codigos";
@@ -19,12 +17,12 @@ const FINAIS = ["do mês.", "do filme.", "da live.", "do jogo.", "da aula."];
 const ACENDE: AppDoChip[] = ["todos", "netflix", "instagram", "twitch", "youtube"];
 
 const VANTAGENS = [
-  { Icone: Gift, titulo: `Teste ${TRIAL_HOURS}h de graça`, texto: "Sem pagar nada e sem cartão" },
   { Icone: Smartphone, titulo: "Sem sair de casa", texto: "Você pede tudo pelo celular" },
   { Icone: Radio, titulo: "Sinal da rede Vivo", texto: "No eSIM ou no chip físico" },
 ];
 
-export function TopoHome() {
+/** `vantagem` e `botao`: o que muda com o teste grátis ligado ou não (D95). */
+export function TopoHome({ vantagem, botao }: { vantagem: ReactNode; botao: ReactNode }) {
   const [passo, setPasso] = useState(0);
   const proximo = useCallback(() => setPasso((x) => x + 1), []);
   return (
@@ -55,6 +53,7 @@ export function TopoHome() {
         </div>
         <div className="tp-dir">
           <ul className="tp-valor">
+            {vantagem}
             {VANTAGENS.map(({ Icone, titulo, texto }) => (
               <li key={titulo}>
                 <Icone size={22} aria-hidden="true" />
@@ -67,9 +66,7 @@ export function TopoHome() {
           </ul>
           <div className="tp-acoes">
             <Botao href="/#planos">Conhecer os planos</Botao>
-            <Link href="/#teste" className="px-cta-2">
-              Testar grátis por {TRIAL_HOURS}h
-            </Link>
+            {botao}
           </div>
         </div>
       </Inclina>

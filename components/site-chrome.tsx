@@ -1,13 +1,17 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
+import { testeNoSite } from "@/lib/server/teste-site";
 import { listActivePlans } from "@/lib/server/catalog";
 import { SiteFooterBar } from "./site/footer";
 import { HeaderBar } from "./site/header";
+import { SeTeste } from "./site/se-teste";
 import { IconWhatsapp } from "./icons";
 import { whatsappLink } from "./whatsapp";
 
 async function HeaderWithPlans() {
-  const plans = await listActivePlans();
-  return <HeaderBar plans={plans.map((p) => ({ slug: p.slug, gb: p.dataTotalGb, priceCents: p.monthlyPriceCents }))} />;
+  const [plans, teste] = await Promise.all([listActivePlans(), testeNoSite()]);
+  return <HeaderBar teste={teste} plans={plans.map((p) => ({ slug: p.slug, gb: p.dataTotalGb, priceCents: p.monthlyPriceCents }))} />;
 }
 
 /** Menu do topo (desenhado no Lovable). Os planos do menu suspenso vêm do cadastro. */
@@ -37,5 +41,16 @@ export function WhatsappFloat() {
 }
 
 export function SiteFooter() {
-  return <SiteFooterBar whatsapp={whatsappLink("Olá! Quero falar com a Gigachip.")} />;
+  return (
+    <SiteFooterBar
+      whatsapp={whatsappLink("Olá! Quero falar com a Gigachip.")}
+      teste={
+        <SeTeste>
+          <li>
+            <Link href="/teste-gratis">Teste grátis {TRIAL_HOURS}h</Link>
+          </li>
+        </SeTeste>
+      }
+    />
+  );
 }

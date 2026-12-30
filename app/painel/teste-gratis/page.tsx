@@ -32,7 +32,7 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
   const aberto = t.status === "novo" || t.status === "em_teste";
   // Um botão só: enquanto o teste está aberto, a conversa já abre com o passo a passo de instalação (D92)
   const wa = aberto ? conversa(trialStepsText(t.nome, t.sim)) : `https://wa.me/${fone}`;
-  const linkPedido = `${env().APP_URL.replace(/\/$/, "")}/teste-gratis/pedir`;
+  const linkPedido = `${env().APP_URL.replace(/\/$/, "")}/teste-gratis/pedir?refazer=1`;
   const resta = t.endsAt ? trialRemaining(t.endsAt) : null;
   const atrasado = passouDuasHoras(t);
   return (

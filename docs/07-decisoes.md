@@ -1302,3 +1302,13 @@ Testado com um Mercado Pago simulado (`npm run dev:mercadopago-mock`). **Falta u
 do Mercado Pago (`cartao_recusado` na auditoria). O cliente vê só a mensagem genérica. Chave trocada deixou de aparecer como "cartão recusado".
 Para `CC_VAL_433` o painel busca o motivo real na cobrança de validação do Mercado Pago (`/v1/payments/search` pelo número do pedido).
 A identificação do aparelho (antifraude) vai nos dois cabeçalhos da documentação, com o `security.js` deles como reserva.
+
+## D95 — Teste grátis escondido, com liga/desliga (30/12/2026)
+
+O dono tirou o teste grátis do site, mas quer poder voltar atrás. Painel → Configurações → **Teste grátis no site** (só o dono;
+chave `teste_gratis_site` em `app_settings`, **nasce desligado**, sem migração).
+
+- Desligado: some do menu, do topo, da faixa de benefícios, da seção da página inicial e do rodapé; `/teste-gratis` e
+  `/teste-gratis/pedir` levam aos planos; o servidor recusa pedido novo. No topo entra "Sem fidelidade" no lugar.
+- Os pedidos que já chegaram seguem no painel. Quem a equipe chamou para mandar outra foto ainda consegue refazer
+  (o link do painel leva `?refazer=1` e o servidor confere se a pessoa foi liberada).

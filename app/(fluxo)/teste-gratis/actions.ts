@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { MAX_DEVICE_ORIGINAL_BYTES, sniffDeviceImage } from "@/lib/domain/image-check";
 import { checkTrialDevice, cleanDeviceIds, parseTrialInput, type TrialInput } from "@/lib/domain/teste-gratis";
 import { normalizeBrMobile } from "@/lib/domain/validators";
-import { avisarTesteGratis, createTrial, trialHistory } from "@/lib/server/teste-gratis";
+import { avisarTesteGratis, createTrial, podeRefazer, trialHistory } from "@/lib/server/teste-gratis";
+import { testeNoSite } from "@/lib/server/teste-site";
 
 export type PedirTesteState =
   | { ok: true; numero: number; repetido: boolean }
@@ -36,6 +37,10 @@ export async function pedirTesteAction(fd: FormData): Promise<PedirTesteState> {
     aceite: String(fd.get("aceite") ?? ""),
   });
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
+
+  if (!(await testeNoSite()) && !(await podeRefazer(parsed.data.phone, parsed.data.email))) {
+    return { ok: false, message: "O teste grátis não está disponível no momento. Veja os planos ou fale com a gente pelo WhatsApp." };
+  }
 
   let image: { bytes: Buffer; mime: string } | null = null;
   const f = fd.get("imagem");

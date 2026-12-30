@@ -12,9 +12,10 @@ import { formatBRL } from "@/lib/domain/money";
 import { precoCartaoCents } from "@/lib/domain/preco-cartao";
 import { mercadoPagoConfigured } from "@/lib/integrations/mercadopago/client";
 import { getConfigCartao } from "@/lib/server/cartao";
+import { testeNoSite } from "@/lib/server/teste-site";
 import { listActivePlans } from "@/lib/server/catalog";
-import { setCartaoAction, setClicksignAuthAction, setAlertEmailAction, setColumnNamesAction, setCostAction, setDepoimentosAction, testAlertEmailAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction } from "../actions";
-import { AlertEmailForm, CartaoForm, ClicksignAuthForm, CostForm, MinOverdueForm, SheetConfigForm } from "../forms";
+import { setCartaoAction, setClicksignAuthAction, setAlertEmailAction, setColumnNamesAction, setCostAction, setDepoimentosAction, testAlertEmailAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction, setTesteSiteAction } from "../actions";
+import { AlertEmailForm, CartaoForm, ClicksignAuthForm, CostForm, MinOverdueForm, SheetConfigForm, TesteSiteForm } from "../forms";
 import { Card, PanelShell, PanelLoading } from "../shell";
 import { SheetRulesEditor } from "./regras-planilha";
 import { ColumnNamesForm } from "./nomes-colunas";
@@ -30,7 +31,7 @@ async function Content() {
     getClicksignAuth(),
     listDepoimentos(),
   ]);
-  const [alertEmail, cartao, planos] = await Promise.all([getAlertEmail(), getConfigCartao(), listActivePlans()]);
+  const [alertEmail, cartao, planos, teste] = await Promise.all([getAlertEmail(), getConfigCartao(), listActivePlans(), testeNoSite()]);
   return (
     <PanelShell staff={staff}>
       <div className="pn-head">
@@ -58,6 +59,13 @@ async function Content() {
           pode={mercadoPagoConfigured()}
           exemplos={`Com ${String(cartao.acrescimo).replace(".", ",")}%: ${planos.map((p) => `${p.dataTotalGb} GB ${formatBRL(precoCartaoCents(p.monthlyPriceCents, cartao.acrescimo))} (Pix ${formatBRL(p.monthlyPriceCents)})`).join(" · ")}`}
         />
+      </Card>
+      <Card title="Teste grátis no site" className="mt-4">
+        <p className="mb-3 text-sm text-muted">
+          Desmarcado, o teste some do menu, da página inicial e do rodapé, e ninguém consegue pedir um novo. Os pedidos que já
+          chegaram continuam em <b>Teste grátis</b>, no menu do painel.
+        </p>
+        <TesteSiteForm action={setTesteSiteAction} ligado={teste} />
       </Card>
       <Card title="Depoimentos em vídeo (site)" className="mt-4">
         <p className="mb-3 text-sm text-muted">

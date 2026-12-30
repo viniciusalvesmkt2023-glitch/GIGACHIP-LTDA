@@ -1,9 +1,9 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- logo pequena e estática */
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Mail, MapPin, MessageCircle } from "lucide-react";
-import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { MuralApps } from "./mural-apps";
 import { SelosConfianca } from "./selos";
@@ -16,7 +16,6 @@ const COLUNAS = [
     titulo: "Gigachip",
     links: [
       ["Planos", "/planos"],
-      [`Teste grátis ${TRIAL_HOURS}h`, "/teste-gratis"],
       ["Indique e ganhe", "/indique"],
     ],
   },
@@ -31,7 +30,7 @@ const COLUNAS = [
 ] as const;
 
 /** Rodapé escuro (D88): marca, links, contato, selos e o mural de aplicativos. */
-export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {
+export function SiteFooterBar({ whatsapp, teste }: { whatsapp: string | null; teste?: ReactNode }) {
   return (
     <footer className="gc-footer">
       <div className="container-site ft-topo">
@@ -50,6 +49,7 @@ export function SiteFooterBar({ whatsapp }: { whatsapp: string | null }) {
                   <Link href={href}>{nome}</Link>
                 </li>
               ))}
+              {c.titulo === "Gigachip" && teste}
             </ul>
           </nav>
         ))}

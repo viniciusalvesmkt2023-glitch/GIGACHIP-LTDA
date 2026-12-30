@@ -28,6 +28,12 @@ export async function trialHistory(phone: string, email: string): Promise<{ aber
   return { aberto: aberto ? Number(aberto.numero) : null, usado: rows.length > 0 };
 }
 
+/** A equipe pediu outra foto a esta pessoa? Ela refaz mesmo com o teste desligado no site (D95). */
+export async function podeRefazer(phone: string, email: string): Promise<boolean> {
+  const [r] = await sql()`select 1 from public.free_trials where (phone_e164 = ${phone} or email = ${email}) and allow_retry limit 1`;
+  return Boolean(r);
+}
+
 export async function createTrial(
   input: TrialInput,
   image: { bytes: Buffer; mime: string } | null,

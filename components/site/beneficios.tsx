@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BadgeCheck, Clock, Gift, PhoneCall, Rocket, Signal, Unlock, Wifi } from "lucide-react";
-import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
+import { BadgeCheck, Gift, PhoneCall, Rocket, Signal, Unlock, Wifi } from "lucide-react";
 
 /*
  * Barra de benefícios rolando em loop — cópia do LandingCarousel do EngajaEu 2.0
@@ -20,7 +19,6 @@ const BENEFICIOS: Item[] = [
   { icon: <PhoneCall size={19} />, label: "LIGAÇÕES ILIMITADAS" },
   { icon: <Rocket size={19} />, label: "ATIVAÇÃO 100% ONLINE" },
   { icon: <Signal size={19} />, label: "REDE VIVO" },
-  { icon: <Clock size={19} />, label: `TESTE GRÁTIS POR ${TRIAL_HOURS}H` },
   { icon: <Gift size={19} />, label: "INDIQUE E GANHE R$ 50" },
 ];
 
@@ -30,7 +28,7 @@ function repeticoes(larguraCaixa: number, larguraGrupo: number) {
   return Math.max(2, Math.ceil((2 * larguraCaixa) / larguraGrupo) + 1);
 }
 
-function Carrossel({ items, label, speed = 60 }: { items: Item[]; label: string; speed?: number }) {
+function Carrossel({ items, label, extra, speed = 60 }: { items: Item[]; label: string; extra?: ReactNode; speed?: number }) {
   const caixa = useRef<HTMLDivElement>(null);
   const grupo = useRef<HTMLDivElement>(null);
   const [copias, setCopias] = useState(2);
@@ -78,6 +76,7 @@ function Carrossel({ items, label, speed = 60 }: { items: Item[]; label: string;
                 <span>{item.label}</span>
               </span>
             ))}
+            {extra}
           </div>
         ))}
       </div>
@@ -85,10 +84,11 @@ function Carrossel({ items, label, speed = 60 }: { items: Item[]; label: string;
   );
 }
 
-export function BarraBeneficios() {
+/** `extra`: selo do teste grátis, só quando ele está ligado (D95). */
+export function BarraBeneficios({ extra }: { extra?: ReactNode }) {
   return (
     <div className="gc-benefits">
-      <Carrossel items={BENEFICIOS} label="Benefícios" />
+      <Carrossel items={BENEFICIOS} label="Benefícios" extra={extra} />
     </div>
   );
 }

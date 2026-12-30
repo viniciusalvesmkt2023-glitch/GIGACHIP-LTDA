@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SoComTeste } from "@/components/site/se-teste";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, BadgeCheck, Clock, Cpu, FileText, Gift, MessageCircle, Plus, QrCode, Smartphone } from "lucide-react";
 import { TesteComoEnviar } from "@/components/site/teste-como-enviar";
@@ -41,7 +42,7 @@ const REGRAS = [
 /** Página do teste grátis (D78). */
 export default function TesteGratisInfoPage() {
   return (
-    <>
+    <SoComTeste>
       <section className="ind-topo">
         <div className="container-site ind-topo-grid">
           <div>
@@ -175,6 +176,6 @@ export default function TesteGratisInfoPage() {
           </div>
         </div>
       </section>
-    </>
+    </SoComTeste>
   );
 }

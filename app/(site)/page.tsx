@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Clock, Gift, Unlock } from "lucide-react";
 import { BarraBeneficios } from "@/components/site/beneficios";
 import { DepoimentosPalco } from "@/components/site/depoimentos-palco";
 import { DesfoqueRodape } from "@/components/site/desfoque";
 import { RolagemSuave } from "@/components/site/rolagem-suave";
 import { Destaques } from "@/components/site/destaques";
 import { IndiqueHome } from "@/components/site/indique-home";
+import { SeTeste } from "@/components/site/se-teste";
 import { TesteGratisHome } from "@/components/site/teste-home";
 import "@/components/site/indique-home.css";
 import "@/components/site/home-celular.css";
@@ -20,6 +22,7 @@ import { TopoHome } from "@/components/site/topo-home";
 import { PlanosChip, PlanosChipEspera } from "@/components/site/planos-chip";
 import { whatsappLink } from "@/components/whatsapp";
 import { formatBRL } from "@/lib/domain/money";
+import { TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 import { listActivePlans } from "@/lib/server/catalog";
 import { listDepoimentos } from "@/lib/server/depoimentos";
 
@@ -53,9 +56,49 @@ export default function Home() {
       <RolagemSuave />
       <DesfoqueRodape />
       <Pilha primeira>
-      <TopoHome />
+      <TopoHome
+        vantagem={
+          <SeTeste
+            senao={
+              <li>
+                <Unlock size={22} aria-hidden="true" />
+                <span>
+                  <b>Sem fidelidade</b>
+                  Cancele sem pagar multa
+                </span>
+              </li>
+            }
+          >
+            <li>
+              <Gift size={22} aria-hidden="true" />
+              <span>
+                <b>Teste {TRIAL_HOURS}h de graça</b>
+                Sem pagar nada e sem cartão
+              </span>
+            </li>
+          </SeTeste>
+        }
+        botao={
+          <SeTeste>
+            <Link href="/#teste" className="px-cta-2">
+              Testar grátis por {TRIAL_HOURS}h
+            </Link>
+          </SeTeste>
+        }
+      />
 
-      <BarraBeneficios />
+      <BarraBeneficios
+        extra={
+          <SeTeste>
+            <span className="gc-carousel-chip">
+              <span className="gc-carousel-icon" aria-hidden="true">
+                <Clock size={19} />
+              </span>
+              <span>TESTE GRÁTIS POR {TRIAL_HOURS}H</span>
+            </span>
+          </SeTeste>
+        }
+      />
       </Pilha>
       <Pilha>
         <AntesDepois />
@@ -87,9 +130,11 @@ export default function Home() {
       </section>
       </Pilha>
 
-      <Pilha id="teste">
-        <TesteGratisHome />
-      </Pilha>
+      <SeTeste>
+        <Pilha id="teste">
+          <TesteGratisHome />
+        </Pilha>
+      </SeTeste>
       <Pilha id="depoimentos">
         <Suspense fallback={null}>
           <Depoimentos />
