@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { parseAcrescimo, parseConfigCartao, precoCartaoCents } from "@/lib/domain/preco-cartao";
 import {
-  assinaturaReal, avisoValido, cobrancaMp, descricaoAssinatura, diaSp, ehCobrancaMp, estadoCartao, situacaoPagamento,
+  assinaturaReal, avisoValido, cobrancaMp, descricaoAssinatura, diaSp, ehCobrancaMp, estadoCartao, motivoRecusa, situacaoPagamento,
 } from "@/lib/integrations/mercadopago/mapping";
 
 describe("preço no cartão (D94)", () => {
@@ -68,5 +68,15 @@ describe("Mercado Pago", () => {
     const d = descricaoAssinatura("Plano com um nome comprido demais para caber na fatura", true, "#1234");
     expect(d.length).toBeLessThanOrEqual(60);
     expect(d.endsWith(" + Watch TV - pedido 1234")).toBe(true);
+  });
+});
+
+describe("motivo da recusa para a equipe", () => {
+  it("separa chave trocada, fraude, limite e validação", () => {
+    expect(motivoRecusa("Card token service not found")).toMatch(/mesma aplicação/);
+    expect(motivoRecusa("cc_rejected_high_risk")).toMatch(/fraude/);
+    expect(motivoRecusa("cc_rejected_insufficient_amount")).toMatch(/limite/);
+    expect(motivoRecusa("rejected · CC_VAL_433 Credit card validation has failed")).toMatch(/validação/);
+    expect(motivoRecusa(null)).toBe("Motivo não identificado");
   });
 });

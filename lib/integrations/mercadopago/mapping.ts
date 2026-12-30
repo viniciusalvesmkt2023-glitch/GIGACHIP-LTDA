@@ -78,6 +78,26 @@ export function estadoCartao(providerSubscriptionId: string | null): EstadoCarta
   return providerSubscriptionId.startsWith(MP_RECUSADO) ? "recusado" : "confirmando";
 }
 
+/**
+ * O que fazer com uma recusa, em português, para a equipe (nunca para o cliente). Recebe o código do erro da
+ * API ("CC_VAL_433 ...") ou o `status_detail` do pagamento ("cc_rejected_...").
+ */
+export function motivoRecusa(detalhe: string | null | undefined): string {
+  const d = (detalhe ?? "").toLowerCase();
+  if (/card.?token/.test(d)) return "O Mercado Pago não reconheceu o cartão digitado: confira se a Public Key e o Access Token são da mesma aplicação";
+  if (/unauthorized|invalid.{0,12}(access.?token|credential)/.test(d)) return "Access Token inválido: copie de novo a chave de produção";
+  if (d.includes("high_risk")) return "Barrado pela proteção contra fraude do Mercado Pago (não foi falta de limite)";
+  if (d.includes("insufficient_amount")) return "Cartão sem limite";
+  if (d.includes("call_for_authorize")) return "O banco pede que o cliente autorize a compra";
+  if (d.includes("bad_filled")) return "Dado do cartão digitado errado";
+  if (d.includes("card_disabled")) return "Cartão bloqueado ou não habilitado para compras";
+  if (d.includes("duplicated")) return "Pagamento repetido em pouco tempo";
+  if (d.includes("max_attempts")) return "Tentativas demais com este cartão";
+  if (d.includes("cc_val")) return "O cartão não passou na validação (banco recusou, dado errado ou não aceita cobrança mensal)";
+  if (d.includes("cc_rejected")) return "O banco recusou sem dizer o motivo";
+  return "Motivo não identificado";
+}
+
 /** Ids das cobranças do cartão no nosso banco: não se confundem com as do Asaas ("pay_..."). */
 export const cobrancaMp = (faturaId: number | string) => `mp:${faturaId}`;
 /** 1ª mensalidade antes de o Mercado Pago gerar a fatura. */

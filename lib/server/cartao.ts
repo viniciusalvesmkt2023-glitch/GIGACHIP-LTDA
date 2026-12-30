@@ -5,7 +5,7 @@ import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
 import { parseConfigCartao, type ConfigCartao } from "@/lib/domain/preco-cartao";
 import { mercadoPago, mercadoPagoConfigured, MpError, type MpAssinatura, type MpFatura, type MpPagamento } from "@/lib/integrations/mercadopago/client";
 import {
-  assinaturaReal, clienteMp, cobrancaMp, cobrancaMpNova, descricaoAssinatura, diaSp, MP_CRIANDO, MP_RECUSADO, situacaoPagamento,
+  assinaturaReal, clienteMp, cobrancaMp, cobrancaMpNova, descricaoAssinatura, diaSp, motivoRecusa, MP_CRIANDO, MP_RECUSADO, situacaoPagamento,
 } from "@/lib/integrations/mercadopago/mapping";
 import { avisarCartaoCancelado } from "./avisos";
 import { sql, withActor } from "./db";
@@ -137,13 +137,12 @@ export async function enviarCartao(orderId: string, m: Meta): Promise<EnvioCarta
     const status = e instanceof MpError ? e.status : 0;
     console.error(`[cartão] pedido ${shortOrderNumber(d.code)}: ${erro(e)}`);
     if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
-      const cartaoRuim = status === 400 && /CC_VAL|card|rejected/i.test((e as MpError).detail);
+      // Só recusa do cartão; chave trocada ("card token not found") é problema nosso, não do cliente
+      const cartaoRuim = status === 400 && /CC_VAL|rejected/i.test((e as MpError).detail);
       await soltar(cartaoRuim ? `${MP_RECUSADO}${randomUUID()}` : null);
-      if (!cartaoRuim) {
-        await sql()`
-          insert into public.audit_log (action, entity, entity_id, metadata)
-          values ('cartao_falha_mercadopago', 'orders', ${orderId}, ${sql().json({ detail: erro(e) })})`;
-      }
+      await sql()`
+        insert into public.audit_log (action, entity, entity_id, metadata)
+        values ('cartao_recusado', 'orders', ${orderId}, ${sql().json({ detail: (e as MpError).detail, status })})`;
       return { ok: false, message: cartaoRuim ? RECUSADO : FALHOU };
     }
     // Sem resposta (tempo esgotado ou erro lá): pode ter sido criada. A reserva fica e a rotina confere
@@ -366,7 +365,15 @@ async function aplicarFatura(v: Vinculo, f: MpFatura, p: MpPagamento): Promise<"
         return { r: "outro" as const, pay, atraso: true };
       }
       await tx`update public.payments set provider_payment_id = ${cobrancaMpNova(v.order_id)} where id = ${pay.id}`;
-      await tx`update public.subscriptions set provider_subscription_id = ${`${MP_RECUSADO}${v.provider_subscription_id}`} where id = ${v.sub_id}`;
+      // Dois avisos da mesma recusa: só o 1º marca (o 2º não pode mexer num cartão novo já enviado)
+      const [marcou] = await tx`
+        update public.subscriptions set provider_subscription_id = ${`${MP_RECUSADO}${v.provider_subscription_id}`}
+        where id = ${v.sub_id} and provider_subscription_id = ${v.provider_subscription_id} returning id`;
+      if (marcou) {
+        await tx`
+          insert into public.audit_log (action, entity, entity_id, metadata)
+          values ('cartao_recusado', 'orders', ${v.order_id}, ${tx.json({ detail: p.status_detail ?? p.status })})`;
+      }
       return { r: "recusado" as const, pay };
     }
     if (situacao === "confirmed" && !jaPago) {
@@ -437,6 +444,19 @@ export async function ultimoPagamentoCartao(orderId?: string): Promise<InfoCarta
     select metadata from public.audit_log where action = 'cartao_pago' and (${orderId ?? null}::text is null or entity_id = ${orderId ?? null}::text)
     order by created_at desc limit 1`;
   return r?.metadata ?? null;
+}
+
+/** Últimas compras que não passaram no cartão, com o motivo (Integrações). */
+export async function ultimasRecusas(): Promise<{ order_id: string; code: string; quando: Date; motivo: string; detail: string }[]> {
+  const rows = await sql()<{ order_id: string; code: string; quando: Date; detail: string | null; status: string | null }[]>`
+    select o.id as order_id, o.code, a.created_at as quando, a.metadata->>'detail' as detail, a.metadata->>'status' as status
+    from public.audit_log a join public.orders o on o.id::text = a.entity_id
+    where a.action = 'cartao_recusado' and a.created_at > now() - interval '7 days'
+    order by a.created_at desc limit 5`;
+  return rows.map((r) => {
+    const detail = [r.status, r.detail].filter(Boolean).join(" ");
+    return { order_id: r.order_id, code: shortOrderNumber(r.code), quando: r.quando, motivo: motivoRecusa(r.detail), detail };
+  });
 }
 
 const dataBr = (iso: string) => iso.split("-").reverse().join("/");

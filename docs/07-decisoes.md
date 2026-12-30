@@ -1297,3 +1297,6 @@ o Mercado Pago ele já usa. **O Pix continua no Asaas; só o cartão vai para o 
 - **Prazo e taxa** são os da conta do dono no Mercado Pago; o painel mostra o valor líquido e a data de liberação do último pagamento.
 
 Testado com um Mercado Pago simulado (`npm run dev:mercadopago-mock`). **Falta uma compra real de teste** antes de divulgar.
+
+**Motivo da recusa (30/12/2026):** Integrações → Mercado Pago lista os cartões que não passaram em 7 dias, com o motivo e o código
+do Mercado Pago (`cartao_recusado` na auditoria). O cliente vê só a mensagem genérica. Chave trocada deixou de aparecer como "cartão recusado".

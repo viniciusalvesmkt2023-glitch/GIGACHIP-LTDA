@@ -16,7 +16,7 @@ import { dbSpeed } from "@/lib/server/velocidade";
 import { listSafesAction, testClicksignAction, testSheetAction, testWhatsAppAction } from "../actions";
 import { whatsappConfigured } from "@/lib/integrations/whatsapp/client";
 import { ActionButton } from "../forms";
-import { ultimoPagamentoCartao } from "@/lib/server/cartao";
+import { ultimasRecusas, ultimoPagamentoCartao } from "@/lib/server/cartao";
 import { formatBRL } from "@/lib/domain/money";
 import { webhookHealth } from "@/lib/server/payments";
 import { PanelShell, PanelLoading } from "../shell";
@@ -80,7 +80,7 @@ async function Content() {
   const configured = d4signConfigured();
   const budget = configured ? await d4signBudget() : null;
   const robot = serviceAccountEmail();
-  const [sheet, migrations, clickAuth, vel, avisos, avisosMp, cartaoPago] = await Promise.all([
+  const [sheet, migrations, clickAuth, vel, avisos, avisosMp, cartaoPago, recusas] = await Promise.all([
     getSheetConfig(),
     pendingMigrations(),
     getClicksignAuth().catch(() => null),
@@ -88,6 +88,7 @@ async function Content() {
     webhookHealth("asaas").catch(() => null),
     webhookHealth("mercadopago").catch(() => null),
     ultimoPagamentoCartao().catch(() => null),
+    ultimasRecusas().catch(() => []),
   ]);
   const clickOn = clicksignConfigured();
   const webhookClicksign = `${e.APP_URL.replace(/\/$/, "")}/api/webhooks/clicksign`;
@@ -221,6 +222,19 @@ async function Content() {
               Último aviso recebido:{" "}
               <b>{avisosMp?.last ? avisosMp.last.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "nenhum"}</b>.
               {avisosMp && avisosMp.problems > 0 && ` ${avisosMp.problems} com problema nos últimos 7 dias. O mais recente: ${avisosMp.lastProblem}`}
+              {recusas.length > 0 && (
+                <>
+                  <br />
+                  <b>Cartões que não passaram (7 dias):</b>
+                  {recusas.map((r) => (
+                    <span key={r.quando.getTime()} className="mt-1 block">
+                      <a href={`/painel/pedidos/${r.order_id}`} className="underline">Pedido {r.code}</a>,{" "}
+                      {r.quando.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}: {r.motivo}{" "}
+                      <small className="break-words opacity-70">({r.detail || "sem código"})</small>
+                    </span>
+                  ))}
+                </>
+              )}
             </p>
           }
           ajuda={
