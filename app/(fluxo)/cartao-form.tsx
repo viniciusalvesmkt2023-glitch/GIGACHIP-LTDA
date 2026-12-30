@@ -47,6 +47,23 @@ function carregarSdk(): Promise<void> {
   return carregando;
 }
 
+/**
+ * Identificação do aparelho, usada pelo Mercado Pago contra fraude: sem ela, mais compras boas são recusadas.
+ * O SDK costuma criá-la; se não criou, carrega o script próprio deles e espera um pouco.
+ */
+const SEGURANCA = "https://www.mercadopago.com/v2/security.js";
+async function aparelhoId(espera: number): Promise<string | null> {
+  for (let t = 0; !window.MP_DEVICE_SESSION_ID && t < espera; t += 200) await new Promise((r) => setTimeout(r, 200));
+  return window.MP_DEVICE_SESSION_ID ?? null;
+}
+async function prepararAparelho() {
+  if ((await aparelhoId(1000)) || document.querySelector(`script[src="${SEGURANCA}"]`)) return;
+  const s = document.createElement("script");
+  s.src = SEGURANCA;
+  s.setAttribute("view", "checkout");
+  document.head.append(s);
+}
+
 const CAMPOS: { campo: Campo; label: string; dica: string; erro: string }[] = [
   { campo: "cardNumber", label: "Número do cartão", dica: "0000 0000 0000 0000", erro: "Confira o número do cartão." },
   { campo: "expirationDate", label: "Validade", dica: "MM/AA", erro: "Confira a validade." },
@@ -84,6 +101,7 @@ export function CartaoForm({ publicKey, botao, enviar, aoTerminar }: {
           return c;
         });
         mp.current = m;
+        void prepararAparelho();
         setPronto("sim");
       })
       .catch(() => vivo && setPronto("falhou"));
@@ -117,7 +135,7 @@ export function CartaoForm({ publicKey, botao, enviar, aoTerminar }: {
       const token = await mp.current.fields
         .createCardToken({ cardholderName: nome.trim(), identificationType: "CPF", identificationNumber: cpf.replace(/\D/g, "") })
         .catch(() => null);
-      r = token?.id ? await enviar(token.id, window.MP_DEVICE_SESSION_ID ?? null) : { ok: false, message: "Confira o número, a validade e o código do cartão." };
+      r = token?.id ? await enviar(token.id, await aparelhoId(3000)) : { ok: false, message: "Confira o número, a validade e o código do cartão." };
     } catch {
       r = { ok: false, message: "A internet falhou no meio do caminho. Atualize a página antes de tentar de novo." };
     }

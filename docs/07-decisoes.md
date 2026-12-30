@@ -1300,3 +1300,5 @@ Testado com um Mercado Pago simulado (`npm run dev:mercadopago-mock`). **Falta u
 
 **Motivo da recusa (30/12/2026):** Integrações → Mercado Pago lista os cartões que não passaram em 7 dias, com o motivo e o código
 do Mercado Pago (`cartao_recusado` na auditoria). O cliente vê só a mensagem genérica. Chave trocada deixou de aparecer como "cartão recusado".
+Para `CC_VAL_433` o painel busca o motivo real na cobrança de validação do Mercado Pago (`/v1/payments/search` pelo número do pedido).
+A identificação do aparelho (antifraude) vai nos dois cabeçalhos da documentação, com o `security.js` deles como reserva.

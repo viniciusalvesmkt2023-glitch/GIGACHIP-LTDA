@@ -30,6 +30,7 @@ export type MpPagamento = {
   status_detail?: string | null;
   currency_id?: string | null;
   transaction_amount: number;
+  date_created?: string | null;
   date_approved?: string | null;
   money_release_date?: string | null;
   transaction_details?: { net_received_amount?: number | null } | null;
@@ -74,7 +75,7 @@ async function request<T>(method: string, path: string, body?: unknown, extra: R
 
 /** Identificação do aparelho, que o Mercado Pago usa contra fraude (melhora a aprovação). */
 const aparelho = (device?: string | null): Record<string, string> =>
-  device && /^[\w.:-]{8,200}$/.test(device) ? { "X-Meli-Session-Id": device } : {};
+  device && /^[\w.:-]{8,200}$/.test(device) ? { "X-Meli-Session-Id": device, "X-Device-Session-Id": device } : {};
 
 const enc = encodeURIComponent;
 
@@ -130,6 +131,11 @@ export const mercadoPago = {
   async faturas(filtro: { preapproval_id: string } | { payment_id: string }): Promise<MpFatura[]> {
     const r = await request<{ results?: MpFatura[] }>("GET", `/authorized_payments/search?${new URLSearchParams({ ...filtro, limit: "15" })}`);
     return r.results ?? [];
+  },
+  /** Pagamentos de um pedido, do mais novo ao mais velho (inclui a cobrança de validação do cartão). */
+  async pagamentosDoPedido(pedidoId: string): Promise<MpPagamento[]> {
+    const q = new URLSearchParams({ external_reference: pedidoId, sort: "date_created", criteria: "desc", limit: "10" });
+    return (await request<{ results?: MpPagamento[] }>("GET", `/v1/payments/search?${q}`)).results ?? [];
   },
   pagamento(id: string) {
     return request<MpPagamento>("GET", `/v1/payments/${enc(id)}`);

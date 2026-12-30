@@ -65,6 +65,11 @@ createServer(async (req, res) => {
   if (req.method === "POST" && path === "/preapproval") {
     const token = String(body.card_token_id);
     if (!body.payer_email || !body.reason || body.reason.length > 60) return send(res, 400, { message: "Invalid request" });
+    if (token.endsWith("recusa")) {
+      const v = { id: ++seq, status: "rejected", status_detail: "cc_rejected_high_risk", currency_id: "BRL", transaction_amount: 10, external_reference: body.external_reference, date_created: new Date().toISOString() };
+      payments.set(String(v.id), v);
+      avisar("payment", v.id);
+    }
     if (token.endsWith("recusa")) return send(res, 400, { code: "rejected", message: "CC_VAL_433 Credit card validation has failed" });
     const s = { ...body, id: randomUUID().replaceAll("-", ""), next_payment_date: body.auto_recurring.start_date ?? new Date().toISOString() };
     delete s.card_token_id;
@@ -104,6 +109,9 @@ createServer(async (req, res) => {
   if ((m = path.match(/^\/authorized_payments\/([^/]+)$/))) {
     const f = invoices.get(m[1]);
     return f ? send(res, 200, f) : send(res, 404, { message: "not found" });
+  }
+  if (path === "/v1/payments/search") {
+    return send(res, 200, { results: [...payments.values()].filter((p) => p.external_reference === q.get("external_reference")).reverse() });
   }
   if ((m = path.match(/^\/v1\/payments\/([^/]+)$/))) {
     const p = payments.get(m[1]);

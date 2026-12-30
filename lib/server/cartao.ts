@@ -69,7 +69,7 @@ const RECUSADO = "O cartão não foi aprovado. Confira os dados ou use outro car
 const FALHOU = "Não conseguimos falar com o Mercado Pago agora. Tente de novo em alguns minutos ou pague com Pix.";
 
 /** Trava contra quem usa a página para testar cartões roubados. */
-async function podeTentar(orderId: string, ip: string | null): Promise<boolean> {
+async function podeTentar(orderId: string, ip: string | null, aparelho: boolean): Promise<boolean> {
   const hash = ip ? createHmac("sha256", env().CPF_HASH_KEY).update(`cartao:${ip}`).digest("hex") : null;
   const [n] = await sql()<{ pedido: number; ip: number }[]>`
     select count(*) filter (where entity_id = ${orderId} and created_at > now() - interval '1 day')::int as pedido,
@@ -78,7 +78,7 @@ async function podeTentar(orderId: string, ip: string | null): Promise<boolean> 
   if (n.pedido >= MAX_POR_PEDIDO || n.ip >= MAX_POR_IP) return false;
   await sql()`
     insert into public.audit_log (action, entity, entity_id, metadata)
-    values ('cartao_enviado', 'orders', ${orderId}, ${sql().json({ origem: hash })})`;
+    values ('cartao_enviado', 'orders', ${orderId}, ${sql().json({ origem: hash, aparelho })})`;
   return true;
 }
 
@@ -108,7 +108,7 @@ export async function enviarCartao(orderId: string, m: Meta): Promise<EnvioCarta
   if (!mercadoPagoConfigured()) return { ok: false, message: FALHOU };
   const d = await dadosDoPedido(orderId);
   if (!d) return { ok: false, message: "Pedido não encontrado." };
-  if (!(await podeTentar(orderId, m.ip))) {
+  if (!(await podeTentar(orderId, m.ip, Boolean(m.device)))) {
     return { ok: false, message: "Muitas tentativas com cartão. Espere um pouco ou pague com Pix." };
   }
 
@@ -174,7 +174,7 @@ export async function trocarCartao(orderId: string, m: Meta): Promise<EnvioCarta
   if (!s || ["rascunho", "aguardando_pagamento", "expirado", "cancelado", "cancelado_reembolso"].includes(s.order_status)) {
     return { ok: false, message: "Este plano não tem cobrança no cartão ativa." };
   }
-  if (!(await podeTentar(orderId, m.ip))) return { ok: false, message: "Muitas tentativas com cartão. Tente de novo mais tarde ou fale com a gente." };
+  if (!(await podeTentar(orderId, m.ip, Boolean(m.device)))) return { ok: false, message: "Muitas tentativas com cartão. Tente de novo mais tarde ou fale com a gente." };
   try {
     if (s.status !== "cancelled" && assinaturaReal(s.sub)) {
       const atual = await mercadoPago.assinatura(s.sub);
@@ -446,6 +446,22 @@ export async function ultimoPagamentoCartao(orderId?: string): Promise<InfoCarta
   return r?.metadata ?? null;
 }
 
+/**
+ * Ao criar a assinatura o Mercado Pago só diz "CC_VAL_433". O motivo de verdade fica na cobrança de validação
+ * que ele faz no cartão, achada pelo número do pedido. Espera pouco: a tela não pode travar por isso.
+ */
+async function motivoReal(orderId: string, quando: Date): Promise<string | null> {
+  const distancia = (p: MpPagamento) => Math.abs(new Date(p.date_created ?? 0).getTime() - quando.getTime());
+  const busca = mercadoPago
+    .pagamentosDoPedido(orderId)
+    .then((l) => l.filter((p) => p.status === "rejected" && p.status_detail && distancia(p) < 10 * 60_000).sort((a, b) => distancia(a) - distancia(b))[0]?.status_detail ?? null)
+    .catch((e) => {
+      console.error(`[cartão] motivo da recusa: ${erro(e)}`);
+      return null;
+    });
+  return Promise.race([busca, new Promise<null>((ok) => setTimeout(() => ok(null), 4000))]);
+}
+
 /** Últimas compras que não passaram no cartão, com o motivo (Integrações). */
 export async function ultimasRecusas(): Promise<{ order_id: string; code: string; quando: Date; motivo: string; detail: string }[]> {
   const rows = await sql()<{ order_id: string; code: string; quando: Date; detail: string | null; status: string | null }[]>`
@@ -453,10 +469,13 @@ export async function ultimasRecusas(): Promise<{ order_id: string; code: string
     from public.audit_log a join public.orders o on o.id::text = a.entity_id
     where a.action = 'cartao_recusado' and a.created_at > now() - interval '7 days'
     order by a.created_at desc limit 5`;
-  return rows.map((r) => {
-    const detail = [r.status, r.detail].filter(Boolean).join(" ");
-    return { order_id: r.order_id, code: shortOrderNumber(r.code), quando: r.quando, motivo: motivoRecusa(r.detail), detail };
-  });
+  return Promise.all(
+    rows.map(async (r) => {
+      const real = /CC_VAL/i.test(r.detail ?? "") ? await motivoReal(r.order_id, r.quando) : null;
+      const detail = [r.status, r.detail, real].filter(Boolean).join(" · ");
+      return { order_id: r.order_id, code: shortOrderNumber(r.code), quando: r.quando, motivo: motivoRecusa(real ?? r.detail), detail };
+    }),
+  );
 }
 
 const dataBr = (iso: string) => iso.split("-").reverse().join("/");
