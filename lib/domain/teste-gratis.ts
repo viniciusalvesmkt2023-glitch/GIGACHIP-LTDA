@@ -122,12 +122,13 @@ export function trialRetryText(nome: string, simType: "esim" | "physical", link:
 }
 
 /**
- * Mensagem que a própria pessoa manda no WhatsApp de atendimento depois do pedido (D96). Leva o EID ou o número
- * do chip dela, a pedido do dono, para a equipe não precisar procurar. Nunca leva CPF nem IMEI.
+ * Mensagem que a própria pessoa manda no WhatsApp de atendimento depois do pedido (D96). Leva o IMEI e o EID
+ * (eSIM) ou o número do chip dela, a pedido do dono, para a equipe não precisar procurar. Nunca leva CPF.
  */
-export function trialCallText(numero: number, pago: boolean, simType: "esim" | "physical", n: string | null): string {
+export function trialCallText(numero: number, pago: boolean, simType: "esim" | "physical", n: TrialDeviceIds | null): string {
   const inicio = `Olá! ${pago ? "Paguei o teste" : "Pedi o teste"} nº ${numero} da Gigachip e quero liberar a minha linha.`;
-  const fim = n ? `${simType === "esim" ? "EID do meu celular" : "Número do meu chip"}: ${n}` : `Vou mandar aqui ${simType === "esim" ? "o print do *#06#" : "a foto do verso do chip"}.`;
+  const numeros = simType === "esim" ? [n?.imeis[0] && `IMEI: ${n.imeis[0]}`, n?.eid && `EID: ${n.eid}`] : [n?.iccid && `Número do meu chip: ${n.iccid}`];
+  const fim = numeros.filter(Boolean).join("\n") || `Vou mandar aqui ${simType === "esim" ? "o print do *#06#" : "a foto do verso do chip"}.`;
   return `${inicio}\n\n${fim}`;
 }
 

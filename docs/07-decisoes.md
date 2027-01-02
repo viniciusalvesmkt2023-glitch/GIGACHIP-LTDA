@@ -1330,6 +1330,6 @@ custar **R$ 9,90 no Pix** (valor editável; 0 = grátis) e **o valor sai da 1ª 
 - **Endereços:** `/teste` e `/teste/pedir`; os antigos `/teste-gratis` redirecionam. Com taxa, o site nunca diz "grátis".
 - Migração `20270102000032_teste_pago.sql`. Continua **desligado** até o dono marcar em Configurações.
 - **Duração:** o teste passa de 3 para **6 horas** (pedido do dono). Quem já está testando mantém o horário marcado quando foi liberado.
-- **Mensagem do WhatsApp:** o botão abre o WhatsApp de **atendimento** (não o da API oficial) e já leva o **EID** (eSIM) ou o **número
-  do chip** (físico). É uma exceção, pedida pelo dono, à regra de não pôr esses números em links: quem envia é a própria pessoa, com o
-  número dela. CPF e IMEI continuam fora, e a página deixa de mostrar o número depois que o teste é liberado.
+- **Mensagem do WhatsApp:** o botão abre o WhatsApp de **atendimento** (não o da API oficial) e já leva o **IMEI e o EID** (eSIM) ou o
+  **número do chip** (físico). É uma exceção, pedida pelo dono, à regra de não pôr esses números em links: quem envia é a própria pessoa, com o
+  número dela. O CPF continua fora, e a página deixa de mostrar os números depois que o teste é liberado.

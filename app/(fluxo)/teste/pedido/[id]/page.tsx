@@ -7,7 +7,7 @@ import { formatBRL } from "@/lib/domain/money";
 import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "@/lib/domain/teste-gratis-prazo";
 import { TESTE_CREDITO_DIAS } from "@/lib/domain/teste-oferta";
 import { trialCallText } from "@/lib/domain/teste-gratis";
-import { getTestePedido, numeroParaChamar } from "@/lib/server/teste-gratis";
+import { getTestePedido, numerosParaChamar } from "@/lib/server/teste-gratis";
 import { whatsappLink } from "@/components/whatsapp";
 import { LinhaPedido } from "../../../linha-pedido";
 import { Pix } from "../../../pix";
@@ -24,7 +24,7 @@ async function Conteudo({ params }: { params: PageProps<"/teste/pedido/[id]">["p
   const valor = t.feeCents ? formatBRL(t.feeCents) : null;
   const esperando = t.status === "aguardando_pix";
   const aberto = t.status === "novo" || t.status === "em_teste";
-  const wa = aberto ? whatsappLink(trialCallText(t.numero, Boolean(valor), t.sim, await numeroParaChamar(id))) : null;
+  const wa = aberto ? whatsappLink(trialCallText(t.numero, Boolean(valor), t.sim, await numerosParaChamar(id))) : null;
   return (
     <div className="ck-card">
       <LinhaPedido texto={`Teste nº ${t.numero} · ${t.sim === "esim" ? "eSIM" : "Chip físico"}${valor ? ` · ${valor}` : ""}`} />

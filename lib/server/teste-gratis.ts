@@ -245,15 +245,15 @@ export async function getTestePedido(id: string): Promise<TestePedido | null> {
 }
 
 /**
- * EID (eSIM) ou número do chip (físico) para a mensagem do WhatsApp da própria pessoa (D96). Só enquanto o
- * teste espera a liberação: depois disso a página não mostra mais o número.
+ * Números do aparelho ou do chip para a mensagem do WhatsApp da própria pessoa (D96). Só enquanto o teste
+ * espera a liberação: depois disso a página não mostra mais os números.
  */
-export async function numeroParaChamar(id: string): Promise<string | null> {
+export async function numerosParaChamar(id: string): Promise<TrialDeviceIds | null> {
   if (!UUID.test(id)) return null;
-  const [t] = await sql()<{ n: Uint8Array | null }[]>`
-    select case when sim_type = 'esim' then eid_encrypted else iccid_encrypted end as n
+  const [t] = await sql()<NumerosCifrados[]>`
+    select eid_encrypted as eid, imeis_encrypted as imeis, iccid_encrypted as iccid
     from public.free_trials where id = ${id} and status = 'novo'`;
-  return t?.n ? decryptField(t.n, env().FIELD_ENCRYPTION_KEY) : null;
+  return t ? abreNumeros(t) : null;
 }
 
 /** Tocou no botão do WhatsApp depois de pagar: o painel mostra quem já chamou. */
@@ -401,16 +401,22 @@ export async function readTrialImage(staffId: string, id: string, ip: string | n
   return row;
 }
 
+type NumerosCifrados = { eid: Uint8Array | null; imeis: Uint8Array | null; iccid: Uint8Array | null };
+
+function abreNumeros(r: NumerosCifrados): TrialDeviceIds {
+  const abre = (v: Uint8Array | null) => (v ? decryptField(v, env().FIELD_ENCRYPTION_KEY) : null);
+  return { eid: abre(r.eid), imeis: abre(r.imeis)?.split(",") ?? [], iccid: abre(r.iccid) };
+}
+
 /** Números do aparelho/chip para copiar (decifrados na hora) — fica na auditoria, sem os números. */
 export async function readTrialNumbers(staffId: string, id: string): Promise<TrialDeviceIds | null> {
-  const [r] = await sql()<{ eid: Uint8Array | null; imeis: Uint8Array | null; iccid: Uint8Array | null }[]>`
+  const [r] = await sql()<NumerosCifrados[]>`
     select eid_encrypted as eid, imeis_encrypted as imeis, iccid_encrypted as iccid from public.free_trials where id = ${id}`;
   if (!r || (!r.eid && !r.imeis && !r.iccid)) return null;
   await sql()`
     insert into public.audit_log (actor_id, action, entity, entity_id)
     values (${staffId}, 'ver_numeros_teste_gratis', 'free_trials', ${id})`;
-  const abre = (v: Uint8Array | null) => (v ? decryptField(v, env().FIELD_ENCRYPTION_KEY) : null);
-  return { eid: abre(r.eid), imeis: abre(r.imeis)?.split(",") ?? [], iccid: abre(r.iccid) };
+  return abreNumeros(r);
 }
 
 type Acao = { ok: boolean; message: string };
