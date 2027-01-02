@@ -165,10 +165,11 @@ describe("links do painel", () => {
     serie: [],
     fila: { total: 0, maisAntigo: null, primeiros: [] },
   });
-  it("tem as 4 telas, todas caminhos relativos do painel", () => {
-    expect(Object.keys(r.links).sort()).toEqual(["ativar", "conversas", "inadimplentes", "vendas"]);
+  it("tem as 7 telas, todas caminhos relativos do painel", () => {
+    expect(Object.keys(r.links).sort()).toEqual(["ativar", "conversas", "inadimplentes", "indicacoes", "integracoes", "teste_gratis", "vendas"]);
+    expect(r.links).toMatchObject({ teste_gratis: "/painel/teste-gratis", indicacoes: "/painel/indicacoes", integracoes: "/painel/integracoes" });
     for (const href of Object.values(r.links)) {
-      expect(href).toMatch(/^\/painel(\/[a-z]+)*(\?[a-z_]+=[a-z_]+(&[a-z_]+=[a-z_]+)*)?$/);
+      expect(href).toMatch(/^\/painel(\/[a-z-]+)*(\?[a-z_]+=[a-z_]+(&[a-z_]+=[a-z_]+)*)?$/);
       expect(href).not.toContain("//");
     }
     expect(r.links).toEqual(LINKS_PAINEL);
@@ -223,5 +224,103 @@ describe("série diária (?historico=1)", () => {
     expect(r.serie_diaria).toHaveLength(62);
     expect(r.serie_diaria?.at(-1)).toEqual({ dia: "2026-12-15", vendas: 1, receita_cents: 0, ativadas: 0 });
     expect(r.versao).toBe(1);
+  });
+});
+
+describe("renovações de hoje (D77)", () => {
+  const base: EntradaMetricas = {
+    agora: new Date("2026-12-15T15:00:00Z"),
+    numeros: { vendas: 1, receita: 30000, receita_ant: 0, ativadas: 0, inadimplentes: 0, em_aberto_cents: 0, nao_lidas: 0 },
+    serie: [],
+    fila: { total: 0, maisAntigo: null, primeiros: [] },
+  };
+  it("quantidade e soma das mensalidades depois da 1ª", () => {
+    const r = montaMetricas({ ...base, numeros: { ...base.numeros, renovacoes: 2, receita_renov: 19998 } });
+    expect(r.vendas).toMatchObject({ quantidade: 1, receita_cents: 30000, renovacoes: 2, receita_renov_cents: 19998 });
+  });
+  it("sem renovação = 0 (nunca some)", () => {
+    expect(montaMetricas(base).vendas).toMatchObject({ renovacoes: 0, receita_renov_cents: 0 });
+  });
+});
+
+describe("extras: teste grátis, Pix de indicação e avisos de pagamento", () => {
+  const agora = new Date("2026-12-15T15:00:00Z");
+  const base: EntradaMetricas = {
+    agora,
+    numeros: { vendas: 0, receita: 0, receita_ant: 0, ativadas: 0, inadimplentes: 0, em_aberto_cents: 0, nao_lidas: 0 },
+    serie: [],
+    fila: { total: 0, maisAntigo: null, primeiros: [] },
+  };
+  const EXTRAS = [
+    "teste_gratis_ligado",
+    "testes_pendentes",
+    "testes_espera_max_min",
+    "testes_vencidos",
+    "testes_pedidos_hoje",
+    "pix_indicacao_pedidos",
+    "pix_indicacao_cents",
+    "pix_indicacao_espera_max_min",
+    "pagamentos_avisos_problema",
+    "pagamentos_ultimo_aviso_min",
+  ];
+
+  it("com todas as consultas ok: números e esperas em minutos", () => {
+    const r = montaMetricas({
+      ...base,
+      testeGratisLigado: true,
+      testes: { pendentes: 3, maisAntigo: new Date("2026-12-15T14:00:00Z"), vencidos: 1, pedidosHoje: 4 },
+      pixIndicacao: { pedidos: 2, cents: 10000, maisAntigo: new Date("2026-12-13T15:00:00Z") },
+      pagamentos: { problemas: 5, ultimoAviso: new Date("2026-12-15T14:57:10Z") },
+    });
+    expect(r.metricas).toMatchObject({
+      teste_gratis_ligado: true,
+      testes_pendentes: 3,
+      testes_espera_max_min: 60,
+      testes_vencidos: 1,
+      testes_pedidos_hoje: 4,
+      pix_indicacao_pedidos: 2,
+      pix_indicacao_cents: 10000,
+      pix_indicacao_espera_max_min: 2 * 24 * 60,
+      pagamentos_avisos_problema: 5,
+      pagamentos_ultimo_aviso_min: 2,
+    });
+    expect(r.versao).toBe(1);
+  });
+
+  it("nada esperando = espera null; teste desligado = false", () => {
+    const r = montaMetricas({
+      ...base,
+      testeGratisLigado: false,
+      testes: { pendentes: 0, maisAntigo: null, vencidos: 0, pedidosHoje: 0 },
+      pixIndicacao: { pedidos: 0, cents: 0, maisAntigo: null },
+      pagamentos: { problemas: 0, ultimoAviso: null },
+    });
+    expect(r.metricas.teste_gratis_ligado).toBe(false);
+    expect(r.metricas.testes_espera_max_min).toBeNull();
+    expect(r.metricas.pix_indicacao_espera_max_min).toBeNull();
+    expect(r.metricas.pagamentos_ultimo_aviso_min).toBeNull();
+    expect(r.metricas.testes_pendentes).toBe(0);
+  });
+
+  it("consulta que falhou (undefined): os campos dela somem, o resto fica", () => {
+    const sem = montaMetricas(base);
+    for (const k of EXTRAS) expect(sem.metricas).not.toHaveProperty(k);
+    expect(sem.metricas.para_ativar).toBe(0);
+    const soPix = montaMetricas({ ...base, pixIndicacao: { pedidos: 1, cents: 5000, maisAntigo: agora } });
+    expect(soPix.metricas).toMatchObject({ pix_indicacao_pedidos: 1, pix_indicacao_cents: 5000, pix_indicacao_espera_max_min: 0 });
+    expect(soPix.metricas).not.toHaveProperty("testes_pendentes");
+    expect(soPix.metricas).not.toHaveProperty("teste_gratis_ligado");
+    expect(soPix.metricas).not.toHaveProperty("pagamentos_avisos_problema");
+  });
+
+  it("não deixa passar campos extras das consultas", () => {
+    const r = montaMetricas({
+      ...base,
+      testes: { pendentes: 1, maisAntigo: null, vencidos: 0, pedidosHoje: 1, nome: "Fulano" } as EntradaMetricas["testes"],
+      pagamentos: { problemas: 1, ultimoAviso: null, lastProblem: "cliente 123" } as EntradaMetricas["pagamentos"],
+    });
+    const json = JSON.stringify(r);
+    expect(json).not.toContain("Fulano");
+    expect(json).not.toContain("cliente 123");
   });
 });

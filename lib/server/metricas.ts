@@ -12,6 +12,7 @@ import {
 } from "@/lib/domain/metricas";
 import { vendasPorPeriodo } from "./admin";
 import { sql } from "./db";
+import { TESTE_SITE_KEY } from "./teste-site";
 import { overviewKpis } from "./visao-geral";
 
 /**
@@ -25,7 +26,7 @@ export async function metricasDoDia(
 ): Promise<RespostaMetricas> {
   const hoje = diaSp(agora);
   const ontem = diaAnterior(hoje);
-  const [numeros, serie, fila, conversaMaisAntiga, historico] = await Promise.all([
+  const [numeros, serie, fila, conversaMaisAntiga, historico, testeGratisLigado, testes, pixIndicacao, pagamentos] = await Promise.all([
     overviewKpis(hoje, hoje),
     // ontem + hoje numa consulta só: 48 baldes de 1 hora (horário de São Paulo)
     vendasPorPeriodo(ontem, hoje, "hora"),
@@ -33,8 +34,90 @@ export async function metricasDoDia(
     conversaSemRespostaMaisAntiga(),
     // O histórico só é consultado quando o widget pede (?historico=1)
     opcoes.historico ? historicoDiario(hoje) : Promise.resolve(undefined),
+    // Extras: cada um pode falhar sozinho (campo some da resposta, o resto segue)
+    opcional("teste grátis ligado", testeGratisLigadoNoSite),
+    opcional("testes grátis", () => testesGratis(hoje)),
+    opcional("pix de indicação", pixDeIndicacao),
+    opcional("avisos de pagamento", avisosDePagamento),
   ]);
-  return montaMetricas({ agora, numeros, serie, fila, conversaMaisAntiga, serieDiaria: historico });
+  return montaMetricas({
+    agora,
+    numeros,
+    serie,
+    fila,
+    conversaMaisAntiga,
+    serieDiaria: historico,
+    testeGratisLigado,
+    testes,
+    pixIndicacao,
+    pagamentos,
+  });
+}
+
+/**
+ * Roda uma consulta extra sem derrubar o widget: se falhar (ex.: tabela de uma migração ainda não
+ * aplicada), devolve `undefined` e os campos dela ficam de fora. No log, só a mensagem do erro.
+ */
+async function opcional<T>(nome: string, consulta: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await consulta();
+  } catch (e) {
+    console.error(`[metricas] ${nome}: ${e instanceof Error ? e.message : String(e)}`);
+    return undefined;
+  }
+}
+
+/** Teste grátis à mostra no site (D95): mesma chave de Configurações; sem a chave = desligado. */
+async function testeGratisLigadoNoSite(): Promise<boolean> {
+  const [row] = await sql()<{ value: unknown }[]>`select value from public.app_settings where key = ${TESTE_SITE_KEY}`;
+  return row?.value === true;
+}
+
+/**
+ * Teste grátis (D78): pedidos esperando a equipe (e desde quando o mais antigo), testes que já
+ * passaram das 24 horas e pedidos de hoje (dia de São Paulo). Só contagens e tempos.
+ */
+async function testesGratis(hoje: string) {
+  const [r] = await sql()<{ pendentes: number; mais_antigo: Date | null; vencidos: number; hoje: number }[]>`
+    with j as (
+      select (${hoje}::date)::timestamp at time zone 'America/Sao_Paulo' as ini,
+             (${hoje}::date + 1)::timestamp at time zone 'America/Sao_Paulo' as fim
+    )
+    select count(*) filter (where t.status = 'novo')::int as pendentes,
+           min(t.created_at) filter (where t.status = 'novo') as mais_antigo,
+           count(*) filter (where t.status = 'em_teste' and t.ends_at < now())::int as vencidos,
+           count(*) filter (where t.created_at >= j.ini and t.created_at < j.fim)::int as hoje
+    from public.free_trials t, j
+    where t.status in ('novo', 'em_teste') or t.created_at >= j.ini`;
+  return {
+    pendentes: r?.pendentes ?? 0,
+    maisAntigo: r?.mais_antigo ? new Date(r.mais_antigo) : null,
+    vencidos: r?.vencidos ?? 0,
+    pedidosHoje: r?.hoje ?? 0,
+  };
+}
+
+/** Pix de indicação esperando o dono pagar (mesma regra do selo de Indicações no menu do painel). */
+async function pixDeIndicacao() {
+  const [r] = await sql()<{ pedidos: number; cents: number; mais_antigo: Date | null }[]>`
+    select count(*)::int as pedidos, coalesce(sum(amount_cents), 0)::int as cents, min(created_at) as mais_antigo
+    from public.referral_redemptions where kind = 'pix' and status = 'pedido'`;
+  return { pedidos: r?.pedidos ?? 0, cents: r?.cents ?? 0, maisAntigo: r?.mais_antigo ? new Date(r.mais_antigo) : null };
+}
+
+/**
+ * Avisos de pagamento (Asaas + Mercado Pago): problemas dos últimos 7 dias com o mesmo critério de
+ * `webhookHealth` (Integrações), somados, e o aviso mais recente. Uma leitura só da tabela.
+ */
+async function avisosDePagamento() {
+  const [r] = await sql()<{ problemas: number; ultimo: Date | null }[]>`
+    select count(*) filter (
+             where received_at > now() - interval '7 days'
+               and ((processed_at is null and last_error is not null) or last_error like '%valor divergente%' or last_error like 'atenção:%')
+           )::int as problemas,
+           max(received_at) as ultimo
+    from public.webhook_events where provider in ('asaas', 'mercadopago')`;
+  return { problemas: r?.problemas ?? 0, ultimoAviso: r?.ultimo ? new Date(r.ultimo) : null };
 }
 
 /**

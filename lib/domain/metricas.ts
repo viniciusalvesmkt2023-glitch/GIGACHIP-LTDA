@@ -72,6 +72,9 @@ export const LINKS_PAINEL = {
   conversas: "/painel/conversas?t=novas",
   inadimplentes: "/painel/inadimplencia",
   vendas: "/painel/pedidos",
+  teste_gratis: "/painel/teste-gratis",
+  indicacoes: "/painel/indicacoes",
+  integracoes: "/painel/integracoes",
 } as const;
 
 export type LinksPainel = { [K in keyof typeof LINKS_PAINEL]: string };
@@ -129,6 +132,9 @@ export type EntradaMetricas = {
     inadimplentes: number;
     em_aberto_cents: number;
     nao_lidas: number;
+    /** Mensalidades depois da 1ª pagas hoje (D77) e a soma delas. */
+    renovacoes?: number;
+    receita_renov?: number;
   };
   /** Série por hora de ontem e hoje (mesma consulta do gráfico do painel). */
   serie: { bucket: string; receitaCents: number }[];
@@ -138,7 +144,59 @@ export type EntradaMetricas = {
   conversaMaisAntiga?: Date | null;
   /** Só com `?historico=1`: série dos últimos dias já preenchida (ver `serieDiaria`). */
   serieDiaria?: DiaHistorico[];
+  /**
+   * Números extras (teste grátis, Pix de indicação, avisos de pagamento). Cada grupo vem de uma
+   * consulta própria: se ela falhar (ou a tabela ainda não existir), o grupo vem `undefined` e os
+   * campos dele simplesmente não aparecem na resposta; o resto segue normal.
+   */
+  testeGratisLigado?: boolean;
+  testes?: { pendentes: number; maisAntigo: Date | null; vencidos: number; pedidosHoje: number };
+  pixIndicacao?: { pedidos: number; cents: number; maisAntigo: Date | null };
+  pagamentos?: { problemas: number; ultimoAviso: Date | null };
 };
+
+/** Campos extras de `metricas` (opcionais: somem se a consulta deles falhar). */
+export type MetricasExtras = {
+  teste_gratis_ligado?: boolean;
+  testes_pendentes?: number;
+  testes_espera_max_min?: number | null;
+  testes_vencidos?: number;
+  testes_pedidos_hoje?: number;
+  pix_indicacao_pedidos?: number;
+  pix_indicacao_cents?: number;
+  pix_indicacao_espera_max_min?: number | null;
+  pagamentos_avisos_problema?: number;
+  pagamentos_ultimo_aviso_min?: number | null;
+};
+
+/** Monta os campos extras de `metricas`, só dos grupos que vieram. */
+export function metricasExtras(e: EntradaMetricas): MetricasExtras {
+  const espera = (d: Date | null) => (d ? minutosDesde(d, e.agora) : null);
+  return {
+    ...(typeof e.testeGratisLigado === "boolean" ? { teste_gratis_ligado: e.testeGratisLigado } : {}),
+    ...(e.testes
+      ? {
+          testes_pendentes: int(e.testes.pendentes),
+          testes_espera_max_min: espera(e.testes.maisAntigo),
+          testes_vencidos: int(e.testes.vencidos),
+          testes_pedidos_hoje: int(e.testes.pedidosHoje),
+        }
+      : {}),
+    ...(e.pixIndicacao
+      ? {
+          pix_indicacao_pedidos: int(e.pixIndicacao.pedidos),
+          pix_indicacao_cents: int(e.pixIndicacao.cents),
+          pix_indicacao_espera_max_min: espera(e.pixIndicacao.maisAntigo),
+        }
+      : {}),
+    ...(e.pagamentos
+      ? {
+          pagamentos_avisos_problema: int(e.pagamentos.problemas),
+          pagamentos_ultimo_aviso_min: espera(e.pagamentos.ultimoAviso),
+        }
+      : {}),
+  };
+}
 
 export type RespostaMetricas = {
   versao: number;
@@ -151,8 +209,10 @@ export type RespostaMetricas = {
     por_hora_cents: number[];
     ontem_por_hora_cents: number[];
     ontem_ate_agora_cents: number;
+    renovacoes: number;
+    receita_renov_cents: number;
   };
-  metricas: {
+  metricas: MetricasExtras & {
     para_ativar: number;
     para_ativar_espera_max_min: number | null;
     ativadas_hoje: number;
@@ -182,6 +242,8 @@ export function montaMetricas(e: EntradaMetricas): RespostaMetricas {
       por_hora_cents: receitaPorHora(e.serie, dia),
       ontem_por_hora_cents: receitaPorHora(e.serie, ontem),
       ontem_ate_agora_cents: int(e.numeros.receita_ant),
+      renovacoes: int(e.numeros.renovacoes),
+      receita_renov_cents: int(e.numeros.receita_renov),
     },
     metricas: {
       para_ativar: int(e.fila.total),
@@ -196,6 +258,7 @@ export function montaMetricas(e: EntradaMetricas): RespostaMetricas {
         .sort((a, b) => a.desde.getTime() - b.desde.getTime())
         .slice(0, 5)
         .map((f) => ({ espera_min: minutosDesde(f.desde, e.agora), situacao: f.status })),
+      ...metricasExtras(e),
     },
     links: { ...LINKS_PAINEL },
     ...(e.serieDiaria

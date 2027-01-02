@@ -47,7 +47,15 @@ leitura, só números (nenhum nome, telefone, CPF ou id) e os mesmos critérios 
   maior espera, ativadas hoje, inadimplentes e valor em aberto, conversas sem resposta e os 5 mais antigos da
   fila de ativação, só com tempo de espera e situação; `conversas_espera_max_min` = minutos desde a última mensagem
   do cliente na conversa sem resposta mais antiga, `null` sem nenhuma); `links` (caminhos relativos das telas do
-  painel para o widget abrir: `ativar`, `conversas`, `inadimplentes`, `vendas`).
+  painel para o widget abrir: `ativar`, `conversas`, `inadimplentes`, `vendas`, `teste_gratis`, `indicacoes`,
+  `integracoes`).
+- Também em `vendas`: `renovacoes` e `receita_renov_cents` (mensalidades depois da 1ª pagas hoje, D77). Em
+  `metricas`: `teste_gratis_ligado`, `testes_pendentes`, `testes_espera_max_min`, `testes_vencidos`,
+  `testes_pedidos_hoje` (teste grátis, D78/D95); `pix_indicacao_pedidos`, `pix_indicacao_cents`,
+  `pix_indicacao_espera_max_min` (Pix de indicação esperando pagamento); `pagamentos_avisos_problema` (avisos com
+  problema do Asaas + Mercado Pago nos últimos 7 dias, mesmo critério de Integrações) e `pagamentos_ultimo_aviso_min`
+  (minutos desde o último aviso recebido). Esperas são `null` quando não há nada esperando. Cada grupo tem consulta
+  própria: se ela falhar (ex.: migração ainda não aplicada), os campos dele não vêm e o resto da resposta segue.
 - `?historico=1` (único parâmetro aceito na URL) acrescenta `serie_diaria`: os últimos 62 dias até hoje (horário de
   Brasília, do mais antigo ao mais novo, dia sem movimento = 0) com `dia`, `vendas`, `receita_cents` e `ativadas`,
   pelos mesmos critérios dos números de hoje. Sem o parâmetro, essas consultas nem rodam.
