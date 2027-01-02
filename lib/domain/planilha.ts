@@ -401,6 +401,7 @@ export const EXPECTED_SCHEMA: { file: string; objects: string[] }[] = [
   { file: "20261222000029_teste_gratis.sql", objects: ["free_trials", "free_trial_images"] },
   { file: "20261222000030_teste_gratis_bloqueio.sql", objects: ["free_trials.eid_hash", "free_trials.imei_hashes"] },
   { file: "20261229000031_teste_gratis_numeros.sql", objects: ["free_trials.eid_encrypted", "free_trials.allow_retry"] },
+  { file: "20270102000032_teste_pago.sql", objects: ["free_trials.fee_status", "free_trials.credit_order_id"] },
 ];
 
 /**

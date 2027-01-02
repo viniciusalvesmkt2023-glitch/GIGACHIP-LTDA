@@ -143,9 +143,9 @@ export function HeaderBar({ plans, teste = false }: { plans: HeaderPlan[]; teste
             </div>
           </div>
           {teste && (
-            <Link href="/teste-gratis" className="tg-nav">
+            <Link href="/teste" className="tg-nav">
               <span className="tg-nav-ico" aria-hidden="true"><span className="tg-nav-ponteiro" /></span>
-              <span className="tg-nav-txt">Teste grátis</span>
+              <span className="tg-nav-txt">Teste a linha</span>
               <span className="tg-nav-selo">{TRIAL_HOURS}H</span>
             </Link>
           )}
@@ -189,8 +189,8 @@ export function HeaderBar({ plans, teste = false }: { plans: HeaderPlan[]; teste
             <div className="flex flex-col gap-1">{plans.map((p, i) => planItem(p, i, true))}</div>
           </div>
           {teste && (
-            <Link href="/teste-gratis" onClick={close} className="px-2 text-lg font-bold text-slate-900">
-              Teste grátis por {TRIAL_HOURS} horas
+            <Link href="/teste" onClick={close} className="px-2 text-lg font-bold text-slate-900">
+              Teste a linha por {TRIAL_HOURS} horas
             </Link>
           )}
           <Link href="/indique" onClick={close} className="px-2 text-lg font-bold text-slate-900">

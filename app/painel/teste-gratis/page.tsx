@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { AlertTriangle, Clock, ImageIcon, MessageCircle } from "lucide-react";
 import { formatMsisdn } from "@/lib/domain/lines";
 import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS, TRIAL_STATUS_LABEL, trialRemaining, trialRetryText, trialStepsText } from "@/lib/domain/teste-gratis";
+import { formatBRL } from "@/lib/domain/money";
+import { INTENCAO_LABEL } from "@/lib/domain/teste-oferta";
 import { env } from "@/lib/server/env";
 import { requireStaff } from "@/lib/server/staff-auth";
 import { listTrials, trialCounts, type TrialAba, type TrialRow } from "@/lib/server/teste-gratis";
@@ -12,7 +14,7 @@ import { AcoesTeste } from "./acoes";
 import { NumerosTeste } from "./numeros";
 import "./teste-gratis.css";
 
-export const metadata: Metadata = { title: "Teste grátis" };
+export const metadata: Metadata = { title: "Testes" };
 
 const TZ = "America/Sao_Paulo";
 const quando = (d: Date) => d.toLocaleString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -32,7 +34,7 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
   const aberto = t.status === "novo" || t.status === "em_teste";
   // Um botão só: enquanto o teste está aberto, a conversa já abre com o passo a passo de instalação (D92)
   const wa = aberto ? conversa(trialStepsText(t.nome, t.sim)) : `https://wa.me/${fone}`;
-  const linkPedido = `${env().APP_URL.replace(/\/$/, "")}/teste-gratis/pedir?refazer=1`;
+  const linkPedido = `${env().APP_URL.replace(/\/$/, "")}/teste/pedir?refazer=1`;
   const resta = t.endsAt ? trialRemaining(t.endsAt) : null;
   const atrasado = passouDuasHoras(t);
   return (
@@ -42,7 +44,12 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
         <b className="tg2-nome">{t.nome}</b>
         <span className={`tg2-tipo ${t.sim === "esim" ? "is-esim" : "is-chip"}`}>{t.sim === "esim" ? "eSIM" : "Chip físico"}</span>
         {t.identificado && <span className="tg2-id">✓ {t.sim === "esim" ? "aparelho" : "chip"} identificado</span>}
-        <span className="tg2-quando">pediu {haQuanto(t.createdAt)}</span>
+        {t.intencao && <span className={`tg2-selo is-${t.intencao}`}>{INTENCAO_LABEL[t.intencao]}</span>}
+        {t.feeCents !== null && t.feeStatus === "pago" && <span className="tg2-id">✓ pagou {formatBRL(t.feeCents)}</span>}
+        {t.contratou && <span className="tg2-id">✓ contratou pelo site</span>}
+        <span className="tg2-quando">
+          {t.feeCents !== null ? "pagou" : "pediu"} {haQuanto(t.createdAt)}
+        </span>
       </div>
       {t.antes > 0 && (
         <p className="tg2-aviso">
@@ -53,6 +60,18 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
         <p className="tg2-aviso">
           <Clock size={14} /> Passou das 2 horas prometidas — chame o quanto antes.
         </p>
+      )}
+      {t.status === "novo" && t.feeCents !== null && (
+        <p className={t.chamou ? "tg2-fim is-ok" : "tg2-fim"}>{t.chamou ? "✓ Já tocou no botão para chamar no WhatsApp." : "Pagou, mas ainda não chamou no WhatsApp: mande você a primeira mensagem."}</p>
+      )}
+      {t.feeStatus === "devolver" && t.feeCents !== null && (
+        <div className="tg2-aviso is-devolver">
+          <AlertTriangle size={14} />
+          <span>
+            <b>Falta devolver {formatBRL(t.feeCents)}.</b> No Asaas, abra <b>Cobranças</b>, procure por <b>{t.nome}</b>, abra a cobrança do teste e toque em{" "}
+            <b>Estornar</b>. Este aviso some sozinho depois.
+          </span>
+        </div>
       )}
       <dl className="tg2-dados">
         <div>
@@ -83,7 +102,7 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
         <p className={`tg2-fim ${t.status === "convertido" ? "is-ok" : ""}`}>
           {t.refazer ? "Pediu outra foto" : TRIAL_STATUS_LABEL[t.status]} {t.closedAt ? `em ${quando(t.closedAt)}` : ""}
           {t.quem ? ` · ${t.quem}` : ""}
-          {t.note ? ` · “${t.note}”` : ""}
+          {t.feeStatus === "devolvido" ? " · taxa devolvida" : t.note ? ` · “${t.note}”` : ""}
         </p>
       )}
       <div className="tg2-linha">
@@ -105,7 +124,7 @@ function Pedido({ t, veImagem }: { t: TrialRow; veImagem: boolean }) {
       {aberto && t.sim === "esim" && <p className="tg2-dica">O WhatsApp abre com o passo a passo pronto. Anexe a imagem do QR code na mesma conversa.</p>}
       {aberto && veImagem && (t.temNumeros || t.temImagem) && <NumerosTeste id={t.id} nome={t.nome} sim={t.sim} />}
       {(t.status === "novo" || t.status === "em_teste") && (
-        <AcoesTeste id={t.id} status={t.status} waOutraFoto={conversa(trialRetryText(t.nome, t.sim, linkPedido))} />
+        <AcoesTeste id={t.id} status={t.status} taxa={t.feeStatus === "pago" && t.feeCents !== null && !t.contratou ? formatBRL(t.feeCents) : null} waOutraFoto={conversa(trialRetryText(t.nome, t.sim, linkPedido))} />
       )}
     </li>
   );
@@ -117,7 +136,7 @@ const ABAS: { chave: TrialAba; label: string }[] = [
   { chave: "finalizados", label: "Finalizados" },
 ];
 
-/** Painel → Teste grátis (D78): pedidos do site, liberar, virou cliente ou não. */
+/** Painel → Testes (D78): pedidos do site, liberar, virou cliente ou não. */
 async function Content({ searchParams }: { searchParams: PageProps<"/painel/teste-gratis">["searchParams"] }) {
   const staff = await requireStaff(["owner", "admin", "ativador", "atendente"]);
   const sp = await searchParams;
@@ -130,11 +149,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/test
   return (
     <PanelShell staff={staff}>
       <div className="pn-head">
-        <h1>Teste grátis</h1>
+        <h1>Testes</h1>
         <p>
           Pedidos de teste de {TRIAL_HOURS} horas feitos no site. Chame no WhatsApp, libere a linha na Vivo (prometemos até 2 horas) e marque aqui
-          “Liberei o teste”. Depois registre se virou cliente. O site já bloqueia quem tenta testar de novo (mesmo WhatsApp, e-mail,
-          aparelho ou chip).
+          “Liberei o teste”. Depois registre se virou cliente. O site já bloqueia quem tenta testar de novo (mesmo CPF, WhatsApp,
+          e-mail, aparelho ou chip). Com taxa, o pedido só aparece aqui depois do Pix.
         </p>
       </div>
       <div className="tg2-cards">
@@ -155,7 +174,18 @@ async function Content({ searchParams }: { searchParams: PageProps<"/painel/test
           <small>Conversão (30 dias)</small>
           <strong>{taxa === null ? "—" : `${taxa}%`}</strong>
         </div>
+        {c.semPix30 > 0 && (
+          <div className="tg2-card">
+            <small>Desistiram no Pix (30 dias)</small>
+            <strong>{c.semPix30}</strong>
+          </div>
+        )}
       </div>
+      {c.devolver > 0 && (
+        <p className="tg2-aviso mt-3">
+          <AlertTriangle size={14} /> {c.devolver === 1 ? "Há 1 taxa" : `Há ${c.devolver} taxas`} para devolver no Asaas. Veja em Finalizados.
+        </p>
+      )}
       <nav className="tg2-abas" aria-label="Situação">
         {ABAS.map((a) => (
           <Link key={a.chave} href={`/painel/teste-gratis?aba=${a.chave}`} className={a.chave === aba ? "is-on" : ""}>

@@ -6,6 +6,8 @@ import { cancelarCartao, conferirPedidoCartao, processarAvisoMp } from "./cartao
 import { estadoCartao, type EstadoCartao } from "@/lib/integrations/mercadopago/mapping";
 import { applyPaymentStatus } from "./pagamento-status";
 import { trackAsaasPayment } from "./inadimplencia";
+import { aplicarPagamentoTeste } from "./teste-gratis";
+import { ehRefTeste } from "@/lib/domain/teste-oferta";
 import { sql, withActor } from "./db";
 import { formatBRL, shortOrderNumber } from "@/lib/domain/money";
 import type { Staff } from "./staff-auth";
@@ -52,6 +54,10 @@ export async function processAsaasEvent(eventRowId: bigint): Promise<void> {
       if (err instanceof AsaasError && err.status === 404) throw new IgnoredEvent("cobrança não existe mais no Asaas");
       throw err;
     });
+    if (ehRefTeste(apiPayment.externalReference)) {
+      await finish(await aplicarPagamentoTeste(apiPayment)); // taxa do teste (D96): não é pedido de linha
+      return;
+    }
     // Inadimplência (D29): vale para todos os clientes do Asaas, inclusive os antigos (sem pedido no site)
     await trackAsaasPayment(apiPayment).catch((e) => console.error(`[inadimplencia] webhook: ${e instanceof Error ? e.message : e}`));
     const newStatus = statusFromEvent(ev.event_type, apiPayment.status);
@@ -259,6 +265,8 @@ export type PaymentView = {
   simType: "esim" | "physical";
   /** Cupom aplicado na 1ª mensalidade pelo funil do WhatsApp (D53): percentual e valor sem desconto. */
   cupom: { percent: number; originalCents: number } | null;
+  /** Taxa do teste descontada na 1ª mensalidade (D96). */
+  descontoTeste: number | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -283,6 +291,7 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
       sim_type: "esim" | "physical";
       cupom_percent: number | null;
       cupom_original: number | null;
+      desconto_teste: number | null;
       sub_provider: string | null;
       sub_ref: string | null;
     }[]
@@ -290,6 +299,7 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
     select o.code, o.status, o.payment_status, o.plan_snapshot->>'name' as plan_name, o.plan_snapshot->>'slug' as plan_slug, o.sim_type::text as sim_type,
            o.monthly_price_cents, o.watch_tv_cents, p.amount_cents as first_amount_cents, p.billing_type, p.provider_payment_id, p.invoice_url, o.expires_at,
            d.percent as cupom_percent, d.original_cents as cupom_original,
+           (select t.fee_cents from public.free_trials t where t.credit_order_id = o.id and t.credit_applied_at is not null limit 1) as desconto_teste,
            s.provider as sub_provider, s.provider_subscription_id as sub_ref
     from public.orders o
     left join public.subscriptions s on s.order_id = o.id
@@ -315,6 +325,7 @@ export async function getPaymentView(orderId: string): Promise<PaymentView | nul
     expiresAt: row.expires_at,
     simType: row.sim_type,
     cupom: row.cupom_percent && row.cupom_original ? { percent: row.cupom_percent, originalCents: row.cupom_original } : null,
+    descontoTeste: row.desconto_teste,
   };
 }
 

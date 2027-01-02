@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import type { TrialDeviceIds } from "@/lib/domain/teste-gratis";
-import { closeTrial, convertTrial, readTrialNumbers, retryTrial, startTrial } from "@/lib/server/teste-gratis";
+import { closeTrial, convertTrial, readTrialNumbers, refundTrial, retryTrial, startTrial } from "@/lib/server/teste-gratis";
 import { requireStaff } from "@/lib/server/staff-auth";
 
 export type TesteState = { ok?: boolean; message?: string };
@@ -21,6 +21,7 @@ export async function testeGratisAction(_p: TesteState, fd: FormData): Promise<T
   } else if (acao === "cliente") r = await convertTrial(me, id);
   else if (acao === "encerrar") r = await closeTrial(me, id, String(fd.get("nota") ?? "").trim().slice(0, 500) || null);
   else if (acao === "refazer") r = await retryTrial(me, id);
+  else if (acao === "devolver") r = await refundTrial(me, id);
   else return { message: "Ação inválida." };
   if (r.ok) refresh();
   return r;

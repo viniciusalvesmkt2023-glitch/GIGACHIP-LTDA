@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { AlertTriangle, ArrowRight, Check, Clock, Copy, Cpu, ImageUp, LoaderCircle, MessageCircle, QrCode } from "lucide-react";
 import { checkTrialDevice, cleanDeviceIds, parseTrialInput, TRIAL_ACTIVATION_HOURS, TRIAL_ALREADY_USED, TRIAL_HOURS, type TrialInput } from "@/lib/domain/teste-gratis";
+import { INTENCAO_LABEL, TESTE_CREDITO_DIAS, type Intencao } from "@/lib/domain/teste-oferta";
 import { checkEid } from "@/lib/domain/validators";
 import { whatsappLink } from "@/components/whatsapp";
+import { maskCpf, maskDate, maskPhone } from "../mascaras";
 import { CelularGuia, detectarSistema, type Sistema } from "../ativacao/esim-guia";
 import { ERRO_IMAGEM, imagemParaEnviar, PASSOS_ESIM, readNumbers, VersoChip } from "../ativacao/registro";
 import { checarTesteAction, pedirTesteAction, type PedirTesteState } from "./actions";
@@ -16,14 +19,6 @@ type Leitura = "nenhuma" | "lendo" | "ok" | "sem-eid" | "nada" | "exemplo";
 type Plano = { slug: string; nome: string };
 
 const semAssinatura = () => () => {};
-const digits = (v: string) => v.replace(/\D/g, "");
-function maskPhone(v: string) {
-  const d = digits(v).replace(/^55(?=\d{11}$)/, "").slice(0, 11);
-  if (d.length <= 2) return d.length ? `(${d}` : "";
-  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-}
-
 function Campo({ label, erro, dica, children }: { label: string; erro?: string; dica?: string; children: ReactNode }) {
   return (
     <label className={`ck-field ${erro ? "has-error" : ""}`}>
@@ -108,10 +103,14 @@ function Imagem({ rotulo, erro, onPronta }: { rotulo: string; erro?: string; onP
   );
 }
 
-/** Pedido de teste grátis em 3 etapas (D78): dados → ID do aparelho ou foto do chip → pronto. */
-export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoInicial: string }) {
+/**
+ * Pedido de teste em 3 etapas (D78): dados → ID do aparelho ou foto do chip → Pix da taxa (D96).
+ * `preco` vazio: teste grátis ou foto refeita (já pagou); aí a 3ª etapa é só a confirmação.
+ */
+export function PedidoTeste({ planos, planoInicial, preco }: { planos: Plano[]; planoInicial: string; preco: string | null }) {
+  const router = useRouter();
   const [etapa, setEtapa] = useState<1 | 2 | 3>(1);
-  const [dados, setDados] = useState({ fullName: "", phone: "", email: "", simType: "" as "" | "esim" | "physical", planSlug: planoInicial, aceite: false, site: "" });
+  const [dados, setDados] = useState({ fullName: "", cpf: "", birthDate: "", phone: "", email: "", intencao: "" as "" | Intencao, simType: "" as "" | "esim" | "physical", planSlug: planoInicial, aceite: false, site: "" });
   const [erros, setErros] = useState<Erros>({});
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [resultado, setResultado] = useState<Extract<PedirTesteState, { ok: true }> | null>(null);
@@ -167,8 +166,8 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
   };
 
   const validar = () => {
-    const { fullName, phone, email, simType, planSlug } = dados;
-    const r = parseTrialInput({ fullName, phone, email, simType, planSlug, aceite: dados.aceite ? "sim" : "" });
+    const { fullName, cpf, birthDate, intencao, phone, email, simType, planSlug } = dados;
+    const r = parseTrialInput({ fullName, cpf, birthDate, intencao, phone, email, simType, planSlug, aceite: dados.aceite ? "sim" : "" });
     if (!r.ok) {
       setErros(r.errors);
       return false;
@@ -193,6 +192,9 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
     if (!semImagem && !esim && numeros.iccid.trim() && !ids.iccid) return setErros({ form: "O número do chip tem 19 ou 20 números e começa com 8955. Confira na embalagem." });
     const fd = new FormData();
     fd.set("fullName", dados.fullName);
+    fd.set("cpf", dados.cpf);
+    fd.set("birthDate", dados.birthDate);
+    fd.set("intencao", dados.intencao);
     fd.set("phone", dados.phone);
     fd.set("email", dados.email);
     fd.set("simType", dados.simType);
@@ -213,6 +215,7 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
         return;
       }
       if (r.ok) {
+        if (!r.repetido) return router.push(`/teste/pedido/${r.id}`);
         setResultado(r);
         setEtapa(3);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -224,14 +227,14 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
   };
 
   if (bloqueado) {
-    const wa = whatsappLink("Olá! Já fiz o teste grátis da Gigachip e quero contratar.");
+    const wa = whatsappLink("Olá! Já fiz o teste da Gigachip e quero contratar.");
     return (
       <div className="tg-ok">
         <span className="tg-ok-ic tg-ok-ic-bloq">
           <AlertTriangle size={28} />
         </span>
-        <p className="ck-kicker">Teste grátis</p>
-        <h1 className="ck-title">Você já fez o seu teste grátis</h1>
+        <p className="ck-kicker">Teste</p>
+        <h1 className="ck-title">Você já fez o seu teste</h1>
         <p className="ck-sub">{TRIAL_ALREADY_USED}</p>
         <div className="tg-bloq-botoes">
           <Link href="/#planos" className="ck-btn">
@@ -254,7 +257,7 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
           <Check size={30} strokeWidth={3} />
         </span>
         <p className="ck-kicker">Pedido de teste nº {resultado.numero}</p>
-        <h1 className="ck-title">{resultado.repetido ? "Já estamos com o seu pedido!" : "Pedido recebido! 🎉"}</h1>
+        <h1 className="ck-title">Já estamos com o seu pedido!</h1>
         <p className="ck-sub">
           A ativação do teste é feita <b>manualmente</b> pela nossa equipe e leva <b>até {TRIAL_ACTIVATION_HOURS} horas</b>. Vamos te chamar no
           WhatsApp <b>{dados.phone}</b> para combinar e liberar a sua linha.
@@ -296,7 +299,7 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
   return (
     <div>
       <ol className="tg-etapas" aria-label="Etapas">
-        {["Seus dados", esim ? "ID do celular" : dados.simType === "physical" ? "Foto do chip" : "ID / foto", "Pronto"].map((t, i) => (
+        {["Seus dados", esim ? "ID do celular" : dados.simType === "physical" ? "Foto do chip" : "ID / foto", preco ? "Pix" : "Pronto"].map((t, i) => (
           <li key={t} className={i + 1 < etapa ? "is-feito" : i + 1 === etapa ? "is-agora" : ""}>
             <span>{i + 1 < etapa ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
             {t}
@@ -311,24 +314,44 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
             e.preventDefault();
             if (!validar()) return;
             start(async () => {
-              // Um teste por pessoa (D79): já testou com este WhatsApp ou e-mail? Avisa logo.
-              const c = await checarTesteAction(dados.phone, dados.email).catch(() => ({ jaTestou: false, aberto: null }));
+              // Um teste por pessoa (D79): já testou com este WhatsApp, e-mail ou CPF? Avisa logo.
+              const c = await checarTesteAction(dados.phone, dados.email, dados.cpf).catch(() => ({ jaTestou: false, aberto: null }));
               if (c.jaTestou) setBloqueado(true);
               else if (c.aberto) {
-                setResultado({ ok: true, numero: c.aberto, repetido: true });
+                setResultado({ ok: true, ...c.aberto, repetido: true, pagar: false });
                 setEtapa(3);
               } else setEtapa(2);
               window.scrollTo({ top: 0, behavior: "smooth" });
             });
           }}
         >
-          <p className="ck-kicker">Teste grátis por {TRIAL_HOURS} horas</p>
+          <p className="ck-kicker">
+            Teste por {TRIAL_HOURS} horas{preco ? ` · ${preco}` : ""}
+          </p>
           <h1 className="ck-title">Vamos preparar o seu teste</h1>
           <p className="ck-sub">Só precisamos de alguns dados para te chamar no WhatsApp e liberar a linha.</p>
+          {preco && (
+            <p className="tg-preco">
+              <b>{preco} no Pix, uma vez só.</b> Contratou no Pix em até {TESTE_CREDITO_DIAS} dias depois do teste? O valor sai da 1ª mensalidade.
+            </p>
+          )}
 
           <div className="ck-form">
             <Campo label="Nome completo" erro={erros.fullName}>
               <input className="ck-input" autoComplete="name" placeholder="Seu nome e sobrenome" value={dados.fullName} onChange={(e) => set("fullName", e.target.value)} />
+            </Campo>
+            <Campo label="CPF" erro={erros.cpf} dica="O teste é um por CPF.">
+              <input className="ck-input" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={dados.cpf} onChange={(e) => set("cpf", maskCpf(e.target.value))} />
+            </Campo>
+            <Campo label="Data de nascimento" erro={erros.birthDate} dica="Só para maiores de 18 anos.">
+              <input
+                className="ck-input"
+                inputMode="numeric"
+                autoComplete="bday"
+                placeholder="dd/mm/aaaa"
+                value={dados.birthDate}
+                onChange={(e) => set("birthDate", maskDate(e.target.value, e.target.value.length < dados.birthDate.length))}
+              />
             </Campo>
             <Campo label="WhatsApp" erro={erros.phone} dica="Vamos falar com você por aqui.">
               <input
@@ -358,6 +381,17 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
               </label>
             )}
           </div>
+          <p className="ck-label mt-5">
+            Se gostar do teste, quando quer contratar? <span className="ck-req">*</span>
+          </p>
+          <div className="tg-intencao" role="radiogroup" aria-label="Quando quer contratar">
+            {(Object.keys(INTENCAO_LABEL) as Intencao[]).map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={dados.intencao === k} className={dados.intencao === k ? "is-on" : ""} onClick={() => set("intencao", k)}>
+                {{ agora: "Agora", mes: "Neste mês", pesquisando: "Só estou pesquisando" }[k]}
+              </button>
+            ))}
+          </div>
+          {erros.intencao && <p className="ck-error">{erros.intencao}</p>}
           {/* anti-robô: escondido de pessoas */}
           <input type="text" name="site" tabIndex={-1} autoComplete="off" className="tg-mel" value={dados.site} onChange={(e) => set("site", e.target.value)} aria-hidden="true" />
 
@@ -522,7 +556,7 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
                 </div>
               )}
               {leitura === "nenhuma" || leitura === "ok" || leitura === "nada" || digitar ? (
-                <Enviar pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setPasso(PASSOS_ESIM.length)} />
+                <Enviar preco={preco} pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setPasso(PASSOS_ESIM.length)} />
               ) : (
                 <div className="ck-actions">
                   <button type="button" className="ck-back" onClick={() => setPasso(PASSOS_ESIM.length)}>
@@ -576,7 +610,7 @@ export function PedidoTeste({ planos, planoInicial }: { planos: Plano[]; planoIn
             </div>
           )}
           {leitura !== "lendo" && leitura !== "exemplo" && (
-            <Enviar pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setEtapa(1)} podeDepois />
+            <Enviar preco={preco} pending={pending} erro={erros.form} onEnviar={enviar} onVoltar={() => setEtapa(1)} podeDepois />
           )}
         </div>
       )}
@@ -604,8 +638,8 @@ function Bloqueio({ titulo, children }: { titulo: string; children: ReactNode })
   );
 }
 
-function Enviar({ pending, erro, onEnviar, onVoltar, podeDepois = false }: {
-  pending: boolean; erro?: string; onEnviar: (semImagem: boolean) => void; onVoltar: () => void;
+function Enviar({ preco, pending, erro, onEnviar, onVoltar, podeDepois = false }: {
+  preco: string | null; pending: boolean; erro?: string; onEnviar: (semImagem: boolean) => void; onVoltar: () => void;
   /** Mandar a imagem depois só vale no chip físico: no eSIM o EID precisa ser conferido antes (D92). */
   podeDepois?: boolean;
 }) {
@@ -615,7 +649,16 @@ function Enviar({ pending, erro, onEnviar, onVoltar, podeDepois = false }: {
       <p className="tg-aviso2">
         <Clock size={16} />
         <span>
-          Ao enviar, nossa equipe ativa o teste <b>manualmente</b> em <b>até {TRIAL_ACTIVATION_HOURS} horas</b> e te chama no WhatsApp.
+          {preco ? (
+            <>
+              Na próxima tela você paga <b>{preco} no Pix</b>. Depois, nossa equipe ativa o teste <b>manualmente</b> em{" "}
+              <b>até {TRIAL_ACTIVATION_HOURS} horas</b>.
+            </>
+          ) : (
+            <>
+              Ao enviar, nossa equipe ativa o teste <b>manualmente</b> em <b>até {TRIAL_ACTIVATION_HOURS} horas</b> e te chama no WhatsApp.
+            </>
+          )}
         </span>
       </p>
       <div className="ck-actions">
@@ -629,14 +672,14 @@ function Enviar({ pending, erro, onEnviar, onVoltar, podeDepois = false }: {
             </>
           ) : (
             <>
-              Pedir meu teste grátis <ArrowRight size={18} />
+              {preco ? "Ir para o Pix" : "Pedir meu teste"} <ArrowRight size={18} />
             </>
           )}
         </button>
       </div>
       {podeDepois && (
         <button type="button" className="tg-depois" onClick={() => onEnviar(true)} disabled={pending}>
-          Não consigo agora — enviar o pedido e mandar a imagem depois pelo WhatsApp
+          Não consigo agora: mandar a imagem depois pelo WhatsApp
         </button>
       )}
     </>

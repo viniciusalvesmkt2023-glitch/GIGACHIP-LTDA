@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { TRIAL_HOURS } from "./teste-gratis-prazo";
 import { isExemplo } from "./numeros-exemplo";
-import { checkEid, checkIccid, isValidImei, normalizeBrMobile } from "./validators";
+import { birthDateSchema } from "./checkout-input";
+import { checkEid, checkIccid, isValidCpf, isValidImei, normalizeBrMobile, onlyDigits } from "./validators";
 
 /**
  * Teste grátis (D78; 3 horas desde a D89). A pessoa pede pelo site; a equipe libera a linha à mão na Vivo
@@ -10,10 +11,13 @@ import { checkEid, checkIccid, isValidImei, normalizeBrMobile } from "./validato
  */
 export { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "./teste-gratis-prazo";
 /** Pedidos por aparelho/rede por dia (contra robô). */
-export const TRIAL_MAX_PER_IP_DAY = 3;
+export const TRIAL_MAX_PER_IP_DAY = 5;
 
-export type TrialStatus = "novo" | "em_teste" | "convertido" | "encerrado";
+/** aguardando_pix: pediu e ainda não pagou a taxa (a equipe não vê) · expirado: não pagou em 24 h (D96). */
+export type TrialStatus = "aguardando_pix" | "expirado" | "novo" | "em_teste" | "convertido" | "encerrado";
 export const TRIAL_STATUS_LABEL: Record<TrialStatus, string> = {
+  aguardando_pix: "Esperando o Pix",
+  expirado: "Não pagou",
   novo: "Novo pedido",
   em_teste: "Testando",
   convertido: "Virou cliente",
@@ -37,6 +41,9 @@ export const trialInputSchema = z
         }
         return e164;
       }),
+    cpf: z.string().transform(onlyDigits).refine(isValidCpf, "CPF inválido."),
+    birthDate: birthDateSchema(),
+    intencao: z.enum(["agora", "mes", "pesquisando"], { message: "Escolha uma opção." }),
     email: z.string().trim().toLowerCase().email("E-mail inválido.").max(200),
     simType: z.enum(["esim", "physical"], { message: "Escolha eSIM ou chip físico." }),
     planSlug: z
@@ -154,4 +161,4 @@ export function cleanDeviceIds(raw: { eid?: string; imeis?: string; iccid?: stri
 
 /** Mensagem para quem já fez o teste grátis (um por pessoa). */
 export const TRIAL_ALREADY_USED =
-  "O teste grátis é um por pessoa, e já encontramos um teste seu. Gostou da Gigachip? Escolha seu plano ou fale com a gente no WhatsApp.";
+  "O teste é um por pessoa, e já encontramos um teste seu. Gostou da Gigachip? Escolha seu plano ou fale com a gente no WhatsApp.";

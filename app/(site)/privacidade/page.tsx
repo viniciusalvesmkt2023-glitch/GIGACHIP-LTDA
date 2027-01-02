@@ -48,7 +48,7 @@ export default function PrivacidadePage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong>Cadastro:</strong> nome completo, CPF, data de nascimento, e-mail e celular/WhatsApp, informados por você na
-            contratação.
+            contratação ou no pedido de teste (no teste, do CPF guardamos só um código que não permite ler o número).
           </li>
           <li>
             <strong>Aparelho e chip:</strong> IMEI, EID (eSIM) ou ICCID (chip físico) e a imagem que você envia para comprová-los

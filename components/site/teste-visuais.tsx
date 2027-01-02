@@ -23,7 +23,7 @@ function QrFalso() {
  * Relógio do teste grátis (D88): 24 marcas em 3 blocos, um por hora, que se acendem uma a uma, com o eSIM e o chip
  * físico na frente. É só desenho: não conta tempo nenhum de verdade.
  */
-export function RelogioTeste({ horas }: { horas: number }) {
+export function RelogioTeste({ horas, legenda }: { horas: number; legenda: string }) {
   return (
     <div className="tv-cena" aria-hidden="true">
       <div className="tv-disco">
@@ -32,7 +32,7 @@ export function RelogioTeste({ horas }: { horas: number }) {
         ))}
         <p>
           <b>{horas}h</b>
-          grátis
+          {legenda}
         </p>
       </div>
       <div className="tv-esim">

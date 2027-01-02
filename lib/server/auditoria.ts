@@ -6,6 +6,7 @@ import { columnLetter, quoteTab } from "@/lib/domain/planilha";
 import { asaas, type AsaasPayment, type AsaasSubscription } from "@/lib/integrations/asaas/client";
 import { reaisToCents } from "@/lib/integrations/asaas/mapping";
 import { sheets } from "@/lib/integrations/google/sheets";
+import { ehRefTeste } from "@/lib/domain/teste-oferta";
 import { sql } from "./db";
 import { MIN_OVERDUE_DEFAULT_CENTS, MIN_OVERDUE_KEY } from "./inadimplencia";
 import { lastSheetRead, readSheet, sheetEnabled } from "./planilha";
@@ -86,8 +87,8 @@ export async function runAudit(staff: Staff): Promise<AuditReport> {
     return { on: true, red: new Set<string>(), problems: 0 };
   });
 
-  const [customers, overdue, recent, subs, lines, dismissals, skip, [minRow], sheet, readAt, cartao] = await Promise.all([
-    listAll<{ id: string; name: string }>("customers"),
+  const [allCustomers, allOverdue, allRecent, subs, lines, dismissals, skip, [minRow], sheet, readAt, cartao] = await Promise.all([
+    listAll<{ id: string; name: string; externalReference?: string | null }>("customers"),
     listAll<AsaasPayment>("payments", { status: "OVERDUE" }),
     listAll<AsaasPayment>("payments", { "dueDate[ge]": since }),
     listAll<AsaasSubscription>("subscriptions", { status: "ACTIVE" }),
@@ -110,6 +111,9 @@ export async function runAudit(staff: Staff): Promise<AuditReport> {
     lastSheetRead(),
     cardCustomers(since),
   ]);
+  // A taxa do teste (D96) não é mensalidade de linha
+  const semTeste = <T extends { externalReference?: string | null }>(l: T[]) => l.filter((x) => !ehRefTeste(x.externalReference));
+  const [customers, overdue, recent] = [semTeste(allCustomers), semTeste(allOverdue), semTeste(allRecent)];
 
   const min = Number(minRow?.value ?? MIN_OVERDUE_DEFAULT_CENTS);
   const minCents = Number.isFinite(min) && min >= 0 ? min : MIN_OVERDUE_DEFAULT_CENTS;

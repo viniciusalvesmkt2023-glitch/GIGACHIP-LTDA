@@ -12,7 +12,8 @@ import { formatBRL } from "@/lib/domain/money";
 import { precoCartaoCents } from "@/lib/domain/preco-cartao";
 import { mercadoPagoConfigured } from "@/lib/integrations/mercadopago/client";
 import { getConfigCartao } from "@/lib/server/cartao";
-import { testeNoSite } from "@/lib/server/teste-site";
+import { TESTE_CREDITO_DIAS } from "@/lib/domain/teste-oferta";
+import { ofertaTeste } from "@/lib/server/teste-site";
 import { listActivePlans } from "@/lib/server/catalog";
 import { setCartaoAction, setClicksignAuthAction, setAlertEmailAction, setColumnNamesAction, setCostAction, setDepoimentosAction, testAlertEmailAction, setMinOverdueAction, setSheetConfigAction, setSheetRulesAction, setTemplatesAction, setTesteSiteAction } from "../actions";
 import { AlertEmailForm, CartaoForm, ClicksignAuthForm, CostForm, MinOverdueForm, SheetConfigForm, TesteSiteForm } from "../forms";
@@ -31,7 +32,7 @@ async function Content() {
     getClicksignAuth(),
     listDepoimentos(),
   ]);
-  const [alertEmail, cartao, planos, teste] = await Promise.all([getAlertEmail(), getConfigCartao(), listActivePlans(), testeNoSite()]);
+  const [alertEmail, cartao, planos, teste] = await Promise.all([getAlertEmail(), getConfigCartao(), listActivePlans(), ofertaTeste()]);
   return (
     <PanelShell staff={staff}>
       <div className="pn-head">
@@ -60,12 +61,13 @@ async function Content() {
           exemplos={`Com ${String(cartao.acrescimo).replace(".", ",")}%: ${planos.map((p) => `${p.dataTotalGb} GB ${formatBRL(precoCartaoCents(p.monthlyPriceCents, cartao.acrescimo))} (Pix ${formatBRL(p.monthlyPriceCents)})`).join(" · ")}`}
         />
       </Card>
-      <Card title="Teste grátis no site" className="mt-4">
+      <Card title="Teste da linha no site" className="mt-4">
         <p className="mb-3 text-sm text-muted">
-          Desmarcado, o teste some do menu, da página inicial e do rodapé, e ninguém consegue pedir um novo. Os pedidos que já
-          chegaram continuam em <b>Teste grátis</b>, no menu do painel.
+          A pessoa paga essa taxa no <b>Pix</b> e só depois o pedido chega para você. Se ela contratar no Pix em até {TESTE_CREDITO_DIAS} dias
+          depois do teste, com o mesmo CPF, o valor sai sozinho da 1ª mensalidade. Coloque 0 para deixar grátis. Desmarcado, o teste some
+          do site; os pedidos que já chegaram continuam em <b>Testes</b>, no menu do painel.
         </p>
-        <TesteSiteForm action={setTesteSiteAction} ligado={teste} />
+        <TesteSiteForm action={setTesteSiteAction} ligado={teste.ligado} valor={(teste.valorCents / 100).toFixed(2).replace(".", ",")} />
       </Card>
       <Card title="Depoimentos em vídeo (site)" className="mt-4">
         <p className="mb-3 text-sm text-muted">

@@ -3245,6 +3245,18 @@ html[data-tema="escuro"] .tg2-numeros small {
 html[data-tema="escuro"] .tg2-numeros code {
     color: #bec8df
 }
+html[data-tema="escuro"] .tg2-selo {
+    background: #232e3d;
+    color: #9caabd
+}
+html[data-tema="escuro"] .tg2-selo.is-agora {
+    background: #1f2a39;
+    color: #67b293
+}
+html[data-tema="escuro"] .tg2-selo.is-mes {
+    background: #253038;
+    color: #77b0da
+}
 
 /* ---- ajustes feitos à mão (fundo da página, Tailwind e campos) ---- */
 html[data-tema="escuro"] {

@@ -6,6 +6,7 @@ import { asaas, AsaasError, type AsaasPayment } from "@/lib/integrations/asaas/c
 import { reaisToCents } from "@/lib/integrations/asaas/mapping";
 import { ehCobrancaMp } from "@/lib/integrations/mercadopago/mapping";
 import { conferirFatura } from "./cartao";
+import { ehRefTeste } from "@/lib/domain/teste-oferta";
 import { sql, withActor } from "./db";
 import type { Staff } from "./staff-auth";
 
@@ -34,6 +35,7 @@ async function customerName(customerId: string, cache: Map<string, string>): Pro
 
 /** Atualiza o espelho de uma cobrança do Asaas. Chamado pela rotina e pelo webhook. */
 export async function trackAsaasPayment(p: AsaasPayment, cache = new Map<string, string>()): Promise<void> {
+  if (ehRefTeste(p.externalReference)) return; // taxa do teste (D96) não é dívida de linha
   const state = overdueStateFromAsaas(p.status, p.deleted === true);
   if (!state) return;
   if (state === "em_aberto" && (await isUnpaidSiteOrder(p))) {

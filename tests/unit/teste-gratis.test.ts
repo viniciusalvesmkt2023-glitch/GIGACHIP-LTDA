@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { EXEMPLO_IMEIS, isExemplo } from "@/lib/domain/numeros-exemplo";
 import { extractDeviceNumbers } from "@/lib/domain/ocr-extract";
 import { checkTrialDevice, cleanDeviceIds, parseTrialInput, trialEndsAt, trialRemaining, trialRetryText, trialStepsText, trialTeamText } from "@/lib/domain/teste-gratis";
+import { ehRefTeste, parseOfertaTeste, refTeste, textosTeste, valorTesteValido } from "@/lib/domain/teste-oferta";
 
-const ok = { fullName: "  Maria   da Silva ", phone: "(88) 99999-0000", email: "Maria@Exemplo.com", simType: "esim", planSlug: "", aceite: "sim" };
+const ok = { fullName: "  Maria   da Silva ", cpf: "529.982.247-25", birthDate: "20/05/1990", intencao: "agora", phone: "(88) 99999-0000", email: "Maria@Exemplo.com", simType: "esim", planSlug: "", aceite: "sim" };
 
 describe("parseTrialInput", () => {
   it("aceita e limpa os dados", () => {
@@ -19,11 +20,42 @@ describe("parseTrialInput", () => {
   it("aponta cada erro", () => {
     const r = parseTrialInput({ fullName: "Ma", phone: "123", email: "x", simType: "outro", aceite: "" });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["aceite", "email", "fullName", "phone", "simType"]);
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["aceite", "birthDate", "cpf", "email", "fullName", "intencao", "phone", "simType"]);
   });
   it("exige nome e sobrenome e recusa campos a mais", () => {
     expect(parseTrialInput({ ...ok, fullName: "Maria" }).ok).toBe(false);
     expect(parseTrialInput({ ...ok, status: "convertido" }).ok).toBe(false);
+  });
+});
+
+describe("quem pode testar (D96)", () => {
+  const erro = (o: object) => {
+    const r = parseTrialInput({ ...ok, ...o });
+    return r.ok ? null : r.errors;
+  };
+  it("barra menor de 18 e CPF inválido", () => {
+    const ano = new Date().getUTCFullYear();
+    expect(erro({ birthDate: `01/01/${ano - 16}` })?.birthDate).toContain("18 anos");
+    expect(erro({ birthDate: "31/02/1990" })?.birthDate).toContain("inválida");
+    expect(erro({ cpf: "111.111.111-11" })?.cpf).toBe("CPF inválido.");
+    expect(erro({ intencao: "talvez" })?.intencao).toBe("Escolha uma opção.");
+  });
+});
+
+describe("oferta do teste (D96)", () => {
+  it("lê o formato antigo e o novo, e nunca aceita valor que o Asaas recusa", () => {
+    expect(parseOfertaTeste(null)).toEqual({ ligado: false, valorCents: 990 });
+    expect(parseOfertaTeste(true)).toEqual({ ligado: true, valorCents: 990 });
+    expect(parseOfertaTeste({ ligado: true, valorCents: 0 })).toEqual({ ligado: true, valorCents: 0 });
+    expect(parseOfertaTeste({ ligado: true, valorCents: 499 }).valorCents).toBe(990);
+    expect([0, 499, 500, 5000, 5001].map(valorTesteValido)).toEqual([true, false, true, true, false]);
+  });
+  it("só fala em grátis sem taxa", () => {
+    expect(textosTeste(990).botao).not.toContain("grátis");
+    expect(textosTeste(0).botao).toContain("grátis");
+    expect(ehRefTeste(refTeste("x"))).toBe(true);
+    expect(ehRefTeste("0f0e")).toBe(false);
+    expect(ehRefTeste(null)).toBe(false);
   });
 });
 

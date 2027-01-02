@@ -1,31 +1,43 @@
 import type { Metadata } from "next";
 import { SoComTeste } from "@/components/site/se-teste";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, BadgeCheck, Clock, Cpu, FileText, Gift, MessageCircle, Plus, QrCode, Smartphone } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgeCheck, Clock, Cpu, FileText, Gift, MessageCircle, Plus, QrCode, Smartphone, Wallet } from "lucide-react";
 import { TesteComoEnviar } from "@/components/site/teste-como-enviar";
 import { TesteRelogio } from "@/components/site/teste-relogio";
 import { TRIAL_ACTIVATION_HOURS, TRIAL_HOURS } from "@/lib/domain/teste-gratis";
+import { TESTE_CREDITO_DIAS, type textosTeste } from "@/lib/domain/teste-oferta";
 import "@/components/site/indique-home.css";
 import "@/components/site/teste-relogio.css";
 import "../indique/indique.css";
 
 export const metadata: Metadata = {
-  title: `Teste grátis por ${TRIAL_HOURS} horas`,
-  description: `Experimente a linha Gigachip na rede Vivo por ${TRIAL_HOURS} horas, sem pagar nada, antes de contratar.`,
+  title: `Teste a linha por ${TRIAL_HOURS} horas`,
+  description: `Experimente a linha Gigachip na rede Vivo por ${TRIAL_HOURS} horas antes de contratar.`,
 };
 
-const PASSOS = [
-  { Icon: FileText, titulo: "Peça o teste", texto: "Preencha nome, WhatsApp e e-mail e escolha eSIM ou chip físico." },
+type Textos = ReturnType<typeof textosTeste>;
+
+const passos = (t: Textos) => [
+  { Icon: FileText, titulo: "Peça o teste", texto: "Preencha seus dados e escolha eSIM ou chip físico. Só para maiores de 18 anos." },
   { Icon: Smartphone, titulo: "Envie o ID ou a foto do chip", texto: "No eSIM, um print da tela do *#06#. No chip físico, a foto do verso da embalagem." },
+  ...(t.gratis ? [] : [{ Icon: Wallet, titulo: `Pague ${t.preco} no Pix`, texto: "Uma vez só. Se contratar, o valor sai da 1ª mensalidade." }]),
   { Icon: MessageCircle, titulo: `Liberamos em até ${TRIAL_ACTIVATION_HOURS} horas`, texto: "A ativação é feita à mão pela nossa equipe. Chamamos você no WhatsApp." },
   { Icon: Gift, titulo: `Use por ${TRIAL_HOURS} horas`, texto: "Internet e ligações de verdade, na rede Vivo. Gostou? É só contratar." },
 ];
 
-const REGRAS = [
-  { q: "É grátis mesmo?", a: "Sim. Você não paga nada e não precisa informar cartão para testar." },
+const regras = (t: Textos) => [
+  ...(t.gratis
+    ? [{ q: "É grátis mesmo?", a: "Sim. Você não paga nada e não precisa informar cartão para testar." }]
+    : [
+        {
+          q: `Por que o teste custa ${t.preco}?`,
+          a: `Cada teste é liberado à mão pela nossa equipe. O valor é pago uma vez só, no Pix. Se você contratar no Pix, com o mesmo CPF, em até ${TESTE_CREDITO_DIAS} dias depois do teste, ele é descontado da 1ª mensalidade.`,
+        },
+        { q: "E se não der para liberar o teste?", a: `Se não conseguirmos liberar a sua linha de teste, devolvemos os ${t.preco}.` },
+      ]),
   {
     q: "Quanto tempo leva para liberar?",
-    a: `A ativação do teste é feita manualmente pela nossa equipe e leva até ${TRIAL_ACTIVATION_HOURS} horas depois que você envia o pedido. Avisamos no WhatsApp.`,
+    a: `A ativação do teste é feita manualmente pela nossa equipe e leva até ${TRIAL_ACTIVATION_HOURS} horas ${t.gratis ? "depois que você envia o pedido" : "depois do Pix"}. Avisamos no WhatsApp.`,
   },
   { q: `E depois das ${TRIAL_HOURS} horas?`, a: "A linha de teste é desligada. Se você gostou, é só contratar pelo site e seguimos com a sua linha." },
   {
@@ -36,13 +48,15 @@ const REGRAS = [
     q: "O que acontece com o chip físico se eu não contratar?",
     a: "Depois do teste, se você não contratar, aquele chip fica inutilizável e não dá para usar de novo. Por isso, se o seu celular tiver eSIM, prefira o eSIM.",
   },
-  { q: "Posso testar mais de uma vez?", a: "O teste grátis é um por pessoa." },
+  { q: "Posso testar mais de uma vez?", a: "O teste é um por pessoa (por CPF)." },
 ];
 
 /** Página do teste grátis (D78). */
 export default function TesteGratisInfoPage() {
   return (
     <SoComTeste>
+      {(t) => (
+        <>
       <section className="ind-topo">
         <div className="container-site ind-topo-grid">
           <div>
@@ -50,14 +64,15 @@ export default function TesteGratisInfoPage() {
               <Clock size={14} /> Teste antes de contratar
             </span>
             <h1 className="ind-h1">
-              Teste a linha Gigachip <span>grátis por {TRIAL_HOURS} horas.</span>
+              Teste a linha Gigachip <span>{t.gratis ? "grátis " : ""}por {TRIAL_HOURS} horas.</span>
             </h1>
             <p className="ind-sub">
-              Use a internet e as ligações na rede Vivo, de verdade, antes de pagar qualquer coisa. Sem cartão e sem compromisso.
+              Use a internet e as ligações na rede Vivo, de verdade, antes de contratar.{" "}
+              {t.gratis ? "Sem cartão e sem compromisso." : `Custa ${t.preco} no Pix e, se você contratar, o valor vira desconto na 1ª mensalidade.`}
             </p>
             <ul className="ih-chips ih-chips-claro">
               <li>
-                <BadgeCheck size={16} /> Sem cartão
+                <BadgeCheck size={16} /> {t.gratis ? "Sem cartão" : `${t.preco} que viram desconto`}
               </li>
               <li>
                 <QrCode size={16} /> eSIM ou chip físico
@@ -67,15 +82,15 @@ export default function TesteGratisInfoPage() {
               </li>
             </ul>
             <div className="ind-botoes">
-              <Link href="/teste-gratis/pedir" className="ih-btn ih-btn-claro">
-                Quero testar grátis <ArrowRight size={18} />
+              <Link href="/teste/pedir" className="ih-btn ih-btn-claro">
+                {t.botao} <ArrowRight size={18} />
               </Link>
               <Link href="/#planos" className="ind-btn-borda">
                 Já quero contratar
               </Link>
             </div>
           </div>
-          <TesteRelogio />
+          <TesteRelogio legenda={t.gratis ? "GRÁTIS" : "TESTE"} />
         </div>
       </section>
 
@@ -83,11 +98,11 @@ export default function TesteGratisInfoPage() {
         <div className="container-site">
           <p className="ind-eyebrow">Como funciona</p>
           <h2 className="ind-h2">
-            Em 4 passos, <span>sua linha de teste no ar.</span>
+            Em {passos(t).length} passos, <span>sua linha de teste no ar.</span>
           </h2>
           <ol className="ind-linha">
-            {PASSOS.map(({ Icon, titulo, texto }, i) => (
-              <li key={titulo} className={i === PASSOS.length - 1 ? "is-fim" : ""}>
+            {passos(t).map(({ Icon, titulo, texto }, i) => (
+              <li key={titulo} className={i === passos(t).length - 1 ? "is-fim" : ""}>
                 <span className="ind-linha-ic">
                   <Icon size={24} />
                   <em>{i + 1}</em>
@@ -145,9 +160,9 @@ export default function TesteGratisInfoPage() {
       <section className="ind-secao ind-secao-cinza">
         <div className="container-site ind-regras-wrap">
           <p className="ind-eyebrow">Dúvidas</p>
-          <h2 className="ind-h2">Tudo sobre o teste grátis</h2>
+          <h2 className="ind-h2">Tudo sobre o teste</h2>
           <div className="ind-regras">
-            {REGRAS.map((item) => (
+            {regras(t).map((item) => (
               <details key={item.q}>
                 <summary>
                   {item.q}
@@ -167,8 +182,8 @@ export default function TesteGratisInfoPage() {
           </h2>
           <p>Leva 2 minutos para pedir. A ativação é manual e sai em até {TRIAL_ACTIVATION_HOURS} horas.</p>
           <div className="ind-botoes ind-botoes-centro">
-            <Link href="/teste-gratis/pedir" className="ih-btn ih-btn-claro">
-              Quero testar grátis <ArrowRight size={18} />
+            <Link href="/teste/pedir" className="ih-btn ih-btn-claro">
+              {t.botao} <ArrowRight size={18} />
             </Link>
             <Link href="/#planos" className="ind-btn-borda">
               Ver planos
@@ -176,6 +191,8 @@ export default function TesteGratisInfoPage() {
           </div>
         </div>
       </section>
+        </>
+      )}
     </SoComTeste>
   );
 }

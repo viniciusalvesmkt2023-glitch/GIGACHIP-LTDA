@@ -56,7 +56,7 @@ export async function PanelShell({ staff, children }: { staff: Staff; children: 
     { href: "/painel/conversas", label: "Conversas", icon: "conversas", group: "Dia a dia", badgeKey: "conversas", tone: "green" as const },
     { href: "/painel/linhas", label: "Linhas", icon: "linhas", group: "Dia a dia" },
     ...(staff.role !== "financeiro"
-      ? [{ href: "/painel/teste-gratis", label: "Teste grátis", icon: "teste" as const, group: "Dia a dia", badgeKey: "teste" }]
+      ? [{ href: "/painel/teste-gratis", label: "Testes", icon: "teste" as const, group: "Dia a dia", badgeKey: "teste" }]
       : []),
     ...(staff.role !== "atendente"
       ? [{ href: "/painel/inadimplencia", label: "Inadimplência", icon: "inadimplencia" as const, group: "Dia a dia", badgeKey: "inadimplencia" }]

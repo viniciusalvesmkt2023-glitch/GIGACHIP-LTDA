@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "4mb" },
   },
   partialPrefetching: true,
+  // Endereços de quando o teste era grátis (D96): links já enviados continuam valendo
+  async redirects() {
+    return [
+      { source: "/teste-gratis", destination: "/teste", permanent: false },
+      { source: "/teste-gratis/pedir", destination: "/teste/pedir", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

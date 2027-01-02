@@ -22,7 +22,9 @@ import { processEmails } from "@/lib/server/email";
 import { CARTAO_ACRESCIMO_MAX, parseAcrescimo } from "@/lib/domain/preco-cartao";
 import { mercadoPagoConfigured } from "@/lib/integrations/mercadopago/client";
 import { setConfigCartao } from "@/lib/server/cartao";
-import { setTesteNoSite } from "@/lib/server/teste-site";
+import { TESTE_VALOR_MAX, TESTE_VALOR_MIN, valorTesteValido } from "@/lib/domain/teste-oferta";
+import { formatBRL } from "@/lib/domain/money";
+import { setOfertaTeste } from "@/lib/server/teste-site";
 import { checkOrderPayment } from "@/lib/server/payments";
 import { describeSheet, importFromSheet, pushPendingToSheet, setColumnNames, setSheetConfig, setSheetRules, setTemplates, sheetEnabled } from "@/lib/server/planilha";
 import { parseRules } from "@/lib/domain/planilha-regras";
@@ -304,13 +306,17 @@ export async function setCartaoAction(_p: FormState, fd: FormData): Promise<Form
   return { ok: true, message: ligado ? "Salvo. O cartão está à venda no site." : "Salvo. O cartão não aparece no site." };
 }
 
-/** Mostra ou esconde o teste grátis no site (D95). */
+/** Mostra ou esconde o teste no site (D95) e define a taxa (D96). */
 export async function setTesteSiteAction(_p: FormState, fd: FormData): Promise<FormState> {
   const me = await requireStaff(["owner"]);
   const ligado = str(fd, "ligado") === "sim";
-  await setTesteNoSite(me, ligado);
+  const cents = parseMoneyToCents(str(fd, "valor"));
+  if (cents === null || !valorTesteValido(cents)) {
+    return { message: `Digite um valor de ${formatBRL(TESTE_VALOR_MIN)} a ${formatBRL(TESTE_VALOR_MAX)} (o Asaas não cobra menos que isso), ou 0 para deixar grátis.` };
+  }
+  await setOfertaTeste(me, { ligado, valorCents: cents });
   refresh();
-  return { ok: true, message: ligado ? "Salvo. O teste grátis está no site." : "Salvo. O teste grátis não aparece no site." };
+  return { ok: true, message: !ligado ? "Salvo. O teste não aparece no site." : cents ? `Salvo. O teste está no site por ${formatBRL(cents)}.` : "Salvo. O teste está no site, grátis." };
 }
 
 export async function setClicksignAuthAction(_p: FormState, fd: FormData): Promise<FormState> {

@@ -1312,3 +1312,20 @@ chave `teste_gratis_site` em `app_settings`, **nasce desligado**, sem migração
   `/teste-gratis/pedir` levam aos planos; o servidor recusa pedido novo. No topo entra "Sem fidelidade" no lugar.
 - Os pedidos que já chegaram seguem no painel. Quem a equipe chamou para mandar outra foto ainda consegue refazer
   (o link do painel leva `?refazer=1` e o servidor confere se a pessoa foi liberada).
+
+## D96 — Teste pago que vira desconto (02/01/2027)
+
+Nenhum teste grátis virou venda: quem pedia sumia no WhatsApp ou só queria usar de graça (muitos menores de idade). O teste passa a
+custar **R$ 9,90 no Pix** (valor editável; 0 = grátis) e **o valor sai da 1ª mensalidade** de quem contratar.
+
+- **Filtros:** CPF válido e um teste por CPF; 18 anos ou mais; pergunta "quando quer contratar?"; o pedido só chega à equipe e ao
+  e-mail do dono **depois do Pix confirmado** (aviso do Asaas + consulta à API, ou a rotina de 5 em 5 minutos).
+- **Depois de pagar**, a pessoa manda a primeira mensagem no WhatsApp. O painel mostra quem já tocou no botão.
+- **Não pagou em 24 h:** a cobrança é apagada no Asaas e a foto e os números do aparelho são apagados aqui.
+- **Desconto:** mesmo CPF, só no Pix, até 7 dias depois do teste, uma vez. Se aquele pedido expirar sem pagar, vale no próximo.
+- **Foto errada:** refaz sem pagar de novo. **Não deu para liberar:** o painel anota a devolução; o estorno é feito pelo dono no Asaas
+  (o sistema não movimenta dinheiro).
+- **CPF:** guardamos só o código (HMAC); o número vai para o Asaas. Essas cobranças têm referência `teste:<id>` e ficam fora da
+  Inadimplência e da Auditoria.
+- **Endereços:** `/teste` e `/teste/pedir`; os antigos `/teste-gratis` redirecionam. Com taxa, o site nunca diz "grátis".
+- Migração `20270102000032_teste_pago.sql`. Continua **desligado** até o dono marcar em Configurações.

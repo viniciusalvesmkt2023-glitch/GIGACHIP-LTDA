@@ -50,3 +50,8 @@
 .tg2-numeros > div:not(.tg2-linha) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .tg2-numeros small { width: 92px; color: #64748b; font-size: 12.5px; font-weight: 700; }
 .tg2-numeros code { flex: 1; min-width: 0; color: #0f172a; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.tg2-selo { padding: 2px 9px; border-radius: 999px; background: #eef2f6; color: #475569; font-size: 12px; font-weight: 800; }
+.tg2-selo.is-agora { background: #ecfdf5; color: #047857; }
+.tg2-selo.is-mes { background: #e0f2fe; color: #075985; }
+.tg2-aviso.is-devolver { align-items: flex-start; line-height: 1.5; }
+.tg2-aviso.is-devolver svg { flex: none; margin-top: 3px; }

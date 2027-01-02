@@ -239,12 +239,15 @@ export function CartaoForm({ action, ligado, acrescimo, pode, exemplos }: { acti
   );
 }
 
-export function TesteSiteForm({ action, ligado }: { action: Action; ligado: boolean }) {
+export function TesteSiteForm({ action, ligado, valor }: { action: Action; ligado: boolean; valor: string }) {
   const [s, a, pending] = useActionState(action, {});
   return (
-    <form action={a} className="flex flex-wrap items-center gap-4">
+    <form action={a} className="flex flex-wrap items-end gap-4">
+      <label className="text-sm font-medium">Quanto custa o teste (R$)
+        <input name="valor" required defaultValue={valor} inputMode="decimal" className={input} />
+      </label>
       <label className="flex items-center gap-2 py-3 text-sm font-medium">
-        <input key={String(ligado)} type="checkbox" name="ligado" value="sim" defaultChecked={ligado} /> Mostrar o teste grátis no site
+        <input key={String(ligado)} type="checkbox" name="ligado" value="sim" defaultChecked={ligado} /> Mostrar o teste no site
       </label>
       <button disabled={pending} className={`${buttonStyles.primary} py-3`}>{pending ? "Salvando..." : "Salvar"}</button>
       <div className="w-full"><Msg s={s} /></div>

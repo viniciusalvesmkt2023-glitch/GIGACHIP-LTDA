@@ -19,6 +19,22 @@ function ageOn(birth: Date, today: Date): number {
   return age;
 }
 
+/** Data de nascimento (com barras ou ISO) de quem tem 18 anos ou mais. Usada na compra e no teste. */
+export const birthDateSchema = (today: Date = new Date()) =>
+  z
+    .string()
+    .transform(birthDateToIso)
+    .refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v), "Digite a data completa (dd/mm/aaaa).")
+    .refine((v) => {
+      const [y, m, d] = v.split("-").map(Number) as [number, number, number];
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+    }, "Data de nascimento inválida.")
+    .refine((v) => {
+      const d = new Date(`${v}T00:00:00Z`);
+      return Number.isNaN(d.getTime()) || (ageOn(d, today) >= MIN_AGE && ageOn(d, today) < 120);
+    }, `É preciso ter ${MIN_AGE} anos ou mais.`);
+
 const checked = z
   .union([z.literal("on"), z.literal("true"), z.boolean()])
   .optional()
@@ -39,19 +55,7 @@ export function checkoutInputSchema(today: Date = new Date()) {
         .string()
         .transform(onlyDigits)
         .refine(isValidCpf, "CPF inválido."),
-      birthDate: z
-        .string()
-        .transform(birthDateToIso)
-        .refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v), "Digite a data completa (dd/mm/aaaa).")
-        .refine((v) => {
-          const [y, m, d] = v.split("-").map(Number) as [number, number, number];
-          const dt = new Date(Date.UTC(y, m - 1, d));
-          return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
-        }, "Data de nascimento inválida.")
-        .refine((v) => {
-          const d = new Date(`${v}T00:00:00Z`);
-          return Number.isNaN(d.getTime()) || (ageOn(d, today) >= MIN_AGE && ageOn(d, today) < 120);
-        }, `É preciso ter ${MIN_AGE} anos ou mais.`),
+      birthDate: birthDateSchema(today),
       email: z.string().trim().toLowerCase().email("E-mail inválido.").max(200),
       phone: z
         .string()

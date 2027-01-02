@@ -69,20 +69,24 @@ export default function Home() {
               </li>
             }
           >
-            <li>
-              <Gift size={22} aria-hidden="true" />
-              <span>
-                <b>Teste {TRIAL_HOURS}h de graça</b>
-                Sem pagar nada e sem cartão
-              </span>
-            </li>
+            {(t) => (
+              <li>
+                <Gift size={22} aria-hidden="true" />
+                <span>
+                  <b>{t.gratis ? `Teste ${TRIAL_HOURS}h de graça` : `Teste ${TRIAL_HOURS}h por ${t.preco}`}</b>
+                  {t.gratis ? "Sem pagar nada e sem cartão" : "Contratou? Vira desconto"}
+                </span>
+              </li>
+            )}
           </SeTeste>
         }
         botao={
           <SeTeste>
-            <Link href="/#teste" className="px-cta-2">
-              Testar grátis por {TRIAL_HOURS}h
-            </Link>
+            {(t) => (
+              <Link href="/#teste" className="px-cta-2">
+                {t.gratis ? `Testar grátis por ${TRIAL_HOURS}h` : `Testar por ${t.preco}`}
+              </Link>
+            )}
           </SeTeste>
         }
       />
@@ -90,12 +94,14 @@ export default function Home() {
       <BarraBeneficios
         extra={
           <SeTeste>
-            <span className="gc-carousel-chip">
-              <span className="gc-carousel-icon" aria-hidden="true">
-                <Clock size={19} />
+            {(t) => (
+              <span className="gc-carousel-chip">
+                <span className="gc-carousel-icon" aria-hidden="true">
+                  <Clock size={19} />
+                </span>
+                <span>{t.gratis ? `TESTE GRÁTIS POR ${TRIAL_HOURS}H` : `TESTE ${TRIAL_HOURS}H POR ${t.preco}`}</span>
               </span>
-              <span>TESTE GRÁTIS POR {TRIAL_HOURS}H</span>
-            </span>
+            )}
           </SeTeste>
         }
       />
@@ -131,9 +137,11 @@ export default function Home() {
       </Pilha>
 
       <SeTeste>
-        <Pilha id="teste">
-          <TesteGratisHome />
-        </Pilha>
+        {(t) => (
+          <Pilha id="teste">
+            <TesteGratisHome t={t} />
+          </Pilha>
+        )}
       </SeTeste>
       <Pilha id="depoimentos">
         <Suspense fallback={null}>

@@ -368,3 +368,8 @@
     justify-content: center;
   }
 }
+/* Página do teste com taxa: 5 passos (D96) */
+@media (min-width: 900px) {
+  .gc-site .ind-linha:has(> li:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .gc-site .ind-linha:has(> li:nth-child(5))::before { left: 10%; right: 10%; }
+}

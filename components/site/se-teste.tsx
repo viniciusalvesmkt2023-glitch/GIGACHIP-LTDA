@@ -1,13 +1,18 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { testeNoSite } from "@/lib/server/teste-site";
+import { textosTeste } from "@/lib/domain/teste-oferta";
+import { ofertaTeste } from "@/lib/server/teste-site";
 
-async function Escolhe({ children, senao }: { children: ReactNode; senao: ReactNode }) {
-  return (await testeNoSite()) ? children : senao;
+/** O que aparece muda com o preço do teste (D96): a função recebe os textos prontos. */
+type Conteudo = (t: ReturnType<typeof textosTeste>) => ReactNode;
+
+async function Escolhe({ children, senao }: { children: Conteudo; senao: ReactNode }) {
+  const o = await ofertaTeste();
+  return o.ligado ? children(textosTeste(o.valorCents)) : senao;
 }
 
-/** Só aparece com o teste grátis ligado em Configurações (D95). Enquanto carrega, vale o `senao`: nada pisca na tela. */
-export function SeTeste({ children, senao = null }: { children: ReactNode; senao?: ReactNode }) {
+/** Só aparece com o teste ligado em Configurações (D95). Enquanto carrega, vale o `senao`: nada pisca na tela. */
+export function SeTeste({ children, senao = null }: { children: Conteudo; senao?: ReactNode }) {
   return (
     <Suspense fallback={senao}>
       <Escolhe senao={senao}>{children}</Escolhe>
@@ -15,13 +20,14 @@ export function SeTeste({ children, senao = null }: { children: ReactNode; senao
   );
 }
 
-async function Exige({ children }: { children: ReactNode }) {
-  if (!(await testeNoSite())) redirect("/planos");
-  return children;
+async function Exige({ children }: { children: Conteudo }) {
+  const o = await ofertaTeste();
+  if (!o.ligado) redirect("/planos");
+  return children(textosTeste(o.valorCents));
 }
 
 /** Página do teste: com ele desligado, link antigo leva aos planos. */
-export function SoComTeste({ children }: { children: ReactNode }) {
+export function SoComTeste({ children }: { children: Conteudo }) {
   return (
     <Suspense fallback={<div style={{ minHeight: "70vh" }} />}>
       <Exige>{children}</Exige>

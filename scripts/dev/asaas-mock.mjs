@@ -93,6 +93,19 @@ createServer(async (req, res) => {
     payments.set(p.id, p);
     return send(res, 200, { customer: c, payment: p });
   }
+  if (req.method === "POST" && path === "/payments") {
+    if (!customers.has(body.customer)) return send(res, 400, { errors: [{ code: "invalid_customer" }] });
+    if (!(body.value >= 5)) return send(res, 400, { errors: [{ code: "invalid_value" }] });
+    const p = { id: `pay_${randomUUID().slice(0, 8)}`, status: "PENDING", invoiceUrl: `http://localhost:${port}/fatura`, ...body };
+    payments.set(p.id, p);
+    return send(res, 200, p);
+  }
+  if (req.method === "DELETE" && (m = path.match(/^\/payments\/([^/]+)$/))) {
+    const p = payments.get(m[1]);
+    if (!p) return send(res, 404, { errors: [{ code: "not_found" }] });
+    p.deleted = true;
+    return send(res, 200, { deleted: true, id: p.id });
+  }
   if (req.method === "POST" && (m = path.match(/^\/payments\/([^/]+)$/))) {
     const p = payments.get(m[1]);
     if (!p) return send(res, 404, { errors: [{ code: "not_found" }] });

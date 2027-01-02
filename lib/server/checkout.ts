@@ -7,6 +7,7 @@ import { centsToReais, mapAsaasPaymentStatus } from "@/lib/integrations/asaas/ma
 import { clienteMp, cobrancaMpNova } from "@/lib/integrations/mercadopago/mapping";
 import { precoCartaoCents } from "@/lib/domain/preco-cartao";
 import { cartaoNoSite } from "./cartao";
+import { aplicarCreditoTeste } from "./teste-gratis";
 import { cpfHash, encryptField } from "./crypto";
 import { sql, withActor } from "./db";
 import { issueAccessToken } from "./customer-access";
@@ -120,7 +121,10 @@ export async function createCheckout(
   });
 
   if (step1.kind === "divergente") return { ok: false, code: "cadastro_divergente" };
-  if (step1.kind === "existente") return { ok: true, orderId: step1.orderId, accessToken: step1.accessToken };
+  if (step1.kind === "existente") {
+    await creditoTeste(step1.orderId);
+    return { ok: true, orderId: step1.orderId, accessToken: step1.accessToken };
+  }
 
   if (cartao) return prepararCartao(step1, totalCents);
 
@@ -176,6 +180,7 @@ export async function createCheckout(
             expires_at = now() + make_interval(hours => ${PAYMENT_WINDOW_HOURS})
         where id = ${step1.orderId}`;
     });
+    await creditoTeste(step1.orderId);
     return { ok: true, orderId: step1.orderId, accessToken: step1.accessToken };
   } catch (err) {
     // Não deixar assinatura órfã cobrando todo mês
@@ -188,6 +193,19 @@ export async function createCheckout(
       insert into public.audit_log (action, entity, entity_id, metadata)
       values ('checkout_falha_cobranca', 'orders', ${step1.orderId}, ${sql().json({ detail })})`;
     return { ok: false, code: "falha_cobranca" };
+  }
+}
+
+/** Taxa do teste vira desconto (D96). Se o Asaas falhar, a compra segue e o erro fica na auditoria do pedido. */
+async function creditoTeste(orderId: string): Promise<void> {
+  try {
+    await aplicarCreditoTeste(orderId);
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : String(e);
+    console.error(`[checkout] desconto do teste: ${detail}`);
+    await sql()`
+      insert into public.audit_log (action, entity, entity_id, metadata)
+      values ('desconto_teste_falhou', 'orders', ${orderId}, ${sql().json({ detail })})`.catch(() => undefined);
   }
 }
 

@@ -81,6 +81,8 @@ export const asaas = {
     email: string;
     mobilePhone: string;
     externalReference: string;
+    /** true: o Asaas não manda e-mail nem SMS de cobrança para esta pessoa. */
+    notificationDisabled?: boolean;
   }) {
     return request<AsaasCustomer>("POST", "/customers", input);
   },
@@ -144,6 +146,22 @@ export const asaas = {
   /** Muda o valor de uma cobrança em aberto (cupom dos funis — D53). O QR do PIX passa a ter o valor novo. */
   updatePaymentValue(id: string, input: { value: number; dueDate: string; billingType: AsaasBillingType }) {
     return request<AsaasPayment>("POST", `/payments/${encodeURIComponent(id)}`, input);
+  },
+
+  /** Cobrança avulsa (taxa do teste — D96). */
+  createPayment(input: {
+    customer: string;
+    billingType: AsaasBillingType;
+    value: number;
+    dueDate: string;
+    description: string;
+    externalReference: string;
+  }) {
+    return request<AsaasPayment>("POST", "/payments", input);
+  },
+
+  deletePayment(id: string) {
+    return request<{ deleted: boolean; id: string }>("DELETE", `/payments/${encodeURIComponent(id)}`);
   },
 
   getPixQrCode(paymentId: string) {

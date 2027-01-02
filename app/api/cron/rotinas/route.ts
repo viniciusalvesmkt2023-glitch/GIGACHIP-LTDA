@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { processQueuedContracts, syncPendingSignatures } from "@/lib/server/contracts";
 import { processEmails } from "@/lib/server/email";
 import { conferirCartoes } from "@/lib/server/cartao";
+import { conferirTestes } from "@/lib/server/teste-gratis";
 import { syncOverdue } from "@/lib/server/inadimplencia";
 import { expireUnpaidOrders, reconcilePendingPayments, retryPaymentEvents } from "@/lib/server/payments";
 import { importFromSheetIfDue, pushPendingToSheet } from "@/lib/server/planilha";
@@ -37,6 +38,8 @@ export async function GET(request: Request) {
   const payments = await step("conferir pagamentos", () => reconcilePendingPayments());
   // Cartão (D94): na mesma rodada de 5 em 5 minutos
   const cards = "skipped" in payments ? payments : await step("conferir cartões", () => conferirCartoes());
+  // Taxa do teste (D96): confere os Pix em aberto e encerra os que passaram de 24 h
+  const testes = "skipped" in payments ? payments : await step("conferir testes", () => conferirTestes());
   // Pedidos não pagos em 48 h: expira e apaga a assinatura no Asaas
   const expired = await step("expirar pedidos", () => expireUnpaidOrders());
   // Inadimplência: puxa as cobranças vencidas do Asaas (no máximo 1 vez por hora)
@@ -50,7 +53,7 @@ export async function GET(request: Request) {
   const funis = await step("funis", () => runFunnels(20));
   // Indicação (D72): R$ 50 por amigo ativado, liberados em 7 dias; desconto pedido entra na fatura
   const indicacao = await step("indicação", () => runReferrals());
-  return Response.json({ contracts, synced, emails, asaasEvents, cardEvents, payments, cards, expired, overdue, sheetWrite, sheetRead, waMedia, funis, indicacao });
+  return Response.json({ contracts, synced, emails, asaasEvents, cardEvents, payments, cards, testes, expired, overdue, sheetWrite, sheetRead, waMedia, funis, indicacao });
 }
 
 async function step<T>(name: string, fn: () => Promise<T>): Promise<T | { error: string }> {
