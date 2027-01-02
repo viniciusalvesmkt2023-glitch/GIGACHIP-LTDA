@@ -121,6 +121,16 @@ export function trialRetryText(nome: string, simType: "esim" | "physical", link:
     : `${comeco}Na foto que chegou no seu pedido de teste não dá para ver o número do *chip*.\n\nTire uma foto nítida do *verso da embalagem*, onde aparece o número que começa com *8955*, e refaça o pedido aqui: ${link}`;
 }
 
+/**
+ * Mensagem que a própria pessoa manda no WhatsApp de atendimento depois do pedido (D96). Leva o EID ou o número
+ * do chip dela, a pedido do dono, para a equipe não precisar procurar. Nunca leva CPF nem IMEI.
+ */
+export function trialCallText(numero: number, pago: boolean, simType: "esim" | "physical", n: string | null): string {
+  const inicio = `Olá! ${pago ? "Paguei o teste" : "Pedi o teste"} nº ${numero} da Gigachip e quero liberar a minha linha.`;
+  const fim = n ? `${simType === "esim" ? "EID do meu celular" : "Número do meu chip"}: ${n}` : `Vou mandar aqui ${simType === "esim" ? "o print do *#06#" : "a foto do verso do chip"}.`;
+  return `${inicio}\n\n${fim}`;
+}
+
 /** Texto do botão "Copiar para a equipe": nome + EID e IMEI (eSIM) ou nome + número do chip (físico). */
 export function trialTeamText(nome: string, simType: "esim" | "physical", n: TrialDeviceIds): string {
   const linhas =

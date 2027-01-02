@@ -244,6 +244,18 @@ export async function getTestePedido(id: string): Promise<TestePedido | null> {
   return t ? { numero: Number(t.numero), status: t.status, feeCents: t.fee_cents, feeStatus: t.fee_status, paymentId: t.pay, invoiceUrl: t.url, sim: t.sim } : null;
 }
 
+/**
+ * EID (eSIM) ou número do chip (físico) para a mensagem do WhatsApp da própria pessoa (D96). Só enquanto o
+ * teste espera a liberação: depois disso a página não mostra mais o número.
+ */
+export async function numeroParaChamar(id: string): Promise<string | null> {
+  if (!UUID.test(id)) return null;
+  const [t] = await sql()<{ n: Uint8Array | null }[]>`
+    select case when sim_type = 'esim' then eid_encrypted else iccid_encrypted end as n
+    from public.free_trials where id = ${id} and status = 'novo'`;
+  return t?.n ? decryptField(t.n, env().FIELD_ENCRYPTION_KEY) : null;
+}
+
 /** Tocou no botão do WhatsApp depois de pagar: o painel mostra quem já chamou. */
 export async function marcarChamou(id: string): Promise<void> {
   if (!UUID.test(id)) return;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXEMPLO_IMEIS, isExemplo } from "@/lib/domain/numeros-exemplo";
 import { extractDeviceNumbers } from "@/lib/domain/ocr-extract";
-import { checkTrialDevice, cleanDeviceIds, parseTrialInput, trialEndsAt, trialRemaining, trialRetryText, trialStepsText, trialTeamText } from "@/lib/domain/teste-gratis";
+import { checkTrialDevice, cleanDeviceIds, parseTrialInput, trialCallText, trialEndsAt, trialRemaining, trialRetryText, trialStepsText, trialTeamText } from "@/lib/domain/teste-gratis";
 import { ehRefTeste, parseOfertaTeste, refTeste, textosTeste, valorTesteValido } from "@/lib/domain/teste-oferta";
 
 const ok = { fullName: "  Maria   da Silva ", cpf: "529.982.247-25", birthDate: "20/05/1990", intencao: "agora", phone: "(88) 99999-0000", email: "Maria@Exemplo.com", simType: "esim", planSlug: "", aceite: "sim" };
@@ -56,6 +56,14 @@ describe("oferta do teste (D96)", () => {
     expect(ehRefTeste(refTeste("x"))).toBe(true);
     expect(ehRefTeste("0f0e")).toBe(false);
     expect(ehRefTeste(null)).toBe(false);
+  });
+});
+
+describe("mensagem do WhatsApp depois do pedido (D96)", () => {
+  it("leva o número do chip ou o EID, ou avisa que a foto vem depois", () => {
+    expect(trialCallText(48, true, "physical", "89550000000000000001")).toBe("Olá! Paguei o teste nº 48 da Gigachip e quero liberar a minha linha.\n\nNúmero do meu chip: 89550000000000000001");
+    expect(trialCallText(48, true, "esim", "123")).toContain("EID do meu celular: 123");
+    expect(trialCallText(48, false, "esim", null)).toContain("Vou mandar aqui o print do *#06#.");
   });
 });
 
