@@ -1329,3 +1329,4 @@ custar **R$ 9,90 no Pix** (valor editável; 0 = grátis) e **o valor sai da 1ª 
   Inadimplência e da Auditoria.
 - **Endereços:** `/teste` e `/teste/pedir`; os antigos `/teste-gratis` redirecionam. Com taxa, o site nunca diz "grátis".
 - Migração `20270102000032_teste_pago.sql`. Continua **desligado** até o dono marcar em Configurações.
+- **Duração:** o teste passa de 3 para **6 horas** (pedido do dono). Quem já está testando mantém o horário marcado quando foi liberado.

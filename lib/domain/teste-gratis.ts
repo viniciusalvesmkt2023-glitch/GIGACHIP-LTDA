@@ -5,7 +5,7 @@ import { birthDateSchema } from "./checkout-input";
 import { checkEid, checkIccid, isValidCpf, isValidImei, normalizeBrMobile, onlyDigits } from "./validators";
 
 /**
- * Teste grátis (D78; 3 horas desde a D89). A pessoa pede pelo site; a equipe libera a linha à mão na Vivo
+ * Teste grátis (D78; 6 horas desde a D96). A pessoa pede pelo site; a equipe libera a linha à mão na Vivo
  * (até 2 horas) e, se ela não contratar, cancela. No chip físico o chip fica inutilizável depois do
  * teste se a pessoa não contratar — o site avisa antes.
  */
